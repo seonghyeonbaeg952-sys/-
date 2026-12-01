@@ -79,7 +79,7 @@ export function AdminSmsNotificationStatus({ refreshToken }: { refreshToken: num
                   <dd className="mt-1 font-semibold text-navy-deep">{status.needs_review_count.toLocaleString('ko-KR')}건</dd>
                 </div>
                 <div>
-                  <dt className="text-text-muted">최근 발송 접수</dt>
+                  <dt className="text-text-muted">최근 자동화 접수</dt>
                   <dd className="mt-1 font-semibold text-navy-deep">
                     {status.last_accepted_at ? (
                       <time dateTime={status.last_accepted_at}>{seoulDateTime.format(new Date(status.last_accepted_at))}</time>

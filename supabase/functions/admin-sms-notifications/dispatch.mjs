@@ -1,5 +1,5 @@
 const siteOrigin = 'https://seoulmotetyouthchoir.com'
-const solapiEndpoint = 'https://api.solapi.com/messages/v4/send-many/detail'
+const solapiWebhookPattern = /^https:\/\/api\.solapi\.com\/crm-core\/v1\/webhooks\/incoming\/[A-Za-z0-9_-]+$/
 const encoder = new TextEncoder()
 
 function smsContent({ join_count: joinCount, contact_count: contactCount }) {
@@ -8,51 +8,40 @@ function smsContent({ join_count: joinCount, contact_count: contactCount }) {
   return `[모테트] 새 문의\n${siteOrigin}/admin/contacts`
 }
 
-export async function sendAdminSms(settings, batch, fetcher = fetch, timestamp = Date.now()) {
+function hasSolapiWebhook(settings) {
+  return typeof settings?.webhookUrl === 'string' && solapiWebhookPattern.test(settings.webhookUrl) &&
+    typeof settings.webhookSecret === 'string' && /^[\x21-\x7e]+$/.test(settings.webhookSecret)
+}
+
+export async function sendAdminSms(settings, batch, fetcher = fetch) {
   const unknown = { state: 'unknown', requestId: null }
-  const rejected = { state: 'rejected', requestId: null }
+  if (!hasSolapiWebhook(settings)) return unknown
+  const requestId = `motet-sms-${batch.id}`
 
   try {
-    const date = new Date(timestamp).toISOString()
-    const salt = encodeHex(crypto.getRandomValues(new Uint8Array(16)))
-    const hmacKey = await crypto.subtle.importKey('raw', encoder.encode(settings.apiSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-    const signature = encodeHex(new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, encoder.encode(date + salt))))
-    const response = await fetcher(solapiEndpoint, {
+    const response = await fetcher(settings.webhookUrl, {
       method: 'POST',
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
       headers: {
         'content-type': 'application/json',
-        authorization: `HMAC-SHA256 apiKey=${settings.apiKey}, date=${date}, salt=${salt}, signature=${signature}`,
+        'x-webhook-secret': settings.webhookSecret,
+        'x-idempotency-key': requestId,
       },
-      body: JSON.stringify({
-        messages: [{
-          to: settings.recipient, from: settings.sender, type: 'SMS', autoTypeDetect: false,
-          text: smsContent(batch),
-        }],
-        showMessageList: true,
-      }),
+      body: JSON.stringify({ message: smsContent(batch) }),
     })
-    if (response.status >= 400 && response.status < 500 && response.status !== 408) return rejected
+    if (response.status >= 400 && response.status < 500 && response.status !== 408) {
+      return { state: 'rejected', requestId: null }
+    }
     if (!response.ok) return unknown
 
     const result = await response.json()
-    const failures = result?.failedMessageList
-    const messages = result?.messageList
-    if (!Array.isArray(failures)) return unknown
-    if (failures.length === 1 && (messages === undefined || (Array.isArray(messages) && !messages.length))) return rejected
-    if (failures.length || !Array.isArray(messages) || messages.length !== 1) return unknown
-
-    const [message] = messages
-    if (message?.statusCode !== '2000' || typeof message.messageId !== 'string' || !message.messageId.trim()) return unknown
-    return { state: 'accepted', requestId: message.messageId }
+    if (result?.success !== true || result.enrolled !== 1 || result.deduplicated === true) return unknown
+    // The webhook confirms automation enrollment and does not report SMS delivery.
+    return { state: 'accepted', requestId }
   } catch {
     return unknown
   }
-}
-
-function encodeHex(bytes) {
-  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
 async function sameAuthorization(supplied, token) {
@@ -65,9 +54,11 @@ async function sameAuthorization(supplied, token) {
 }
 
 export function createAdminSmsHandler(settings, callRpc, fetcher = fetch) {
+  const configured = hasSolapiWebhook(settings) && callRpc
+
   return async (request) => {
     if (request.method !== 'POST') return new Response(null, { status: 405, headers: { allow: 'POST' } })
-    if (!settings || !callRpc) return new Response(null, { status: 503 })
+    if (!configured) return new Response(null, { status: 503 })
     if (!await sameAuthorization(request.headers.get('authorization'), settings.token)) return new Response(null, { status: 401 })
 
     try {
