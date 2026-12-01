@@ -1,12 +1,5 @@
-const siteOrigin = 'https://seoulmotetyouthchoir.com'
 const solapiWebhookPattern = /^https:\/\/api\.solapi\.com\/crm-core\/v1\/webhooks\/incoming\/[A-Za-z0-9_-]+$/
 const encoder = new TextEncoder()
-
-function smsContent({ join_count: joinCount, contact_count: contactCount }) {
-  if (joinCount && contactCount) return `[모테트] 새 입단 신청·문의\n${siteOrigin}/admin`
-  if (joinCount) return `[모테트] 새 입단 신청\n${siteOrigin}/admin/join-applications`
-  return `[모테트] 새 문의\n${siteOrigin}/admin/contacts`
-}
 
 function hasSolapiWebhook(settings) {
   return typeof settings?.webhookUrl === 'string' && solapiWebhookPattern.test(settings.webhookUrl) &&
@@ -28,7 +21,7 @@ export async function sendAdminSms(settings, batch, fetcher = fetch) {
         'x-webhook-secret': settings.webhookSecret,
         'x-idempotency-key': requestId,
       },
-      body: JSON.stringify({ message: smsContent(batch) }),
+      body: '{}',
     })
     if (response.status >= 400 && response.status < 500 && response.status !== 408) {
       return { state: 'rejected', requestId: null }

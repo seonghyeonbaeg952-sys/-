@@ -13,13 +13,9 @@ const both = { id: '5', join_count: 1, contact_count: 1 }
 const headers = { authorization: `Bearer ${securedSettings.token}` }
 const request = (method = 'POST', requestHeaders = headers) => new Request('http://localhost/', { method, headers: requestHeaders })
 
-test('an authenticated SOLAPI webhook requests one short message with a protected link', async () => {
-  const samples = [
-    [join, '새 입단 신청', '/admin/join-applications'],
-    [contact, '새 문의', '/admin/contacts'],
-    [both, '새 입단 신청·문의', '/admin'],
-  ]
-  for (const [batch, label, link] of samples) {
+test('an authenticated SOLAPI webhook starts the fixed alert without sending intake data', async () => {
+  for (const batch of [join, contact, both]) {
+    let body
     const result = await sendAdminSms(settings, batch, async (url, options) => {
       assert.equal(url, settings.webhookUrl)
       assert.equal(options.method, 'POST')
@@ -29,13 +25,10 @@ test('an authenticated SOLAPI webhook requests one short message with a protecte
         'x-idempotency-key': `motet-sms-${batch.id}`,
         'x-webhook-secret': settings.webhookSecret,
       })
-      const data = JSON.parse(options.body)
-      assert.deepEqual(data, {
-        message: `[모테트] ${label}\nhttps://seoulmotetyouthchoir.com${link}`,
-      })
-      assert.ok(new TextEncoder().encode(data.message).length <= 90)
+      body = JSON.parse(options.body)
       return Response.json({ success: true, enrolled: 1 })
     })
+    assert.deepEqual(body, {})
     assert.deepEqual(result, { state: 'accepted', requestId: `motet-sms-${batch.id}` })
   }
 })
