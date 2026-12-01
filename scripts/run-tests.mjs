@@ -47,6 +47,7 @@ const tests = [
   'src/lib/sponsorPublicApi.test.mjs',
   'src/lib/intakeModel.test.mjs',
   'src/lib/intakeApi.test.mjs',
+  'src/lib/adminSmsNotification.test.mjs',
   'src/lib/publicIntakeIntegration.test.mjs',
   'scripts/check-supabase-live.test.mjs',
   'src/lib/aboutNavigation.test.mjs',

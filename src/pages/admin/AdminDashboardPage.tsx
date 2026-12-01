@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
 import { AdminPageTitle } from '../../components/admin/AdminPageTitle'
+import { AdminSmsNotificationStatus } from '../../components/admin/AdminSmsNotificationStatus'
 import { Button } from '../../components/common/Button'
 import { Card } from '../../components/common/Card'
 import { useAdminAuth } from '../../hooks/useAdminAuth'
@@ -199,6 +200,8 @@ export function AdminDashboardPage() {
           </Link>
         ))}
       </section>
+
+      <AdminSmsNotificationStatus refreshToken={reloadToken} />
 
       <section aria-labelledby="dashboard-quick-links-title">
         <div className="mb-4 flex items-end justify-between gap-4">
