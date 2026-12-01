@@ -1,4 +1,5 @@
 const siteOrigin = 'https://seoulmotetyouthchoir.com'
+const solapiEndpoint = 'https://api.solapi.com/messages/v4/send-many/detail'
 const encoder = new TextEncoder()
 
 function smsContent({ join_count: joinCount, contact_count: contactCount }) {
@@ -8,38 +9,50 @@ function smsContent({ join_count: joinCount, contact_count: contactCount }) {
 }
 
 export async function sendAdminSms(settings, batch, fetcher = fetch, timestamp = Date.now()) {
-  const path = `/sms/v2/services/${settings.serviceId}/messages`
-  const hmacKey = await crypto.subtle.importKey('raw', encoder.encode(settings.secretKey), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const signature = await crypto.subtle.sign('HMAC', hmacKey, encoder.encode(`POST ${path}\n${timestamp}\n${settings.accessKey}`))
   const unknown = { state: 'unknown', requestId: null }
+  const rejected = { state: 'rejected', requestId: null }
 
   try {
-    const response = await fetcher(`https://sens.apigw.ntruss.com${path}`, {
+    const date = new Date(timestamp).toISOString()
+    const salt = encodeHex(crypto.getRandomValues(new Uint8Array(16)))
+    const hmacKey = await crypto.subtle.importKey('raw', encoder.encode(settings.apiSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+    const signature = encodeHex(new Uint8Array(await crypto.subtle.sign('HMAC', hmacKey, encoder.encode(date + salt))))
+    const response = await fetcher(solapiEndpoint, {
       method: 'POST',
       redirect: 'error',
       signal: AbortSignal.timeout(8000),
       headers: {
         'content-type': 'application/json',
-        'x-ncp-apigw-timestamp': String(timestamp),
-        'x-ncp-iam-access-key': settings.accessKey,
-        'x-ncp-apigw-signature-v2': btoa(String.fromCharCode(...new Uint8Array(signature))),
+        authorization: `HMAC-SHA256 apiKey=${settings.apiKey}, date=${date}, salt=${salt}, signature=${signature}`,
       },
       body: JSON.stringify({
-        type: 'SMS', contentType: 'COMM', countryCode: '82',
-        from: settings.sender, content: smsContent(batch), messages: [{ to: settings.recipient }],
+        messages: [{
+          to: settings.recipient, from: settings.sender, type: 'SMS', autoTypeDetect: false,
+          text: smsContent(batch),
+        }],
+        showMessageList: true,
       }),
     })
-    if (response.status >= 400 && response.status < 500 && response.status !== 408) {
-      return { state: 'rejected', requestId: null }
-    }
-    if (response.status !== 202) return unknown
+    if (response.status >= 400 && response.status < 500 && response.status !== 408) return rejected
+    if (!response.ok) return unknown
 
     const result = await response.json()
-    if (String(result?.statusCode) !== '202' || typeof result?.requestId !== 'string' || !result.requestId.trim()) return unknown
-    return { state: 'accepted', requestId: result.requestId }
+    const failures = result?.failedMessageList
+    const messages = result?.messageList
+    if (!Array.isArray(failures)) return unknown
+    if (failures.length === 1 && (messages === undefined || (Array.isArray(messages) && !messages.length))) return rejected
+    if (failures.length || !Array.isArray(messages) || messages.length !== 1) return unknown
+
+    const [message] = messages
+    if (message?.statusCode !== '2000' || typeof message.messageId !== 'string' || !message.messageId.trim()) return unknown
+    return { state: 'accepted', requestId: message.messageId }
   } catch {
     return unknown
   }
+}
+
+function encodeHex(bytes) {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
 async function sameAuthorization(supplied, token) {

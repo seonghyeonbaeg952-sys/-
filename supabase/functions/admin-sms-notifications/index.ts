@@ -6,9 +6,8 @@ function readSecret(name: string) {
 
 const config = {
   token: readSecret('ADMIN_SMS_WORKER_TOKEN'),
-  accessKey: readSecret('ADMIN_SMS_NCLOUD_ACCESS_KEY'),
-  secretKey: readSecret('ADMIN_SMS_NCLOUD_SECRET_KEY'),
-  serviceId: readSecret('ADMIN_SMS_SENS_SERVICE_ID'),
+  apiKey: readSecret('ADMIN_SMS_SOLAPI_API_KEY'),
+  apiSecret: readSecret('ADMIN_SMS_SOLAPI_API_SECRET'),
   sender: readSecret('ADMIN_SMS_SENDER'),
   recipient: readSecret('ADMIN_SMS_RECIPIENT'),
   dailyLimit: Number(readSecret('ADMIN_SMS_DAILY_LIMIT') || '20'),
@@ -16,9 +15,8 @@ const config = {
 }
 const databaseUrl = readSecret('SUPABASE_URL')
 const databaseKey = readSecret('SUPABASE_SERVICE_ROLE_KEY')
-const started = config.token.length >= 32 && config.accessKey && config.secretKey &&
-  /^ncp:sms:[a-z0-9]+:[a-zA-Z0-9_-]+:[a-zA-Z0-9_:.-]+$/.test(config.serviceId) &&
-  /^\d{8,11}$/.test(config.sender) && /^010\d{8}$/.test(config.recipient) &&
+const started = config.token.length >= 32 && /^[A-Za-z0-9_-]+$/.test(config.apiKey) && config.apiSecret &&
+  /^\d{8,12}$/.test(config.sender) && /^010\d{8}$/.test(config.recipient) &&
   Number.isSafeInteger(config.dailyLimit) && config.dailyLimit > 0 && config.dailyLimit <= 50 &&
   Number.isSafeInteger(config.monthlyLimit) && config.monthlyLimit > 0 && config.monthlyLimit <= 50 &&
   databaseUrl && databaseKey
