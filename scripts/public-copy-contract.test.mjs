@@ -86,6 +86,9 @@ test('default-markup verification ignores explicit copy adapters but detects lay
   for (const changed of [adapted.replace('className="same"', 'className="changed"'), adapted.replace('href="/join"', 'href="/other"'), adapted.replace('Original ', 'Other ')]) assert.notEqual(publicMarkupFingerprint(changed, 'example.tsx'), hash)
 })
 test('adding copy adapters preserves every existing JSX default in the captured source set', () => {
+  // The desktop and mobile menu title links and separate disclosure buttons
+  // intentionally change the two header boundaries. Rendered navigation and
+  // language coverage lives in HomeV4SampleHeader.language.test.mjs.
   // The 2026-10-04 persona fixes intentionally changed only three captured
   // boundaries: header opener/focus handlers, the language-preserving contact
   // link component, and explicit join-guide return anchors. Their reviewed

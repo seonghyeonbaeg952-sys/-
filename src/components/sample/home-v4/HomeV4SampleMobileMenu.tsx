@@ -5,6 +5,7 @@ import { FormattedCopy } from '../../site-editor/FormattedCopy'
 import { useSampleLanguage } from '../../../features/sample-language/useSampleLanguage'
 
 type HomeV4SampleMobileMenuProps = {
+  currentPathname?: string
   id: string
   onNavigate: () => void
   routePrefix?: string
@@ -92,14 +93,17 @@ const mobileMenuSections: MobileMenuSection[] = [
 ]
 
 export function HomeV4SampleMobileMenu({
+  currentPathname = '/',
   id,
   onNavigate,
   routePrefix = '/sample',
 }: HomeV4SampleMobileMenuProps) {
   const { copy: copyText } = useSiteEditor()
-  const { href: sampleHref } = useSampleLanguage()
+  const { href: sampleHref, enabled, language } = useSampleLanguage()
+  const isEnglish = enabled && language === 'en'
   const [expandedSectionId, setExpandedSectionId] = useState<string>('about')
   const { copy } = useSiteEditor()
+  const isHomeActive = currentPathname === '/' || currentPathname === '/home-v4'
 
   const toggleSection = (sectionId: string) => {
     setExpandedSectionId((currentId) =>
@@ -111,7 +115,8 @@ export function HomeV4SampleMobileMenu({
     <div className="home-v4-mobile-menu" id={id}>
       <nav aria-label={copyText("common", "common.fixed.HomeV4SampleMobileMenu.447d6ce0fb", "모바일 주요 메뉴")}>
         <a
-          className="home-v4-mobile-menu__row is-active"
+          aria-current={isHomeActive ? 'page' : undefined}
+          className={`home-v4-mobile-menu__row${isHomeActive ? ' is-active' : ''}`}
           href={sampleHref(routePrefix ? `${routePrefix}/home-v4` : '/')}
           onClick={onNavigate}
         >
@@ -122,24 +127,33 @@ export function HomeV4SampleMobileMenu({
         {mobileMenuSections.map((section) => {
           const isExpanded = expandedSectionId === section.id
           const accordionId = `${id}-${section.id}`
+          const sectionHref = `/${section.id}`
+          const sectionCopyKey = navigationLabelKey(sectionHref, section.label)
+          const sectionLabel = copy('common', sectionCopyKey, section.label)
+          const isActive = currentPathname === sectionHref || currentPathname.startsWith(`${sectionHref}/`)
 
           return (
             <div className="home-v4-mobile-menu__section" key={section.id}>
-              <button
-                aria-controls={accordionId}
-                aria-expanded={isExpanded}
-                className="home-v4-mobile-menu__row"
-                onClick={() => toggleSection(section.id)}
-                type="button"
-              >
-                <span><FormattedCopy page="common" id={navigationLabelKey(`/${section.id}`, section.label)} text={copy('common', navigationLabelKey(`/${section.id}`, section.label), section.label)}>{copy('common', navigationLabelKey(`/${section.id}`, section.label), section.label)}</FormattedCopy></span>
-                <span
-                  aria-hidden="true"
-                  className="home-v4-mobile-menu__indicator"
+              <div className={`home-v4-mobile-menu__row${isActive ? ' is-active' : ''}`}>
+                <a
+                  aria-current={isActive ? 'page' : undefined}
+                  className="home-v4-mobile-menu__title"
+                  href={sampleHref(`${routePrefix}${sectionHref}`)}
+                  onClick={onNavigate}
                 >
-                  {isExpanded ? '−' : '+'}
-                </span>
-              </button>
+                  <FormattedCopy page="common" id={sectionCopyKey} text={sectionLabel}>{sectionLabel}</FormattedCopy>
+                </a>
+                <button
+                  aria-controls={accordionId}
+                  aria-expanded={isExpanded}
+                  aria-label={isEnglish ? `${sectionLabel} submenu` : `${sectionLabel} 하위 메뉴`}
+                  className="home-v4-mobile-menu__indicator"
+                  onClick={() => toggleSection(section.id)}
+                  type="button"
+                >
+                  <span aria-hidden="true">{isExpanded ? '−' : '+'}</span>
+                </button>
+              </div>
               <div
                 className="home-v4-mobile-menu__accordion"
                 data-expanded={isExpanded}

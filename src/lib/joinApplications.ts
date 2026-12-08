@@ -1,9 +1,12 @@
 import { getSupabaseClientSafe } from './auth'
+import { normalizeJoinApplicationPaperFields } from './joinApplicationPaperFields'
 import { getSampleSubmissionMessage } from './sampleSubmissionGuard'
 import { isSiteEditorPreview, PREVIEW_SUBMISSION_MESSAGE } from './siteEditorPreview'
 import {
   buildJoinApplicationPayload,
   getJoinApplicationFileMediaType,
+  getJoinApplicationReligion as getConsentedReligion,
+  joinApplicationPhotoRequiredMessage,
   joinApplicationFileRules,
   validateJoinApplicationValues,
   type JoinApplicationAttachmentKind,
@@ -83,11 +86,20 @@ export async function submitJoinApplication(values: JoinApplicationValues, joinI
       encodeAttachment(values.photo_file, 'photo'),
       encodeAttachment(values.recommendation_file, 'recommendation'),
     ])
-    const { data, error } = await client.data.rpc('submit_join_application_v3', {
+    const basePayload = {
       ...buildJoinApplicationPayload(values, joinInfoId, submissionId),
       p_photo: photo,
       p_recommendation: recommendation,
-    })
+    }
+    const paperFields = normalizeJoinApplicationPaperFields(values.paper_fields)
+    const religion = getConsentedReligion(values, now)
+    const extendedPayload = { ...basePayload, p_paper_fields: paperFields }
+    let { data, error } = religion
+      ? await client.data.rpc('submit_join_application_v5', { ...extendedPayload, p_religion: religion, p_religion_agreed: true })
+      : await client.data.rpc('submit_join_application_v4', extendedPayload)
+    if (!religion && isMissingRpc(error?.code) && Object.keys(paperFields).length === 0) {
+      ({ data, error } = await client.data.rpc('submit_join_application_v3', basePayload))
+    }
     if (error) {
       if (isMissingRpc(error.code)) {
         return { data: null, error: '새 지원서의 서버 연결을 준비하고 있습니다. 잠시 후 다시 시도하거나 입단 문의를 이용해 주세요.' }
@@ -96,8 +108,11 @@ export async function submitJoinApplication(values: JoinApplicationValues, joinI
         '현재 지원서를 접수할 수 없습니다. 최신 입단 안내를 확인해 주세요.',
         '같은 제출 요청의 내용이 변경되었습니다. 새 요청으로 다시 제출해 주세요.',
         '필수 항목과 입력 내용을 확인해 주세요.',
+        '추가 작성 항목의 내용을 확인해 주세요.',
+        '종교 항목과 별도 동의 내용을 확인해 주세요.',
         '개인정보 수집 및 이용에 동의해 주세요.',
         '접수 요청이 많습니다. 한 시간 후 다시 시도해 주세요.',
+        joinApplicationPhotoRequiredMessage,
         '사진은 3:4 비율의 2MB 이하 JPG 또는 PNG 파일을 선택해 주세요.',
         '추천서는 3MB 이하의 PDF 파일을 선택해 주세요.',
       ]
@@ -108,6 +123,20 @@ export async function submitJoinApplication(values: JoinApplicationValues, joinI
       : { data: null, error: '접수가 확인되지 않았습니다. 다시 시도해 주세요.' }
   } catch {
     return { data: null, error: '접수 결과를 확인하지 못했습니다. 인터넷 연결을 확인한 뒤 같은 내용으로 다시 시도해 주세요.' }
+  }
+}
+
+export async function getSavedJoinApplicationReligion(applicationId: string): Promise<Result<string>> {
+  const failure = { data: null, error: '종교 항목을 불러오지 못했습니다.' }
+  try {
+    const client = getSupabaseClientSafe().data
+    if (!client) return failure
+    const { data, error } = await client.rpc('get_join_application_religion', { p_application_id: applicationId })
+    if (isMissingRpc(error?.code)) return { data: null, error: null }
+    if (error || (data !== null && (typeof data !== 'string' || data.length > 100))) return failure
+    return { data, error: null }
+  } catch {
+    return failure
   }
 }
 

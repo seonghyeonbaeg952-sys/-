@@ -25,6 +25,7 @@ function replaceImports(compiled, replacements) {
 const jsxRuntime = pathToFileURL(require.resolve('react/jsx-runtime')).href
 const fieldsModule = dataModule(await transpileSource('../../components/admin/join/joinApplicationOriginalSheetsFields.ts'))
 const { joinApplicationPrintGroups } = await import(fieldsModule)
+const paperFieldsModule = dataModule(await transpileSource('../../lib/joinApplicationPaperFields.ts'))
 const originalsModule = dataModule(replaceImports(await transpileSource('../../components/admin/join/JoinApplicationOriginalSheets.tsx'), {
   'react/jsx-runtime': jsxRuntime,
   './joinApplicationOriginalSheetsFields': fieldsModule,
@@ -32,6 +33,7 @@ const originalsModule = dataModule(replaceImports(await transpileSource('../../c
   '../../../assets/join-print/introduction.webp': dataModule('export default "/fixture/introduction.webp"'),
   '../../../assets/join-print/recommendation.webp': dataModule('export default "/fixture/recommendation.webp"'),
 }))
+const { JoinApplicationOriginalSheets } = await import(originalsModule)
 const imports = {
   react: reactUrl,
   'react-dom': pathToFileURL(require.resolve('react-dom')).href,
@@ -39,9 +41,18 @@ const imports = {
   '../../components/admin/AdminCrudListPage': dataModule('export function AdminCrudListPage(){ return null }'),
   '../../components/admin/join/JoinApplicationOriginalSheets': originalsModule,
   '../../components/admin/join/joinApplicationOriginalSheetsFields': fieldsModule,
-  '../../components/admin/join/useJoinApplicationPrintPhoto': dataModule('export function useJoinApplicationPrintPhoto(){return {photoUrl:null,photoLoading:false,photoError:null,canRetryPhoto:false,retryPhoto(){}}}'),
+  '../../components/admin/join/useJoinApplicationPrintPhoto': dataModule(`export function useJoinApplicationPrintPhoto(id, path, enabled) {
+    return {
+      photoUrl: null,
+      photoLoading: enabled && path === 'fixture/loading-photo.jpg',
+      photoError: enabled && path === 'fixture/missing-photo.jpg' ? '사진을 불러오지 못했습니다.' : null,
+      canRetryPhoto: false,
+      retryPhoto() {},
+    }
+  }`),
   '../../components/common/Button': dataModule(`import { createElement } from ${JSON.stringify(reactUrl)}; export function Button({children, showArrow, variant, ...props}) { return createElement(props.href ? 'a' : 'button', props, children) }`),
-  '../../lib/joinApplications': dataModule(`export const joinApplicationAttachmentMarkers = { photo: 'join-intake-v3:photo', recommendation: 'join-intake-v3:recommendation' }; export function getJoinApplicationAttachment(){ throw new Error('SSR must not request files') }`),
+  '../../lib/joinApplications': dataModule(`export const joinApplicationAttachmentMarkers = { photo: 'join-intake-v3:photo', recommendation: 'join-intake-v3:recommendation' }; export function getJoinApplicationAttachment(){ throw new Error('SSR must not request files') }; export function getSavedJoinApplicationReligion(){ throw new Error('SSR must not request private values') }`),
+  '../../lib/joinApplicationPaperFields': paperFieldsModule,
   '../../lib/storage': dataModule('export function getSignedStorageUrl(){ throw new Error("SSR must not request storage") }'),
 }
 const outputText = replaceImports(await transpileSource('./AdminJoinApplicationsPage.tsx'), imports)
@@ -177,11 +188,29 @@ test('v2 list distinguishes uncollected fields from missing legacy answers', () 
 
 test('the CMS detail offers a named print action without changing the saved application', () => {
   assert.equal(props.editActionLabel, '상세·인쇄')
+  assert.equal(props.formSubmitLabel, '처리 상태·메모 저장')
   const before = structuredClone(row)
   const html = renderToStaticMarkup(props.renderBeforeForm(row))
-  assert.match(html, /<button[^>]*>입단지원서 편집·인쇄<\/button>/)
-  assert.match(html, /저장된 지원서/)
+  const editorStart = html.indexOf('<section class="join-application-print-editor')
+  assert.ok(editorStart > 0)
+  const toolbar = html.slice(0, editorStart)
+  assert.match(toolbar, /<button[^>]*>양식 인쇄 · PDF 저장<\/button>/)
+  assert.match(toolbar, /<button[^>]*>인쇄 내용 편집<\/button>/)
+  assert.match(toolbar, /<button[^>]*>인쇄 미리보기<\/button>/)
+  assert.doesNotMatch(toolbar, /온라인 접수 내역 인쇄/)
+  assert.match(html, /<details[^>]*><summary[^>]*>온라인 접수 내역 별도 인쇄<\/summary><button[^>]*>온라인 접수 내역 인쇄<\/button>/)
   assert.deepEqual(row, before)
+})
+
+test('the official print button stays available when a photo is loading or missing', () => {
+  for (const photo_file_path of ['fixture/loading-photo.jpg', 'fixture/missing-photo.jpg']) {
+    const html = renderToStaticMarkup(props.renderBeforeForm({ ...row, photo_file_path }))
+    const toolbar = html.slice(0, html.indexOf('<section class="join-application-print-editor'))
+    const printButton = toolbar.match(/<button[^>]*>사진 없이 양식 인쇄 · PDF 저장<\/button>/)?.[0]
+    assert.ok(printButton, photo_file_path)
+    assert.doesNotMatch(printButton, /disabled/)
+    assert.match(toolbar, /첨부 사진 포함/)
+  }
 })
 
 test('the print document preserves seven v2 answers, consent and receipt metadata without editable or internal controls', () => {
@@ -251,4 +280,25 @@ test('the original print appendix keeps the full edited answer without altering 
   assert.match(html, /원서에만 넣을 수정 문장/)
   assert.doesNotMatch(html, /legacy guardian sentinel|관리자 메모|fixture-submission/)
   assert.equal(row.motivation, '함께 노래하고 싶습니다.')
+})
+
+test('the on-screen preview selects its page while full printing retains all the sheets', () => {
+  const values = Object.fromEntries(joinApplicationPrintGroups.flatMap(group => group.fields).map(({ key }) => [key, '']))
+  values.motivation = '가상 지원자의 시험 문구'
+  const preview = renderToStaticMarkup(JoinApplicationOriginalSheets({ values, pageIndex: 1 }))
+  assert.deepEqual([...preview.matchAll(/class="join-application-original-sheet" aria-label="([^"]+)"/g)].map(match => match[1]), ['자기소개서'])
+  assert.match(preview, /가상 지원자의 시험 문구/)
+  const print = renderToStaticMarkup(module.JoinApplicationOriginalPrintDocument({ values }))
+  assert.equal((print.match(/class="join-application-original-sheet__template"/g) ?? []).length, 3)
+})
+
+test('submitted supplementary answers populate the admin print edit fields and the online receipt', () => {
+  const sample = { ...universityRow, paper_fields: { englishName: 'Sample Applicant', vision: '가상 장래희망', recommendationSchool: '모테트중학교', recommendationGrade: '3학년' } }
+  const detail = renderToStaticMarkup(props.renderBeforeForm(sample))
+  assert.match(detail, /name="englishName" value="Sample Applicant"/)
+  assert.match(detail, /name="recommendationSchool" value="모테트중학교"/)
+  assert.match(detail, /name="recommendationGrade" value="3학년"/)
+  const receipt = renderToStaticMarkup(module.JoinApplicationPrintDocument({ row: sample }))
+  assert.match(receipt, /가상 장래희망/)
+  assert.match(receipt, /모테트중학교/)
 })

@@ -40,20 +40,36 @@ begin
   begin
     perform public.submit_join_application_v3(gen_random_uuid(), guide, 'QA fixture', '2009-03-01',
       '01000000001', '01000000002', 'QA school', array['alto'], 'QA test', true,
-      'high', '2학년', null, 'female', null, '{"media_type":"application/pdf","base64":"PGRpdj5maXh0dXJlPC9kaXY+"}');
+      'high', '2학년', null, 'female', photo, '{"media_type":"application/pdf","base64":"PGRpdj5maXh0dXJlPC9kaXY+"}');
     raise exception 'A file without the accepted PDF signature was accepted';
   exception when sqlstate '22023' then
     if sqlerrm not like '%PDF%' then raise; end if;
   end;
-  assert public.submit_join_application_v3('0c0de000-0000-4000-8000-000000000032', guide, 'QA no attachments', '2009-03-01',
+  assert public.submit_join_application_v3('0c0de000-0000-4000-8000-000000000032', guide, 'QA photo only', '2009-03-01',
     '01000000001', '01000000002', 'QA school', array['alto'], 'QA test', true,
-    'high', '2학년', null, 'female', null, null), 'A submission without optional files was rejected';
-  assert public.submit_join_application_v2('0c0de000-0000-4000-8000-000000000033', guide, 'QA old form', '2009-03-01',
-    '01000000001', '01000000002', 'QA school 2학년', array['alto'], 'QA test', true), 'Legacy submissions stopped working';
+    'high', '2학년', null, 'female', photo, null), 'The recommendation should remain optional';
+  begin
+    perform public.submit_join_application_v3('0c0de000-0000-4000-8000-000000000033', guide, 'QA missing photo', '2009-03-01',
+      '01000000001', '01000000002', 'QA school', array['alto'], 'QA test', true,
+      'high', '2학년', null, 'female', null, pdf);
+    raise exception 'A submission without a photo was accepted';
+  exception when sqlstate '22023' then
+    if sqlerrm <> '지원자 사진을 첨부해 주세요.' then raise; end if;
+  end;
+  begin
+    perform public.submit_join_application_v2('0c0de000-0000-4000-8000-000000000034', guide, 'QA old form', '2009-03-01',
+      '01000000001', '01000000002', 'QA school 2학년', array['alto'], 'QA test', true);
+    raise exception 'The legacy form bypassed the photo requirement';
+  exception when sqlstate '22023' then
+    if sqlerrm <> '지원자 사진을 첨부해 주세요.' then raise; end if;
+  end;
+  assert public.submit_join_application_v3('0c0de000-0000-4000-8000-000000000035', guide, 'QA third valid submission', '2009-03-01',
+    '01000000001', '01000000002', 'QA school', array['alto'], 'QA test', true,
+    'high', '2학년', null, 'female', photo, null);
   begin
     perform public.submit_join_application_v3(gen_random_uuid(), guide, 'QA capacity', '2009-03-01',
       '01000000001', '01000000002', 'QA school', array['alto'], 'QA test', true,
-      'high', '2학년', null, 'female', null, null);
+      'high', '2학년', null, 'female', photo, null);
     raise exception 'The shared join quota was not applied';
   exception when sqlstate 'P0001' then
     if sqlerrm <> '접수 요청이 많습니다. 한 시간 후 다시 시도해 주세요.' then raise; end if;
@@ -72,10 +88,13 @@ begin
   assert submitted.school = 'QA school' and submitted.grade = '2학년' and submitted.department = '음악학과';
   assert submitted.photo_file_path = 'join-intake-v3:photo' and submitted.recommendation_file_path = 'join-intake-v3:recommendation';
   assert (select count(*) from cms_intake_private.join_application_attachments where application_id = submitted.id) = 2;
+  select * into strict submitted from public.join_applications where submission_id = '0c0de000-0000-4000-8000-000000000032';
+  assert submitted.photo_file_path = 'join-intake-v3:photo' and submitted.recommendation_file_path is null;
+  assert (select count(*) from cms_intake_private.join_application_attachments where application_id = submitted.id) = 1;
   assert not exists (
-    select from cms_intake_private.join_application_attachments a join public.join_applications b on b.id = a.application_id
-    where b.submission_id in ('0c0de000-0000-4000-8000-000000000032', '0c0de000-0000-4000-8000-000000000033')
-  ), 'A submission without files created extra attachments';
+    select from public.join_applications
+    where submission_id in ('0c0de000-0000-4000-8000-000000000033', '0c0de000-0000-4000-8000-000000000034')
+  ), 'A missing-photo submission created an application';
 end $$;
 
 set local role authenticated;

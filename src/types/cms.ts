@@ -370,6 +370,7 @@ export interface JoinApplicationRow extends CmsRecord {
   lesson_experience: 'no' | 'yes' | null
   motivation: string | null
   music_experience: string | null
+  paper_fields?: Record<string, string> | null
   photo_file_path: string | null
   privacy_agreed: boolean
   recommendation_file_path: string | null

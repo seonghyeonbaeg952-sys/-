@@ -6,7 +6,8 @@ import { JoinApplicationOriginalSheets } from '../../components/admin/join/JoinA
 import { joinApplicationPrintGroups, type JoinApplicationPrintValues } from '../../components/admin/join/joinApplicationOriginalSheetsFields'
 import { useJoinApplicationPrintPhoto } from '../../components/admin/join/useJoinApplicationPrintPhoto'
 import { Button } from '../../components/common/Button'
-import { getJoinApplicationAttachment, joinApplicationAttachmentMarkers } from '../../lib/joinApplications'
+import { getJoinApplicationAttachment, getSavedJoinApplicationReligion, joinApplicationAttachmentMarkers } from '../../lib/joinApplications'
+import { joinApplicationPaperFieldGroups, normalizeJoinApplicationPaperFields } from '../../lib/joinApplicationPaperFields'
 import { getSignedStorageUrl } from '../../lib/storage'
 import type { AdminFieldConfig } from '../../components/admin/AdminRecordForm'
 import type { AdminTableColumn } from '../../components/admin/AdminTable'
@@ -612,6 +613,19 @@ function JoinApplicationReceiptMetadata({ row }: { row: JoinApplicationRow }) {
   )
 }
 
+function JoinApplicationPaperDetails({ row }: { row: JoinApplicationRow }) {
+  const values = normalizeJoinApplicationPaperFields(row.paper_fields)
+
+  return joinApplicationPaperFieldGroups.map(({ label, fields }) => {
+    const items = fields.flatMap(({ key, label: fieldLabel, type }) => {
+      const value = values[key]
+      return value ? [{ label: fieldLabel.ko, value, multiline: type === 'textarea' }] : []
+    })
+
+    return items.length ? <DetailSection items={items} key={label.ko} title={label.ko} /> : null
+  })
+}
+
 function JoinApplicationContent({ row, forPrint = false }: { row: JoinApplicationRow; forPrint?: boolean }) {
   const expanded = row.form_version === 3
   if (!expanded && row.form_version !== 2) return <LegacyJoinApplicationDetails row={row} forPrint={forPrint} />
@@ -646,6 +660,7 @@ function JoinApplicationContent({ row, forPrint = false }: { row: JoinApplicatio
           { label: '접수일', value: formatDateTime(row.created_at) },
         ]}
       />
+      <JoinApplicationPaperDetails row={row} />
       {expanded || hasAttachments
         ? <JoinApplicationAttachments row={row} forPrint={forPrint} /> : null}
       <JoinApplicationReceiptMetadata row={row} />
@@ -708,6 +723,7 @@ function createJoinApplicationPrintValues(row: JoinApplicationRow): JoinApplicat
     recommendationGrade: grade.match(/^\d+/)?.[0] ?? '',
     recommendationClass: '', recommendationReason: modern ? '' : row.recommender_reason ?? '',
     recommendationDate: '', recommender: modern ? '' : row.recommender_name ?? '',
+    ...normalizeJoinApplicationPaperFields(row.paper_fields),
   }
 }
 
@@ -757,16 +773,45 @@ export function JoinApplicationOriginalPrintDocument({ values, photoUrl, overflo
 export function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
   const [printError, setPrintError] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewPage, setPreviewPage] = useState(0)
   const [values, setValues] = useState(() => createJoinApplicationPrintValues(row))
+  const [religionEdited, setReligionEdited] = useState(false)
+  const [religionRetry, setReligionRetry] = useState(0)
+  const [religionLookup, setReligionLookup] = useState<{ attempt: number; data: string | null; error: string | null } | null>(null)
   const [includePhoto, setIncludePhoto] = useState(true)
   const [mode, setMode] = useState<'original' | 'receipt'>('original')
   const [overflowFields, setOverflowFields] = useState<PrintFieldKey[]>([])
   const [printing, setPrinting] = useState(false)
   const inProgress = useRef(false)
   const formId = useId()
+  const previewId = useId()
   const printRoot = useRef<HTMLDivElement>(null)
   const photoPath = getFirstTextValue(row, photoPathKeys)
-  const { photoUrl, photoLoading, photoError, canRetryPhoto, retryPhoto } = useJoinApplicationPrintPhoto(row.id, photoPath, editing && includePhoto)
+  const { photoUrl, photoLoading, photoError, canRetryPhoto, retryPhoto } = useJoinApplicationPrintPhoto(row.id, photoPath, includePhoto)
+  const printWithoutPhoto = includePhoto && (photoLoading || Boolean(photoError))
+  const savedReligion = religionLookup?.attempt === religionRetry ? religionLookup : null
+  const religionLoading = row.form_version === 3 && !savedReligion
+  const printValues = !religionEdited && savedReligion?.data ? { ...values, religion: savedReligion.data } : values
+
+  useEffect(() => {
+    if (row.form_version !== 3) return
+
+    let mounted = true
+    const timeout = window.setTimeout(() => {
+      if (mounted) setReligionLookup({ attempt: religionRetry, data: null, error: '종교 항목을 불러오지 못했습니다.' })
+    }, 6000)
+
+    void getSavedJoinApplicationReligion(row.id).then(result => {
+      window.clearTimeout(timeout)
+      if (mounted) setReligionLookup({ attempt: religionRetry, ...result })
+    })
+
+    return () => {
+      mounted = false
+      window.clearTimeout(timeout)
+    }
+  }, [religionRetry, row.form_version, row.id])
 
   useEffect(() => {
     function includeOverflow() {
@@ -777,22 +822,42 @@ export function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
     return () => window.removeEventListener('beforeprint', includeOverflow)
   }, [mode])
 
-  async function handlePrint(target: 'original' | 'receipt', button: HTMLButtonElement) {
+  useEffect(() => {
+    function restoreOfficialSheet() { setMode('original') }
+    window.addEventListener('afterprint', restoreOfficialSheet)
+    return () => window.removeEventListener('afterprint', restoreOfficialSheet)
+  }, [])
+
+  async function handlePrint(target: 'original' | 'receipt', button: HTMLButtonElement, omitPhoto = false) {
     if (inProgress.current) return
     inProgress.current = true
     setPrintError(null)
     setPrinting(true)
+    let preparationDeadline: number | undefined
     try {
-      flushSync(() => setMode(target))
+      flushSync(() => {
+        setMode(target)
+        if (omitPhoto) setIncludePhoto(false)
+      })
       if (target === 'original') {
         const images = [...(printRoot.current?.querySelectorAll('img') ?? [])]
-        await Promise.all([document.fonts.ready, ...images.map(img => img.decode())])
+        const unloadedImages = images.filter(img => !img.complete || !img.naturalWidth)
+        if (unloadedImages.length) {
+          await Promise.race([
+            Promise.all(unloadedImages.map(img => img.decode())),
+            new Promise<never>((_, reject) => {
+              preparationDeadline = window.setTimeout(() => reject(new Error('Print template loading timed out')), 8000)
+            }),
+          ])
+        }
         flushSync(() => setOverflowFields(findOverflowFields(printRoot.current)))
       }
       window.print()
     } catch {
+      setMode('original')
       setPrintError('인쇄를 준비하지 못했습니다. 잠시 뒤 인쇄 버튼을 다시 눌러 주세요.')
     } finally {
+      window.clearTimeout(preparationDeadline)
       inProgress.current = false
       setPrinting(false)
       requestAnimationFrame(() => button.focus({ preventScroll: true }))
@@ -802,24 +867,26 @@ export function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
   return (
     <div className="space-y-5">
       <div className="join-application-print-toolbar">
+        <h3 className="text-base font-semibold text-navy-deep">공식 응시원서 인쇄</h3>
         <div className="flex flex-wrap gap-2">
+          <button className="join-application-print-button join-application-print-button--primary" disabled={printing || religionLoading} onClick={(event) => {
+            void handlePrint('original', event.currentTarget, printWithoutPhoto)
+          }} type="button">{printing ? '인쇄 준비 중…' : `${printWithoutPhoto ? '사진 없이 ' : ''}양식 인쇄 · PDF 저장`}</button>
           <button aria-controls={formId} aria-expanded={editing} className="join-application-print-button" disabled={printing} onClick={() => {
-            if (!editing) setMode('original')
-            setEditing(!editing)
-          }} type="button">{editing ? '인쇄용 편집 접기' : '입단지원서 편집·인쇄'}</button>
-          <button className="join-application-print-button" disabled={printing} onClick={(event) => {
-            void handlePrint('receipt', event.currentTarget)
-          }} type="button">온라인 접수 내역 인쇄</button>
+            setEditing(value => !value)
+          }} type="button">{editing ? '인쇄 내용 접기' : '인쇄 내용 편집'}</button>
+          <button aria-controls={previewId} aria-expanded={previewOpen} className="join-application-print-button" onClick={() => {
+            setPreviewOpen(value => !value)
+          }} type="button">{previewOpen ? '미리보기 접기' : '인쇄 미리보기'}</button>
         </div>
-        <p>저장된 지원서 값을 공식 응시원서에 불러옵니다. 수정한 값은 이 인쇄용 사본에만 적용됩니다.</p>
-        {printError && !editing ? <p role="alert">{printError}</p> : null}
-      </div>
-      <section className="join-application-print-editor rounded-formal border border-line-default bg-bg-warm-white p-4 sm:p-5" hidden={!editing} id={formId}>
-        <h3 className="text-base font-semibold text-navy-deep">인쇄용 응시 서류</h3>
+        <p>응시원서·자기소개서·추천서를 A4로 출력합니다. 수정한 값은 인쇄용 사본에만 적용됩니다.</p>
+        {religionLoading ? <p role="status">선택 입력 항목을 확인하고 있습니다.</p> : null}
+        {savedReligion?.error ? <div className="flex flex-wrap items-center gap-2"><p role="alert">{savedReligion.error}</p><button className="join-application-print-button" type="button" onClick={() => setReligionRetry(value => value + 1)}>다시 불러오기</button></div> : null}
+        {printError ? <p role="alert">{printError}</p> : null}
         {photoPath ? (
           <div className="join-application-print-editor__photo">
             <label className="flex min-h-11 items-center gap-3 text-sm">
-              <input checked={includePhoto} onChange={event => setIncludePhoto(event.currentTarget.checked)} type="checkbox" />
+              <input checked={includePhoto} disabled={printing} onChange={event => setIncludePhoto(event.currentTarget.checked)} type="checkbox" />
               첨부 사진 포함
             </label>
             {includePhoto && photoLoading ? <p role="status">사진을 불러오는 중입니다.</p> : null}
@@ -831,17 +898,30 @@ export function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
             ) : null}
           </div>
         ) : null}
+      </div>
+      <section aria-label="인쇄 미리보기" className="join-application-print-preview rounded-formal border border-line-default bg-bg-ivory p-3 sm:p-5" hidden={!previewOpen} id={previewId}>
+        {previewOpen ? (
+          <>
+            <div aria-label="미리보기 양식 선택" className="mb-4 flex flex-wrap gap-2" role="group">
+              {joinApplicationPrintGroups.map(({ title }, index) => (
+                <button aria-pressed={previewPage === index} className="join-application-print-button" key={title} onClick={() => setPreviewPage(index)} type="button">{title}</button>
+              ))}
+            </div>
+            <p className="mb-3 text-xs text-text-muted">양식 칸보다 긴 답변은 인쇄할 때 별지에 이어집니다.</p>
+            <JoinApplicationOriginalSheets pageIndex={previewPage} photoUrl={includePhoto ? photoUrl : null} values={printValues} />
+          </>
+        ) : null}
+      </section>
+      <section className="join-application-print-editor rounded-formal border border-line-default bg-bg-warm-white p-4 sm:p-5" hidden={!editing} id={formId}>
+        <h3 className="text-base font-semibold text-navy-deep">인쇄 내용 편집</h3>
         <div className="join-application-print-editor__actions flex flex-wrap gap-2">
-          <button className="join-application-print-button" disabled={printing || (includePhoto && (photoLoading || Boolean(photoError)))} onClick={(event) => {
-            void handlePrint('original', event.currentTarget)
-          }} type="button">{printing ? '인쇄 준비 중…' : '양식 인쇄 · PDF 저장'}</button>
           <button className="join-application-print-button" disabled={printing} onClick={() => {
             setValues(createJoinApplicationPrintValues(row))
+            setReligionEdited(false)
             setIncludePhoto(true)
             setPrintError(null)
           }} type="button">접수 값으로 되돌리기</button>
         </div>
-        {printError ? <p className="mt-2 text-sm text-state-error" role="alert">{printError}</p> : null}
         <div className="join-application-print-editor__groups">
           {joinApplicationPrintGroups.map((group, index) => (
             <details className="join-application-print-editor__group" key={group.title} open={index === 0 || undefined}>
@@ -849,9 +929,10 @@ export function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
               <div className="join-application-print-editor__fields">
                 {group.fields.map(({ key, label, multiline }) => {
                   const fieldProps = {
-                    value: values[key],
+                    value: printValues[key],
                     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
                       const nextValue = event.currentTarget.value
+                      if (key === 'religion') setReligionEdited(true)
                       setValues(current => ({
                         ...current,
                         [key]: nextValue,
@@ -874,9 +955,15 @@ export function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
         </div>
       </section>
       <JoinApplicationContent row={row} />
+      <details className="join-application-print-editor__group">
+        <summary className="text-sm font-semibold text-navy-deep">온라인 접수 내역 별도 인쇄</summary>
+        <button className="join-application-print-button" disabled={printing} onClick={(event) => {
+          void handlePrint('receipt', event.currentTarget)
+        }} type="button">온라인 접수 내역 인쇄</button>
+      </details>
       {typeof document !== 'undefined' ? createPortal(mode === 'original' ? (
         <div className="join-application-official-print-root" ref={printRoot}>
-          <JoinApplicationOriginalPrintDocument overflowFields={overflowFields} photoUrl={includePhoto ? photoUrl : null} values={values} />
+          <JoinApplicationOriginalPrintDocument overflowFields={overflowFields} photoUrl={includePhoto ? photoUrl : null} values={printValues} />
         </div>
       ) : <JoinApplicationPrintDocument row={row} />, document.body) : null}
     </div>
@@ -893,6 +980,7 @@ export function AdminJoinApplicationsPage() {
       editActionLabel="상세·인쇄"
       emptyMessage="접수된 입단지원서가 없습니다."
       fields={fields}
+      formSubmitLabel="처리 상태·메모 저장"
       filters={[
         {
           allLabel: '전체 상태',

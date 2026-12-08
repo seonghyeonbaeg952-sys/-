@@ -10,21 +10,26 @@ const root = fileURLToPath(new URL('../../../', import.meta.url))
 const vite = await createServer({ root, configFile: false, appType: 'custom', logLevel: 'silent', server: { middlewareMode: true }, cacheDir: 'node_modules/.vite-public-flow-refinement-test' })
 after(() => vite.close())
 const { ContactInquiryForm } = await vite.ssrLoadModule('/src/components/contact/ContactInquiryForm.tsx')
-const { JoinApplicationForm } = await vite.ssrLoadModule('/src/components/join/JoinApplicationForm.tsx')
+const { JoinApplicationForm, JoinApplicationPaperEditor, JoinApplicationReligionConsent } = await vite.ssrLoadModule('/src/components/join/JoinApplicationForm.tsx')
 const { SampleLanguageContext } = await vite.ssrLoadModule('/src/features/sample-language/useSampleLanguage.ts')
+const { translateEnglish } = await vite.ssrLoadModule('/src/features/sample-language/englishRegistry.ts')
+const { SiteEditorContext } = await vite.ssrLoadModule('/src/components/site-editor/useSiteEditor.ts')
 const { publicLanguageHref } = await vite.ssrLoadModule('/src/features/sample-language/sampleLanguageModel.ts')
 const { filterSelectPosition } = await vite.ssrLoadModule('/src/components/common/filterSelectPosition.ts')
 
 // Static render: effects/submission handlers are never run and no real API
 // requests or user data are needed to inspect these navigation destinations.
-function render(component, props, language, entry) {
+function render(component, props, language, entry, copy) {
+  const translate = language === 'en' ? translateEnglish : source => source
   const value = {
     enabled: true, isSample: false, language, setLanguage() {},
-    translate: source => source, translateData: data => data, translateHome: data => data,
+    translate, translateData: data => data, translateHome: data => data,
     href: href => publicLanguageHref(href, language, false),
   }
   return renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [entry] },
-    React.createElement(SampleLanguageContext, { value }, React.createElement(component, props))))
+    React.createElement(SampleLanguageContext, { value }, React.createElement(SiteEditorContext, {
+      value: { copy: copy ?? ((_page, key, fallback) => translate(fallback, key)), documents: {}, device: 'desktop', isPreview: false },
+    }, React.createElement(component, props)))))
 }
 
 function hrefOf(html, className) {
@@ -66,6 +71,46 @@ test('the explicit application return goes to the guide heading, not the previou
     const href = hrefOf(html, 'join-application__secondary')
     assert.equal(href, publicLanguageHref('/join#join-guide-title', language, false))
   }
+})
+
+test('the admissions description replaces retired photo-optional defaults in both languages', () => {
+  const joinInfo = { id: 'offline-fixture', title: '입단', recruitment_status: 'always', is_visible: true }
+  const variants = [
+    ['ko', '* 표시된 항목을 작성해 주세요. 사진과 추천서는 선택입니다.', '* 표시된 항목은 필수입니다. 추천서는 선택입니다.'],
+    ['en', 'Complete the fields marked *. The photo and recommendation letter are optional.', 'Fields marked * are required. The recommendation letter is optional.'],
+  ]
+  for (const [language, retired, expected] of variants) {
+    const html = render(JoinApplicationForm, { joinInfo }, language, `/join?lang=${language}#application`,
+      (_page, key, fallback) => key === 'join.applicationDescription' ? retired : fallback)
+    assert.ok(html.includes(expected), `Updated instructions must appear in ${language}`)
+    assert.ok(!html.includes(retired), `Retired advice must not appear in ${language}`)
+  }
+})
+
+test('paper-form fields are discoverable in both languages without marking them required', () => {
+  const props = { values: { englishName: 'Sample Applicant' }, errors: { email: '올바른 이메일 주소를 입력해 주세요.' }, onChange() {} }
+  const ko = render(JoinApplicationPaperEditor, props, 'ko', '/join#application')
+  const en = render(JoinApplicationPaperEditor, props, 'en', '/join?lang=en#application')
+  assert.match(ko, /종이 원서 추가 항목 \(선택\)/)
+  assert.match(en, /Additional paper-form fields \(optional\)/)
+  assert.match(en, /Enter a valid email address\./)
+  assert.match(en, /id="join-paper-englishName"/)
+  assert.match(en, /aria-describedby="join-paper-email-error"/)
+  assert.match(en, /<textarea[^>]+id="join-paper-recommendationReason"/)
+  assert.doesNotMatch(en, /\brequired="|\bid="join-paper-(?:religion|examNumber|age|date)"/)
+})
+
+test('religion has its own unchecked opt-in and exposes a bounded input only after consent', () => {
+  const props = { value: '', agreed: false, onConsentChange() {}, onChange() {} }
+  const ko = render(JoinApplicationReligionConsent, props, 'ko', '/join#application')
+  assert.match(ko, /접수일로부터 90일간 보관합니다/)
+  assert.match(ko, /동의하지 않아도 지원에 불이익이 없습니다/)
+  assert.doesNotMatch(ko, /checked="|id="join-v3-religion"/)
+  const en = render(JoinApplicationReligionConsent, { ...props, agreed: true }, 'en', '/join?lang=en#application')
+  assert.match(en, /retain it for 90 days from receipt/)
+  assert.match(en, /id="join-v3-religion"/)
+  assert.match(en, /maxLength="100"/i)
+  assert.doesNotMatch(en, /\brequired="/)
 })
 
 test('menu bounds handle a fixed header, ample space, CSS zoom and a short viewport', () => {
@@ -163,11 +208,11 @@ test('Escape from a pinned desktop flyout restores its opener once without reope
     const localOrigin = new URL(server.resolvedUrls.local[0]).origin
     await page.route('**/*', route => new URL(route.request().url()).origin === localOrigin ? route.continue() : route.abort())
     await page.goto(`${localOrigin}/__component-fixture`)
-    const opener = page.getByRole('button', { name: '공연·소식', exact: true })
+    const opener = page.getByRole('button', { name: '공연·소식 하위 메뉴', exact: true })
     await opener.focus()
     await opener.press('Enter')
     await page.waitForFunction(() => document.querySelector('header')?.getAttribute('data-desktop-menu-pinned') === 'true')
-    await page.getByRole('button', { name: '후원·문의', exact: true }).focus()
+    await page.getByRole('button', { name: '후원·문의 하위 메뉴', exact: true }).focus()
     await page.locator('#home-v4-desktop-mega-menu a').first().focus()
     await page.keyboard.press('Escape')
     await page.waitForFunction(element => document.activeElement === element, await opener.elementHandle(), { timeout: 5000 })

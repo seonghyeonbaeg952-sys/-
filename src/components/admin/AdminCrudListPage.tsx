@@ -59,6 +59,7 @@ type AdminCrudListPageProps<TTable extends CmsTableName> = {
   emptyMessage?: string
   fields: Array<AdminFieldConfig<CmsRowFor<TTable>>>
   filters?: Array<ListFilterConfig<TTable>>
+  formSubmitLabel?: string
   info?: string
   order?: CmsOrderOption<TTable>
   preparePayload?: (
@@ -92,6 +93,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
   emptyMessage,
   fields,
   filters = [],
+  formSubmitLabel,
   info,
   order,
   prepareInitialData,
@@ -377,6 +379,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
           onDirtyChange={setIsFormDirty}
           onSubmit={handleSubmit}
           stickyActions
+          submitLabel={formSubmitLabel}
           validateFields={validateFields}
         />
       </AdminModal>

@@ -79,8 +79,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 1.6vw, 28px);
+  gap: clamp(4px, 0.6vw, 12px);
   min-width: 0;
+}
+
+.home-v4-desktop-nav__item {
+  display: inline-flex;
+  align-items: center;
 }
 
 .home-v4-desktop-nav__link {
@@ -118,7 +123,7 @@
 .home-v4-desktop-nav__link:hover::after,
 .home-v4-desktop-nav__link:focus-visible::after,
 .home-v4-desktop-nav__link.is-active::after,
-.home-v4-desktop-nav__link[aria-expanded='true']::after {
+.home-v4-desktop-nav__item[data-open='true'] > .home-v4-desktop-nav__link::after {
   right: 0;
   left: 0;
 }
@@ -135,6 +140,43 @@
 .home-v4-sample-header[data-transparent='true'] .home-v4-desktop-nav__link:focus-visible,
 .home-v4-sample-header[data-transparent='true'] .home-v4-desktop-nav__link.is-active {
   color: var(--home-v4-header-orange-soft);
+}
+
+.home-v4-desktop-nav__toggle {
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  width: 28px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--home-v4-header-ink);
+  cursor: pointer;
+}
+
+.home-v4-desktop-nav__toggle > span {
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.home-v4-desktop-nav__toggle[aria-expanded='true'] > span {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.home-v4-sample-header[data-transparent='true'] .home-v4-desktop-nav__toggle {
+  color: var(--home-v4-header-white);
+}
+
+.home-v4-desktop-nav__toggle:focus-visible,
+.home-v4-mobile-menu__title:focus-visible,
+.home-v4-mobile-menu__indicator:focus-visible {
+  outline: 2px solid var(--home-v4-header-orange-ink);
+  outline-offset: -2px;
 }
 
 .home-v4-sample-header__cta {
@@ -437,15 +479,32 @@
     color: var(--home-v4-header-orange-ink);
   }
 
+  .home-v4-mobile-menu__title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    align-self: stretch;
+    min-width: 0;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: none;
+  }
+
   .home-v4-mobile-menu__indicator {
     display: grid;
     width: 44px;
     min-width: 44px;
     height: 44px;
     place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
     color: var(--home-v4-header-orange-ink);
+    font: inherit;
     font-size: 22px;
     line-height: 1;
+    cursor: pointer;
   }
 
   .home-v4-mobile-menu__accordion {

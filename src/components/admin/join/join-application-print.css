@@ -37,6 +37,18 @@
   background: var(--color-bg-ivory, #f8f5ef);
 }
 
+.join-application-print-button--primary,
+.join-application-print-preview .join-application-print-button[aria-pressed='true'] {
+  border-color: var(--color-navy-deep, #10233f);
+  background: var(--color-navy-deep, #10233f);
+  color: var(--color-bg-warm-white, #fffdfa);
+}
+
+.join-application-print-button--primary:hover,
+.join-application-print-preview .join-application-print-button[aria-pressed='true']:hover {
+  background: var(--color-navy-midnight, #0a1728);
+}
+
 .join-application-print-button:focus-visible {
   outline: 2px solid var(--color-gold-ink, #806427);
   outline-offset: 3px;

@@ -61,6 +61,12 @@ const voiceMarkers: readonly [matcher: RegExp, bounds: Bounds][] = [
 const recommendationDateBounds = [[802, 1070, 23, 45], [858, 1070, 75, 45], [976, 1070, 75, 45]] as const
 const applicationDateBounds = [[847, 1168, 63, 42], [972, 1168, 61, 42], [1089, 1168, 55, 42]] as const
 
+const recommendationPrintedSuffix: Partial<Record<keyof JoinApplicationPrintValues, RegExp>> = {
+  recommendationSchool: /\s*학교$/,
+  recommendationGrade: /\s*학년$/,
+  recommendationClass: /\s*반$/,
+}
+
 function placeOnSheet([x, y, width, height]: Bounds): CSSProperties {
   return {
     left: `${100 * x / 1240}%`,
@@ -114,9 +120,10 @@ function PrintMarker({ bounds }: { bounds: Bounds }) {
   return <span className="join-application-original-sheet__marker" aria-hidden="true" style={placeOnSheet(bounds)}>✓</span>
 }
 
-export function JoinApplicationOriginalSheets({ values, photoUrl }: {
+export function JoinApplicationOriginalSheets({ values, photoUrl, pageIndex }: {
   values: JoinApplicationPrintValues
   photoUrl?: string | null
+  pageIndex?: number
 }) {
   const examNumber = /^(\d{4})(?:\s*[-–]\s*|\s+)?(.*)$/.exec(values.examNumber.trim())
   const examYear = examNumber?.[1]
@@ -125,7 +132,7 @@ export function JoinApplicationOriginalSheets({ values, photoUrl }: {
     : /^(여|여성|여자|female|f)$/i.test(values.gender.trim()) ? 'female' : null
   return (
     <div className="join-application-original-sheets">
-      <section className="join-application-original-sheet" aria-label="응시원서">
+      {(pageIndex === undefined || pageIndex === 0) ? <section className="join-application-original-sheet" aria-label="응시원서">
         <img className="join-application-original-sheet__template" alt="응시원서 원본 양식" src={applicationTemplate} />
         {examYear?.startsWith('202') && <PrintFieldValue placement={['examNumber', [272, 262, 18, 37], 'centered']} value={examYear.slice(3)} />}
         {examYear && !examYear.startsWith('202') && <PrintFieldValue placement={['examNumber', [221, 262, 65, 37], 'replacement']} value={examYear} />}
@@ -138,17 +145,21 @@ export function JoinApplicationOriginalSheets({ values, photoUrl }: {
         {photoUrl && (
           <img className="join-application-original-sheet__photo" alt="지원자 사진" src={photoUrl} style={placeOnSheet([945, 830, 227, 303])} />
         )}
-      </section>
-      <section className="join-application-original-sheet" aria-label="자기소개서">
+      </section> : null}
+      {(pageIndex === undefined || pageIndex === 1) ? <section className="join-application-original-sheet" aria-label="자기소개서">
         <img className="join-application-original-sheet__template" alt="자기소개서 원본 양식" src={introductionTemplate} />
         {introductionFields.map((placement) => <PrintFieldValue key={placement[0]} placement={placement} value={values[placement[0]]} />)}
         {voiceMarkers.map(([matcher, bounds]) => matcher.test(values.part) && <PrintMarker key={matcher.source} bounds={bounds} />)}
-      </section>
-      <section className="join-application-original-sheet" aria-label="추천서">
+      </section> : null}
+      {(pageIndex === undefined || pageIndex === 2) ? <section className="join-application-original-sheet" aria-label="추천서">
         <img className="join-application-original-sheet__template" alt="추천서 원본 양식" src={recommendationTemplate} />
-        {recommendationFields.map((placement) => <PrintFieldValue key={placement[0]} placement={placement} value={values[placement[0]]} />)}
+        {recommendationFields.map((placement) => {
+          const key = placement[0]
+          const suffix = recommendationPrintedSuffix[key]
+          return <PrintFieldValue key={key} placement={placement} value={suffix ? values[key].replace(suffix, '') : values[key]} />
+        })}
         <PrintDate field="recommendationDate" bounds={recommendationDateBounds} value={values.recommendationDate} />
-      </section>
+      </section> : null}
     </div>
   )
 }

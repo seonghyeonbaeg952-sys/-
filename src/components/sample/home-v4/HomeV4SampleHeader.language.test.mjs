@@ -54,6 +54,24 @@ test('sample header offers a language dropdown at the far right and keeps its li
   assert.ok(hrefs(html).includes('/sample/join?section=contact&lang=en#application'))
 })
 
+test('desktop section titles link to their landing pages and have independent disclosure buttons', () => {
+  const html = render(HomeV4SampleHeader, { mode: 'production' }, { enabled: false })
+  const desktop = html.match(/<nav\b[^>]*class="home-v4-desktop-nav"[^>]*>(.*?)<\/nav>/)?.[1]
+  assert.ok(desktop)
+  assert.deepEqual(hrefs(desktop), publicNavigation.map(item => item.href))
+  assert.match(desktop, /<a aria-current="page"[^>]*href="\/about"[^>]*>/)
+  const buttons = [...desktop.matchAll(/<button\b[^>]*>/g)].map(match => match[0])
+  assert.equal(buttons.length, publicNavigation.length - 1)
+  for (const [index, button] of buttons.entries()) {
+    assert.ok(button.includes(`aria-label="${publicNavigation[index + 1].label} 하위 메뉴"`))
+    assert.match(button, /aria-expanded="false"/)
+    assert.doesNotMatch(button, /aria-haspopup|href=/)
+  }
+  const english = render(HomeV4SampleHeader, { mode: 'production' })
+  assert.match(english, /href="\/sample\/about\?lang=en"/)
+  assert.match(english, /aria-label="About the Choir submenu"/)
+})
+
 test('every mega-menu and mobile menu link keeps its query, fragment and language', () => {
   const menu = publicNavigation.find(item => item.href === '/spirit')
   const mega = render(HomeV4SampleMegaMenu, { id: 'desktop', item: { ...menu, label: 'Our Spirit' }, onMouseEnter() {}, onMouseLeave() {}, onNavigate() {}, routePrefix: '' })
@@ -81,6 +99,17 @@ test('collapsed mobile sections keep their destinations inert while the expanded
       assert.match(attributes, /\binert(?:=|\s|$)/, 'Collapsed destinations must not accept keyboard focus')
     }
   }
+})
+
+test('mobile titles remain direct links while touch targets independently expand the category', () => {
+  const html = render(HomeV4SampleMobileMenu, { id: 'mobile', currentPathname: '/about', onNavigate() {}, routePrefix: '' })
+  const rows = [...html.matchAll(/<div class="home-v4-mobile-menu__row[^>]*>\s*(<a\b[^>]*>.*?)\s*(<button\b[^>]*>.*?)<\/div>/g)]
+  assert.equal(rows.length, 6)
+  assert.ok(hrefs(rows[0][1]).includes('/sample/about?lang=en'))
+  assert.match(rows[0][1], /aria-current="page"/)
+  assert.match(rows[0][2], /aria-label="About the Choir submenu"/)
+  assert.match(rows[0][2], /aria-expanded="true"/)
+  assert.match(rows[0][2], /aria-controls="mobile-about"/)
 })
 
 test('sample footer localises router links once and leaves admin outside the sample', () => {

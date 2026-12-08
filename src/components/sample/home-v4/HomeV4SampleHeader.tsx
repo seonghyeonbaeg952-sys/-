@@ -24,7 +24,8 @@ export function HomeV4SampleHeader({
   transparentAtTop = true,
 }: HomeV4SampleHeaderProps) {
   const { copy: copyText } = useSiteEditor()
-  const { href: sampleHref } = useSampleLanguage()
+  const { href: sampleHref, enabled, language } = useSampleLanguage()
+  const isEnglish = enabled && language === 'en'
   const location = useLocation()
   const publicNavigation = usePublicNavigation()
   const { copy } = useSiteEditor()
@@ -282,38 +283,49 @@ export function HomeV4SampleHeader({
               item.href === '/gallery' || item.href === '/contact'
 
             return (
-              <button
-                aria-controls={DESKTOP_MENU_ID}
-                aria-expanded={isOpen}
-                aria-haspopup="true"
-                className={[
-                  'home-v4-desktop-nav__link',
-                  isOptional
-                    ? 'home-v4-desktop-nav__link--optional'
-                    : '',
-                  isActive ? 'is-active' : '',
-                ].join(' ')}
+              <div
+                className="home-v4-desktop-nav__item"
+                data-open={isOpen}
                 key={item.href}
-                onClick={(event) => {
-                  desktopTriggerRef.current = event.currentTarget
-                  toggleDesktopMenu(item.href)
-                }}
-                onFocus={(event) => {
-                  if (!desktopMenuPinned && !restoringDesktopFocusRef.current) {
-                    desktopTriggerRef.current = event.currentTarget
-                    openDesktopMenu(item.href)
-                  }
-                }}
                 onMouseEnter={(event) => {
                   if (!desktopMenuPinned) {
-                    desktopTriggerRef.current = event.currentTarget
+                    desktopTriggerRef.current = event.currentTarget.querySelector('button')
                     openDesktopMenu(item.href)
                   }
                 }}
-                type="button"
               >
-                <span><FormattedCopy page="common" id={item.copyKey} text={item.label}>{item.label}</FormattedCopy></span>
-              </button>
+                <a
+                  aria-current={isActive ? 'page' : undefined}
+                  className={[
+                    'home-v4-desktop-nav__link',
+                    isOptional ? 'home-v4-desktop-nav__link--optional' : '',
+                    isActive ? 'is-active' : '',
+                  ].join(' ')}
+                  href={sampleHref(`${routePrefix}${item.href}`)}
+                  onClick={() => closeDesktopMenu(false)}
+                >
+                  <span><FormattedCopy page="common" id={item.copyKey} text={item.label}>{item.label}</FormattedCopy></span>
+                </a>
+                <button
+                  aria-controls={DESKTOP_MENU_ID}
+                  aria-expanded={isOpen}
+                  aria-label={isEnglish ? `${item.label} submenu` : `${item.label} 하위 메뉴`}
+                  className="home-v4-desktop-nav__toggle"
+                  onClick={(event) => {
+                    desktopTriggerRef.current = event.currentTarget
+                    toggleDesktopMenu(item.href)
+                  }}
+                  onFocus={(event) => {
+                    if (!desktopMenuPinned && !restoringDesktopFocusRef.current) {
+                      desktopTriggerRef.current = event.currentTarget
+                      openDesktopMenu(item.href)
+                    }
+                  }}
+                  type="button"
+                >
+                  <span aria-hidden="true" />
+                </button>
+              </div>
             )
           })}
         </nav>
@@ -355,6 +367,7 @@ export function HomeV4SampleHeader({
 
       {mobileMenuOpen ? (
         <HomeV4SampleMobileMenu
+          currentPathname={currentPathname}
           id={MOBILE_MENU_ID}
           onNavigate={() => closeMobileMenu(false)}
           routePrefix={routePrefix}

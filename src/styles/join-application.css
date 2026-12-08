@@ -49,8 +49,19 @@ html[data-sample-language='en'] .join-application__field .sample-date-input sele
 .join-application__file-clear { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--application-border); border-radius: 4px; color: var(--application-burgundy); background: transparent; cursor: pointer; font-size: 14px; }
 .join-application__file-picker:hover,
 .join-application__file-clear:hover { background: #f0ebe4; }
-.join-application__file-summary { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 14px; }
-.join-application__photo-preview { width: 60px; aspect-ratio: 3 / 4; flex: 0 0 auto; object-fit: contain; border: 1px solid var(--application-border); border-radius: 4px; }
+.join-application__file-summary { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0; font-size: 14px; }
+.join-application__file-summary figcaption { min-width: 0; overflow-wrap: anywhere; }
+.join-application__photo-preview { width: 96px; height: auto; aspect-ratio: 3 / 4; flex: 0 0 auto; object-fit: contain; border: 1px solid var(--application-border); border-radius: 4px; }
+.join-application__paper-details { min-width: 0; border-block: 1px solid var(--application-border); }
+.join-application__paper-details > summary { min-height: 44px; padding-block: 12px; color: var(--application-burgundy); font-weight: 600; cursor: pointer; }
+.join-application__paper-details > summary:focus-visible { outline: 2px solid var(--application-burgundy); outline-offset: 3px; }
+.join-application__paper-body { display: grid; gap: 24px; padding: 8px 0 24px; }
+.join-application__paper-group > legend { margin-bottom: 12px; font-weight: 600; }
+.join-application__paper-wide { grid-column: 1 / -1; }
+.join-application__religion { display: grid; gap: 10px; }
+.join-application__religion > legend { margin-bottom: 8px; font-weight: 700; }
+.join-application__religion-consent { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.join-application__religion .join-application__field { max-width: 420px; }
 .join-application__parts > p { margin-top: 8px; color: var(--application-muted); font-size: 14px; line-height: 22px; }
 .join-application__part-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; margin-top: 16px; }
 .join-application__part-options label { display: flex; min-height: 44px; gap: 12px; align-items: center; font-size: 16px; line-height: 24px; cursor: pointer; }

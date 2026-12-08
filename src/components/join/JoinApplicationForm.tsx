@@ -8,17 +8,26 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 
 import { pageCopyDefaults } from '../../content/siteCopyPagesCatalog'
 import { getJoinApplicationConfig, submitJoinApplication } from '../../lib/joinApplications'
+import { joinApplicationPaperFieldGroups, type JoinApplicationPaperFieldKey, type JoinApplicationPaperValues } from '../../lib/joinApplicationPaperFields'
 import { getJoinRecruitment } from '../../lib/joinRecruitment'
 import type { JoinInfoRow } from '../../types/cms'
 import { TransitionLink } from '../common/TransitionLink'
 import { usePageCopy } from '../site-editor/usePageCopy'
 import {
+  canProvideJoinApplicationReligion,
   createInitialJoinApplicationValues,
   getJoinApplicationFileError,
+  getJoinApplicationPaperReview,
+  getJoinApplicationReligion,
   joinApplicationFileRules,
+  joinApplicationReligionMaxLength,
   joinPartOptions,
+  prepareJoinApplicationPortraitPhoto,
   validateJoinApplicationValues,
   type JoinApplicationAttachmentKind,
+  type JoinApplicationBaseFieldKey,
+  type JoinApplicationFieldErrors,
+  type JoinApplicationFieldKey,
   type JoinApplicationValues,
 } from './joinApplicationModel'
 import '../../styles/join-application.css'
@@ -28,10 +37,9 @@ type ConfigState =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'ready'; data: ApplicationConfig; serverTime: number; receivedAt: number }
-type FieldErrors = Partial<Record<keyof JoinApplicationValues, string>>
 type Stage = 'edit' | 'review' | 'success'
 
-const fieldIds: Partial<Record<keyof JoinApplicationValues, string>> = {
+const fieldIds: Partial<Record<JoinApplicationFieldKey, string>> = {
   applicant_name: 'join-v2-name',
   birth_date: 'join-v2-birth-date',
   gender: 'join-v2-gender',
@@ -46,6 +54,11 @@ const fieldIds: Partial<Record<keyof JoinApplicationValues, string>> = {
   photo_file: 'join-v2-photo',
   recommendation_file: 'join-v2-recommendation',
   privacy_agreed: 'join-v2-privacy',
+  religion: 'join-v3-religion',
+}
+
+function paperFieldId(key: JoinApplicationFieldKey) {
+  return `join-paper-${key}`
 }
 
 const schoolLevels = [
@@ -53,7 +66,28 @@ const schoolLevels = [
   ['university', 'university'], ['other', 'otherSchool'],
 ] as const
 const genderOptions = [['female', 'female'], ['male', 'male'], ['not_specified', 'genderNotSpecified']] as const
-const oldApplicationDescription = '모든 항목은 필수입니다. 연락 가능한 전화번호와 학교·학년을 정확히 작성해 주세요.'
+type JoinCopyKey = keyof typeof pageCopyDefaults.join
+const retiredApplicationCopy: Partial<Record<JoinCopyKey, readonly string[]>> = {
+  applicationDescription: [
+    '모든 항목은 필수입니다. 연락 가능한 전화번호와 학교·학년을 정확히 작성해 주세요.',
+    'All fields are required. Please enter phone numbers where we can reach you and your current school and grade.',
+    '* 표시된 항목을 작성해 주세요. 사진과 추천서는 선택입니다.',
+    'Complete the fields marked *. The photo and recommendation letter are optional.',
+  ],
+  portraitPhoto: ['ID photo (3 × 4 cm)'],
+  portraitPhotoHelp: ['3×4cm 비율의 세로 사진을 첨부해 주세요. JPG 또는 PNG · 최대 2MB · 제출 시 JPG로 저장'],
+}
+
+function useJoinApplicationCopy() {
+  const copy = usePageCopy('join')
+  const { translate } = useSampleLanguage()
+  return (key: JoinCopyKey) => {
+    const published = copy(key)
+    return retiredApplicationCopy[key]?.includes(published.trim())
+      ? translate(pageCopyDefaults.join[key], `join.${key}`)
+      : published
+  }
+}
 
 function ApplicationField({ id, label, error, optional, children }: { id: string; label: string; error?: string; optional?: boolean; children: ReactNode }) {
   const { translate } = useSampleLanguage()
@@ -70,40 +104,7 @@ function ApplicationField({ id, label, error, optional, children }: { id: string
   )
 }
 
-async function preparePortraitPhoto(file: File): Promise<{ file: File } | { error: string }> {
-  const url = URL.createObjectURL(file)
-  const readError = '사진을 읽지 못했습니다. JPG 또는 PNG 사진을 다시 선택해 주세요.'
-  try {
-    const image = new Image()
-    image.src = url
-    await image.decode()
-    const width = image.naturalWidth
-    const height = image.naturalHeight
-    if (!width || !height || width > 6000 || height > 6000 || width * height > 16_000_000) return { error: readError }
-    if (Math.abs(width / height - 0.75) > 0.02) {
-      return { error: '가로 3, 세로 4 비율로 자른 반명함판 사진을 선택해 주세요.' }
-    }
-    // Re-encoding keeps the displayed orientation and strips camera metadata.
-    const scale = Math.min(1, 900 / width, 1200 / height)
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(width * scale)
-    canvas.height = Math.round(height * scale)
-    const context = canvas.getContext('2d')
-    if (!context) return { error: readError }
-    context.fillStyle = '#fff'
-    context.fillRect(0, 0, canvas.width, canvas.height)
-    context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    const jpeg = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9))
-    if (!jpeg || jpeg.type !== 'image/jpeg' || jpeg.size > joinApplicationFileRules.photo.maxBytes) return { error: readError }
-    return { file: new File([jpeg], file.name.replace(/\.[^.]+$/, '.jpg'), { type: jpeg.type }) }
-  } catch {
-    return { error: readError }
-  } finally {
-    URL.revokeObjectURL(url)
-  }
-}
-
-function PhotoPreview({ file }: { file: File }) {
+function PhotoPreview({ file, label }: { file: File; label: string }) {
   const imageRef = useRef<HTMLImageElement>(null)
   useEffect(() => {
     const image = imageRef.current
@@ -112,7 +113,12 @@ function PhotoPreview({ file }: { file: File }) {
     image.src = url
     return () => URL.revokeObjectURL(url)
   }, [file])
-  return <img alt="" className="join-application__photo-preview" ref={imageRef} />
+  return (
+    <figure className="join-application__file-summary">
+      <img alt={label} className="join-application__photo-preview" height={128} ref={imageRef} width={96} />
+      <figcaption>{file.name}</figcaption>
+    </figure>
+  )
 }
 
 function AttachmentField({ kind, file, error, checking, onChange }: {
@@ -122,18 +128,20 @@ function AttachmentField({ kind, file, error, checking, onChange }: {
   checking?: boolean
   onChange: (file: File | null) => void
 }) {
-  const t = usePageCopy('join')
-  const id = kind === 'photo' ? 'join-v2-photo' : 'join-v2-recommendation'
-  const label = t(kind === 'photo' ? 'portraitPhoto' : 'recommendationFile')
+  const t = useJoinApplicationCopy()
+  const isPhoto = kind === 'photo'
+  const id = isPhoto ? 'join-v2-photo' : 'join-v2-recommendation'
+  const label = t(isPhoto ? 'portraitPhoto' : 'recommendationFile')
   const inputRef = useRef<HTMLInputElement>(null)
   return (
-    <ApplicationField id={id} label={label} optional error={error}>
+    <ApplicationField id={id} label={label} optional={!isPhoto} error={error}>
       <div className="join-application__file-row">
         <input
           accept={joinApplicationFileRules[kind].accept}
           aria-describedby={`${id}-help${error ? ` ${id}-error` : ''}`}
           aria-invalid={Boolean(error)}
-          aria-label={`${label} (${t('optionalField')})`}
+          aria-label={isPhoto ? label : `${label} (${t('optionalField')})`}
+          aria-required={isPhoto || undefined}
           className="sr-only join-application__file-input"
           id={id}
           onChange={event => {
@@ -152,26 +160,100 @@ function AttachmentField({ kind, file, error, checking, onChange }: {
           type="button"
         >{t('removeFile')}</button> : null}
       </div>
-      <p className="join-application__field-help" id={`${id}-help`}>{t(kind === 'photo' ? 'portraitPhotoHelp' : 'recommendationHelp')}</p>
+      <p className="join-application__field-help" id={`${id}-help`}>{t(isPhoto ? 'portraitPhotoHelp' : 'recommendationHelp')}</p>
       {checking ? <p className="join-application__field-help" role="status">{t('checkingPhoto')}</p> : null}
-      {file ? <div className="join-application__file-summary" role="status">
-        {kind === 'photo' ? <PhotoPreview file={file} /> : null}
-        <span>{file.name}</span>
+      {file ? <div role="status">
+        {isPhoto ? <PhotoPreview file={file} label={label} /> : <span className="join-application__file-summary">{file.name}</span>}
       </div> : null}
     </ApplicationField>
   )
 }
 
+export function JoinApplicationPaperEditor({ values, errors, onChange }: {
+  values: JoinApplicationPaperValues | undefined
+  errors: JoinApplicationFieldErrors
+  onChange: (key: JoinApplicationPaperFieldKey, value: string) => void
+}) {
+  const t = useJoinApplicationCopy()
+  const { language, translate } = useSampleLanguage()
+  const [initiallyOpen] = useState(() => Object.values(values ?? {}).some(value => value.trim()))
+  return (
+    <details className="join-application__paper-details" open={initiallyOpen || undefined}>
+      <summary>{t('paperFieldsTitle')}</summary>
+      <div className="join-application__paper-body">
+        <p className="join-application__field-help">{t('paperFieldsHelp')}</p>
+        {joinApplicationPaperFieldGroups.map(group => (
+          <fieldset className="join-application__paper-group" key={group.label.ko}>
+            <legend>{group.label[language]}</legend>
+            <div className="join-application__field-grid">
+              {group.fields.map(({ key, label, maxLength, type }) => {
+                const id = paperFieldId(key)
+                const error = errors[key]
+                const input = {
+                  'aria-describedby': error ? `${id}-error` : undefined,
+                  'aria-invalid': Boolean(error),
+                  id,
+                  maxLength,
+                  value: values?.[key] ?? '',
+                }
+                return (
+                  <div className={`join-application__field${type === 'textarea' ? ' join-application__paper-wide' : ''}`} key={key}>
+                    <label htmlFor={id}>{label[language]}</label>
+                    {type === 'textarea'
+                      ? <textarea {...input} rows={4} onChange={event => onChange(key, event.currentTarget.value)} />
+                      : <input {...input} type={type ?? 'text'} onChange={event => onChange(key, event.currentTarget.value)} />}
+                    {error ? <p className="join-application__field-error" id={`${id}-error`}>{translate(error)}</p> : null}
+                  </div>
+                )
+              })}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+    </details>
+  )
+}
+
+export function JoinApplicationReligionConsent({ value, agreed, error, onConsentChange, onChange }: {
+  value: string
+  agreed: boolean
+  error?: string
+  onConsentChange: (agreed: boolean) => void
+  onChange: (value: string) => void
+}) {
+  const t = useJoinApplicationCopy()
+  const id = 'join-v3-religion'
+  return (
+    <fieldset className="join-application__religion">
+      <legend>{t('religionConsentTitle')}</legend>
+      <p className="join-application__field-help" id={`${id}-help`}>{t('religionConsentHelp')}</p>
+      <label className="join-application__religion-consent">
+        <input aria-describedby={`${id}-help`} checked={agreed} onChange={event => onConsentChange(event.currentTarget.checked)} type="checkbox" />
+        <span>{t('religionConsentAccept')}</span>
+      </label>
+      {agreed ? (
+        <ApplicationField error={error} id={id} label={t('religionField')} optional>
+          <input
+            aria-describedby={error ? `${id}-error` : undefined}
+            aria-invalid={Boolean(error)}
+            id={id}
+            maxLength={joinApplicationReligionMaxLength}
+            onChange={event => onChange(event.currentTarget.value)}
+            value={value}
+          />
+        </ApplicationField>
+      ) : null}
+    </fieldset>
+  )
+}
+
 export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
-  const { isSample, translate } = useSampleLanguage()
+  const { isSample, language, translate } = useSampleLanguage()
   const { copy: copyText } = useSiteEditor()
-  const t = usePageCopy('join')
-  const publishedDescription = t('applicationDescription')
-  const description = publishedDescription === oldApplicationDescription || publishedDescription === translate(oldApplicationDescription)
-    ? translate(pageCopyDefaults.join.applicationDescription)
-    : publishedDescription
+  const t = useJoinApplicationCopy()
+  const description = t('applicationDescription')
   const [values, setValues] = useState<JoinApplicationValues>(createInitialJoinApplicationValues)
-  const [errors, setErrors] = useState<FieldErrors>({})
+  const [errors, setErrors] = useState<JoinApplicationFieldErrors>({})
   const [stage, setStage] = useState<Stage>('edit')
   const [configState, setConfigState] = useState<ConfigState>({ kind: 'loading' })
   const [configAttempt, setConfigAttempt] = useState(0)
@@ -238,9 +320,14 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
     previousStage.current = stage
   }, [stage])
 
-  const recruitment = configState.kind === 'ready'
-    ? getJoinRecruitment(configState.data, new Date(configState.serverTime + Math.max(0, clock - configState.receivedAt)))
+  const estimatedServerNow = configState.kind === 'ready'
+    ? new Date(configState.serverTime + Math.max(0, clock - configState.receivedAt))
     : null
+  const recruitment = configState.kind === 'ready' && estimatedServerNow
+    ? getJoinRecruitment(configState.data, estimatedServerNow)
+    : null
+  const canOfferReligionConsent = canProvideJoinApplicationReligion(values.birth_date, estimatedServerNow)
+  const religionForReview = getJoinApplicationReligion(values, estimatedServerNow)
   const canConfirmExistingRequest = stage === 'review' && hasUnconfirmedRequest
   const submissionReady = configState.kind === 'ready' && configState.data.form_version === 3
 
@@ -250,13 +337,37 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
     setConfigAttempt(attempt => attempt + 1)
   }
 
-  function changeValue<Key extends keyof JoinApplicationValues>(key: Key, value: JoinApplicationValues[Key]) {
-    setValues(current => ({ ...current, [key]: value }))
+  function resetEditedField(key: JoinApplicationFieldKey) {
     setErrors(current => ({ ...current, [key]: undefined }))
     setSubmitError(null)
     submissionId.current = null
     attemptedSubmissionId.current = null
     setHasUnconfirmedRequest(false)
+  }
+
+  function changeValue<Key extends JoinApplicationBaseFieldKey>(key: Key, value: JoinApplicationValues[Key]) {
+    setValues(current => ({ ...current, [key]: value }))
+    resetEditedField(key)
+  }
+
+  function changePaperValue(key: JoinApplicationPaperFieldKey, value: string) {
+    setValues(current => ({ ...current, paper_fields: { ...current.paper_fields, [key]: value } }))
+    resetEditedField(key)
+  }
+
+  function changeBirthDate(birthDate: string) {
+    const canKeepReligion = canProvideJoinApplicationReligion(birthDate, estimatedServerNow)
+    setValues(current => canKeepReligion
+      ? { ...current, birth_date: birthDate }
+      : { ...current, birth_date: birthDate, religion: '', religion_agreed: false })
+    resetEditedField('birth_date')
+    if (!canKeepReligion) setErrors(current => ({ ...current, religion: undefined }))
+  }
+
+  function changeReligionConsent(agreed: boolean) {
+    const canAccept = agreed && canOfferReligionConsent
+    setValues(current => ({ ...current, religion_agreed: canAccept, religion: canAccept ? current.religion : '' }))
+    resetEditedField('religion')
   }
 
   function changePart(part: JoinApplicationValues['desired_parts'][number], checked: boolean) {
@@ -266,11 +377,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
         ? [...new Set([...current.desired_parts, part])]
         : current.desired_parts.filter(value => value !== part),
     }))
-    setErrors(current => ({ ...current, desired_parts: undefined }))
-    setSubmitError(null)
-    submissionId.current = null
-    attemptedSubmissionId.current = null
-    setHasUnconfirmedRequest(false)
+    resetEditedField('desired_parts')
   }
 
   function changeSchoolLevel(level: JoinApplicationValues['school_level']) {
@@ -293,7 +400,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
     }
     if (kind === 'photo') {
       setCheckingPhoto(true)
-      const result = await preparePortraitPhoto(file)
+      const result = await prepareJoinApplicationPortraitPhoto(file)
       if (selection !== photoSelection.current) return
       setCheckingPhoto(false)
       if ('error' in result) {
@@ -325,9 +432,12 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
     if (errors.recommendation_file) nextErrors.recommendation_file = errors.recommendation_file
     setErrors(nextErrors)
     setSubmitError(null)
-    const firstError = Object.keys(nextErrors).find(key => nextErrors[key as keyof JoinApplicationValues]) as keyof JoinApplicationValues | undefined
+    const firstError = (Object.keys(nextErrors) as JoinApplicationFieldKey[]).find(key => nextErrors[key])
     if (firstError) {
-      document.getElementById(fieldIds[firstError] ?? 'join-v2-name')?.focus()
+      const field = document.getElementById(fieldIds[firstError] ?? paperFieldId(firstError))
+      const details = field?.closest('details')
+      if (details) details.open = true
+      field?.focus()
       return
     }
     if (!submissionId.current) submissionId.current = crypto.randomUUID()
@@ -371,7 +481,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
     }
   }
 
-  const inputState = (key: keyof JoinApplicationValues) => ({
+  const inputState = (key: JoinApplicationBaseFieldKey) => ({
     'aria-invalid': Boolean(errors[key]),
     'aria-describedby': errors[key] ? `${fieldIds[key]}-error` : undefined,
   })
@@ -386,8 +496,8 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
     [t('applicantPhone'), values.applicant_phone], [t('guardianPhone'), values.guardian_phone],
     [t('desiredParts'), joinPartOptions.filter(part => values.desired_parts.includes(part.value)).map(part => translate(part.label)).join(' · ')],
     [t('motivation'), values.motivation],
-    ...(values.photo_file ? [[t('portraitPhoto'), values.photo_file.name]] : []),
-    ...(values.recommendation_file ? [[t('recommendationFile'), values.recommendation_file.name]] : []),
+    ...getJoinApplicationPaperReview(values.paper_fields, language),
+    ...(religionForReview ? [[t('religionField'), religionForReview]] : []),
   ]
 
   return (
@@ -431,7 +541,11 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
           ) : stage === 'review' ? (
             <div className="join-application__review" aria-busy={submitting}>
               <h2 ref={reviewHeading} tabIndex={-1}>{<FormattedCopy page="join" id="join.reviewTitle" text={t('reviewTitle')}>{t('reviewTitle')}</FormattedCopy>}</h2>
-              <dl>{reviewRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+              <dl>
+                {reviewRows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                {values.photo_file ? <div><dt>{t('portraitPhoto')}</dt><dd><PhotoPreview file={values.photo_file} label={t('portraitPhoto')} /></dd></div> : null}
+                {values.recommendation_file ? <div><dt>{t('recommendationFile')}</dt><dd>{values.recommendation_file.name}</dd></div> : null}
+              </dl>
               <p>{translate('개인정보 수집 및 이용에 동의했습니다.')}</p>
               {!submissionReady ? <p role="status">{t('updatedFormPending')}</p> : null}
               {!recruitment?.canApply && canConfirmExistingRequest ? <p role="status">{<FormattedCopy page="join" id="join.fixed.JoinApplicationForm.b9f2d76803" text={copyText("join", "join.fixed.JoinApplicationForm.b9f2d76803", "모집 기간이 지나 이전 요청의 접수 결과만 확인할 수 있습니다. 새로운 내용으로는 제출할 수 없습니다.")}>{copyText("join", "join.fixed.JoinApplicationForm.b9f2d76803", "모집 기간이 지나 이전 요청의 접수 결과만 확인할 수 있습니다. 새로운 내용으로는 제출할 수 없습니다.")}</FormattedCopy>}</p> : null}
@@ -449,7 +563,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
                 <legend>{<FormattedCopy page="join" id="join.applicant" text={t('applicant')}>{t('applicant')}</FormattedCopy>}</legend>
                 <div className="join-application__field-grid">
                   <ApplicationField id="join-v2-name" label={t('name')} error={errors.applicant_name}><input {...inputState('applicant_name')} autoComplete="name" id="join-v2-name" onChange={event => changeValue('applicant_name', event.target.value)} placeholder={t('namePlaceholder')} required value={values.applicant_name} /></ApplicationField>
-                  <ApplicationField id="join-v2-birth-date" label={t('birth')} error={errors.birth_date}><SampleDateInput ariaDescribedBy={errors.birth_date ? 'join-v2-birth-date-error' : undefined} ariaInvalid={Boolean(errors.birth_date)} autoComplete="bday" className="join-application__date-control" id="join-v2-birth-date" label={t('birth')} onChange={value => changeValue('birth_date', value)} required value={values.birth_date} /></ApplicationField>
+                  <ApplicationField id="join-v2-birth-date" label={t('birth')} error={errors.birth_date}><SampleDateInput ariaDescribedBy={errors.birth_date ? 'join-v2-birth-date-error' : undefined} ariaInvalid={Boolean(errors.birth_date)} autoComplete="bday" className="join-application__date-control" id="join-v2-birth-date" label={t('birth')} onChange={value => changeBirthDate(value)} required value={values.birth_date} /></ApplicationField>
                   <ApplicationField id="join-v2-gender" label={t('gender')} error={errors.gender}>
                     <select {...inputState('gender')} id="join-v2-gender" onChange={event => changeValue('gender', event.target.value as JoinApplicationValues['gender'])} required value={values.gender}>
                       <option value="">{t('chooseGender')}</option>
@@ -496,6 +610,18 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
                   <AttachmentField error={errors.recommendation_file} file={values.recommendation_file} kind="recommendation" onChange={file => void selectAttachment('recommendation', file)} />
                 </div>
               </fieldset>
+
+              <JoinApplicationPaperEditor errors={errors} values={values.paper_fields} onChange={changePaperValue} />
+
+              {canOfferReligionConsent ? (
+                <JoinApplicationReligionConsent
+                  agreed={values.religion_agreed === true}
+                  error={errors.religion}
+                  onChange={value => changeValue('religion', value)}
+                  onConsentChange={agreed => changeReligionConsent(agreed)}
+                  value={values.religion ?? ''}
+                />
+              ) : null}
 
               <div className="join-application__privacy">
                 <label><input {...inputState('privacy_agreed')} checked={values.privacy_agreed} id="join-v2-privacy" onChange={event => changeValue('privacy_agreed', event.target.checked)} required type="checkbox" /><span><strong>{translate('개인정보 수집 및 이용 동의 (필수)')}</strong><br />{translate('입단지원서 접수를 위한 개인정보 수집 및 이용에 동의합니다. 입력하신 정보는 입단 절차 안내와 확인 목적으로만 사용됩니다.')}</span></label>

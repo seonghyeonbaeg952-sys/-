@@ -372,7 +372,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 1.6vw, 28px);
+  gap: clamp(4px, 0.6vw, 12px);
   min-width: 0;
 }
 
@@ -411,7 +411,7 @@
 .public-shell-home-sample-v4[data-design-candidate='home-v4'] .home-v4-desktop-nav__link:hover::after,
 .public-shell-home-sample-v4[data-design-candidate='home-v4'] .home-v4-desktop-nav__link:focus-visible::after,
 .public-shell-home-sample-v4[data-design-candidate='home-v4'] .home-v4-desktop-nav__link.is-active::after,
-.public-shell-home-sample-v4[data-design-candidate='home-v4'] .home-v4-desktop-nav__link[aria-expanded='true']::after {
+.public-shell-home-sample-v4[data-design-candidate='home-v4'] .home-v4-desktop-nav__item[data-open='true'] > .home-v4-desktop-nav__link::after {
   right: 0;
   left: 0;
 }
