@@ -88,6 +88,7 @@ export const englishWorkflows: readonly TranslationEntry[] = [
   { source: '날짜', target: 'Date' },
   { source: '개 공연 보기', target: ' concerts' },
   { source: '예매하기', target: 'Book tickets' },
+  { source: '예매 시작', target: 'Booking opens' },
   { source: '신청하기', target: 'Register' },
   { source: '공연 목록으로', target: 'Back to concerts' },
   { source: '공연 문의', target: 'Concert enquiries' },

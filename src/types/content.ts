@@ -243,6 +243,7 @@ export interface Concert {
   program: string[]
   performers: string[]
   ticket_url: string
+  ticket_opens_at?: ISODateTime | null
   apply_url: string
   status: ConcertStatus
   is_visible: boolean

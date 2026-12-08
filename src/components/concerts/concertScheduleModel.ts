@@ -27,7 +27,17 @@ export type ConcertFilters = {
   year: string
 }
 
+export type ConcertBookingOptions = Pick<Concert, 'status' | 'ticket_url' | 'ticket_opens_at'>
+
+type ConcertBooking = { status: 'open'; url: string } | { status: 'scheduled'; opensAt: number }
+
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
+const ISO_BOOKING_START_PATTERN = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/
+
+const bookingDateFormatters = {
+  en: new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }),
+  ko: new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }),
+}
 
 export function getConcertDateLabel(value: string | null | undefined) {
   const dateString = value?.trim() ?? ''
@@ -188,4 +198,24 @@ export function getSafeHttpUrl(value: string | null | undefined) {
   } catch {
     return null
   }
+}
+
+export function getConcertBooking(concert: ConcertBookingOptions, now: number): ConcertBooking | null {
+  const url = getSafeHttpUrl(concert.ticket_url)
+  if (!url || concert.status === 'cancelled') return null
+
+  const start = concert.ticket_opens_at?.trim()
+  if (!start) return { status: 'open', url }
+
+  const datePart = ISO_BOOKING_START_PATTERN.exec(start)?.[1]
+  if (!datePart) return null
+  const calendarDate = new Date(`${datePart}T00:00:00Z`)
+  const opensAt = Date.parse(start)
+  if (!Number.isFinite(opensAt) || !Number.isFinite(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== datePart) return null
+
+  return now >= opensAt ? { status: 'open', url } : { status: 'scheduled', opensAt }
+}
+
+export function formatConcertBookingStart(opensAt: number, english: boolean) {
+  return `${bookingDateFormatters[english ? 'en' : 'ko'].format(opensAt)} KST`
 }

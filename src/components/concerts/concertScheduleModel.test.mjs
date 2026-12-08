@@ -188,3 +188,33 @@ test(
     )
   },
 )
+
+test('concert records provide a safe booking action only once the scheduled start is reached', () => {
+  const now = Date.parse('2026-12-10T11:00:00Z')
+  const url = 'https://tickets.example.com/show'
+  const concert = { status: 'closed', ticket_url: `  ${url}  `, ticket_opens_at: '2026-12-10T20:00:00+09:00' }
+
+  assert.deepEqual(concertScheduleModel.getConcertBooking(concert, now - 1), { status: 'scheduled', opensAt: now })
+  assert.deepEqual(concertScheduleModel.getConcertBooking(concert, now), { status: 'open', url })
+  assert.deepEqual(concertScheduleModel.getConcertBooking({ ...concert, ticket_opens_at: null }, now), { status: 'open', url })
+  assert.deepEqual(concertScheduleModel.getConcertBooking({ ...concert, ticket_opens_at: undefined }, now), { status: 'open', url })
+  assert.equal(concertScheduleModel.getConcertBooking({ ...concert, status: 'cancelled' }, now), null)
+  assert.equal(concertScheduleModel.getConcertBooking({ ...concert, ticket_url: '' }, now), null)
+  assert.equal(concertScheduleModel.getConcertBooking({ ...concert, ticket_url: 'javascript:alert(1)' }, now), null)
+})
+
+test('booking starts reject missing offsets and invalid calendar times', () => {
+  const now = Date.parse('2026-03-01T00:00:00Z')
+  const concert = { status: 'open', ticket_url: 'https://tickets.example.com/show' }
+
+  for (const ticket_opens_at of ['bad', '2026-02-30T10:00:00Z', '2026-03-01T10:00:00', '2026-03-01T24:00:00Z']) {
+    assert.equal(concertScheduleModel.getConcertBooking({ ...concert, ticket_opens_at }, now), null, ticket_opens_at)
+  }
+})
+
+test('booking starts are formatted in Seoul time in Korean and English', () => {
+  const start = Date.parse('2026-12-10T11:00:00Z')
+
+  assert.match(concertScheduleModel.formatConcertBookingStart(start, false), /오후 8:00 KST$/)
+  assert.match(concertScheduleModel.formatConcertBookingStart(start, true), /20:00 KST$/)
+})

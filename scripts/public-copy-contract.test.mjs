@@ -133,6 +133,8 @@ test('adding copy adapters preserves every existing JSX default in the captured 
   // one CMS sentence instead of four independently positioned fragments.
   // The SupportPledgeForm baseline includes the already shipped c8dbb24
   // request to format Korean amounts with Arabic numerals and 만원.
+  // The concert list and detail include the approved booking actions and
+  // opening-time notices. concertScheduleModel.test.mjs covers the time gate.
   const baseline = JSON.parse(readFileSync(new URL('../docs/public-copy-default-baseline.json', import.meta.url), 'utf8'))
   for (const [file, fingerprint] of Object.entries(baseline)) assert.equal(publicMarkupFingerprint(readFileSync(file, 'utf8'), file), fingerprint, file)
 })

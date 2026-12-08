@@ -71,6 +71,7 @@ const tests = [
   'src/lib/joinApplications.test.mjs',
   'src/lib/joinRecruitment.test.mjs',
   'src/pages/admin/AdminJoinPage.test.mjs',
+  'src/pages/admin/AdminConcertsPage.test.mjs',
   'src/pages/admin/AdminLocationPage.english.test.mjs',
   'src/pages/admin/AdminJoinApplicationsPage.test.mjs',
   'src/pages/admin/AdminSupportPledgesPage.test.mjs',

@@ -601,6 +601,45 @@
   border-bottom: 1px solid var(--concert-border);
 }
 
+.concerts-page__event[data-ticket-open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+}
+
+.concerts-page__event-booking {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 16px;
+  border-radius: 4px;
+  background: var(--concert-burgundy);
+  color: var(--concert-paper);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.concerts-page__event-booking:hover {
+  filter: brightness(1.12);
+}
+
+.concerts-page__event-booking:focus-visible {
+  outline: 2px solid var(--concert-burgundy);
+  outline-offset: 3px;
+}
+
+.concerts-page__booking-time {
+  margin: -8px 0 20px;
+  color: var(--concert-burgundy);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
 .concerts-page__event-link {
   display: grid;
   min-height: 196px;
@@ -1370,6 +1409,19 @@
 
   .concerts-page__event-action-label {
     display: inline;
+  }
+
+  .concerts-page__event[data-ticket-open] {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: 20px;
+  }
+
+  .concerts-page__event[data-ticket-open] .concerts-page__event-link {
+    padding-bottom: 12px;
+  }
+
+  .concerts-page__event-booking {
+    justify-self: start;
   }
 
   .concerts-page__archive .concerts-page__section-inner {

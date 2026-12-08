@@ -218,6 +218,7 @@ export interface ConcertRow extends CmsRecord {
   program: string | null
   performers: string | null
   ticket_url: string | null
+  ticket_opens_at?: string | null
   apply_url: string | null
   status: 'upcoming' | 'open' | 'ticketing' | 'closed' | 'past' | 'canceled'
   is_visible: boolean

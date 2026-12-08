@@ -7,7 +7,7 @@ import {
   mockSiteSettings,
   mockSupportSettings,
 } from '../constants/mockData'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js'
 import type {
   Concert,
   ConcertStatus,
@@ -334,6 +334,20 @@ function getErrorMessage(error: unknown) {
   }
 
   return ''
+}
+
+async function readConcertWithBookingTime<T extends { error: PostgrestError | null }>(
+  query: (columns: string) => PromiseLike<T>,
+): Promise<T> {
+  const result = await query(`${CONCERT_SELECT},ticket_opens_at`)
+  const { error } = result
+
+  if (error && ['42703', 'PGRST204'].includes(error.code)
+    && /\bticket_opens_at\b/.test(error.message)) {
+    return query(CONCERT_SELECT)
+  }
+
+  return result
 }
 
 function getErrorStatus(error: unknown) {
@@ -780,6 +794,7 @@ function mapConcert(row: ConcertRow): Concert {
     poster_url: nullableString(row.poster_url),
     program: splitLines(row.program),
     status: mapConcertStatus(row.status),
+    ticket_opens_at: row.ticket_opens_at ?? null,
     ticket_url: nullableString(row.ticket_url),
     time: nullableString(row.concert_time),
     title: row.title,
@@ -1207,28 +1222,25 @@ export async function getPublicConcerts(
   const fromDate = options.upcomingOnly
     ? options.fromDate ?? getSeoulDateString()
     : null
-  let query = clientResult.data
-    .from('concerts')
-    .select(CONCERT_SELECT)
-    .eq('is_visible', true)
-
-  if (fromDate) {
-    query = query
-      .gte('concert_date', fromDate)
-      .neq('status', 'canceled')
-  }
-
-  query = query
-    .order('concert_date', { ascending: Boolean(fromDate) })
-    .order('created_at', { ascending: false })
-
   const limit = normalizeLimit(options.limit)
+  const client = clientResult.data
+  const { data, error } = await readConcertWithBookingTime((columns) => {
+    let query = client.from('concerts')
+      .select(columns)
+      .eq('is_visible', true)
 
-  if (limit) {
-    query = query.limit(limit)
-  }
+    if (fromDate) {
+      query = query
+        .gte('concert_date', fromDate)
+        .neq('status', 'canceled')
+    }
 
-  const { data, error } = await query
+    query = query
+      .order('concert_date', { ascending: Boolean(fromDate) })
+      .order('created_at', { ascending: false })
+
+    return limit ? query.limit(limit) : query
+  })
 
   if (error) {
     return { data: null, error: toPublicError(error, '공연 목록을 불러오지 못했습니다.') }
@@ -1246,12 +1258,13 @@ export async function getPublicConcertById(
     return { data: null, error: clientResult.error ?? SUPABASE_SETUP_MESSAGE }
   }
 
-  const { data, error } = await clientResult.data
+  const client = clientResult.data
+  const { data, error } = await readConcertWithBookingTime((columns) => client
     .from('concerts')
-    .select(CONCERT_SELECT)
+    .select(columns)
     .eq('id', id)
     .eq('is_visible', true)
-    .maybeSingle()
+    .maybeSingle())
 
   if (error) {
     return { data: null, error: toPublicError(error, '공연 상세를 불러오지 못했습니다.') }

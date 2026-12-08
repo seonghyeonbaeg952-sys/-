@@ -352,6 +352,7 @@ create table if not exists public.concerts (
   program text,
   performers text,
   ticket_url text,
+  ticket_opens_at timestamptz,
   apply_url text,
   status text not null default 'upcoming',
   is_visible boolean not null default true,

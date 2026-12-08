@@ -11,12 +11,15 @@ import { ConcertFilterDrawer } from '../../components/concerts/ConcertFilterDraw
 import {
   buildConcertSchedule,
   filterConcerts,
+  formatConcertBookingStart,
+  getConcertBooking,
   getConcertDateLabel,
   getConcertPeriod,
   getConcertStatusLabel,
   getSafeHttpUrl,
   getSeoulDateString,
 } from '../../components/concerts/concertScheduleModel'
+import { useConcertBookingClock } from '../../components/concerts/useConcertBookingClock'
 import { EmptyState } from '../../components/common/EmptyState'
 import { ErrorState } from '../../components/common/ErrorState'
 import { FilterSelect } from '../../components/common/FilterSelect'
@@ -169,17 +172,20 @@ function FeaturedStage({ concert, today }: { concert: Concert | null; today: str
   )
 }
 
-function ConcertRow({ concert, today }: { concert: Concert; today: string }) {
+function ConcertRow({ concert, today, now }: { concert: Concert; today: string; now: number }) {
   const { enabled, language, translate } = useSampleLanguage()
   const english = enabled && language === 'en'
   const { copy: copyText } = useSiteEditor()
   const fullDate = getConcertDateLabel(concert.date)
   const period = getConcertPeriod(concert, today)
-  const statusKey = `concerts.status.${concert.status === 'cancelled' ? 'cancelled' : period === 'past' ? 'past' : concert.status === 'open' ? 'open' : 'upcoming'}`
   const hasPoster = Boolean(getSafeHttpUrl(concert.poster_url))
+  const booking = getConcertBooking(concert, now)
+  const showOpenStatus = booking?.status === 'open' || (concert.status === 'open' && booking?.status !== 'scheduled')
+  const rowStatus = concert.status === 'cancelled' ? 'cancelled' : showOpenStatus ? 'open' : 'scheduled'
+  const statusKey = `concerts.status.${rowStatus === 'cancelled' ? 'cancelled' : period === 'past' ? 'past' : rowStatus === 'open' ? 'open' : 'upcoming'}`
 
   return (
-    <article className="concerts-page__event" data-has-poster={hasPoster}>
+    <article className="concerts-page__event" data-has-poster={hasPoster} data-ticket-open={booking?.status === 'open' || undefined}>
       <TransitionLink
         aria-label={workflowCopy(translate, period === 'past' ? '{title} 공연 기록 보기' : '{title} 공연 상세 보기', { title: concert.title })}
         className="concerts-page__event-link"
@@ -202,7 +208,7 @@ function ConcertRow({ concert, today }: { concert: Concert; today: string }) {
         <div className="concerts-page__event-copy">
           <p>
             <FormattedCopy page="concerts" id={`concerts.category.${concert.category}`} text={copyText('concerts', `concerts.category.${concert.category}`, getCategoryLabel(concert.category))}>{copyText('concerts', `concerts.category.${concert.category}`, getCategoryLabel(concert.category))}</FormattedCopy> ·{' '}
-            <FormattedCopy page="concerts" id={statusKey} text={copyText('concerts', statusKey, getConcertStatusLabel(concert.status, period))}>{copyText('concerts', statusKey, getConcertStatusLabel(concert.status, period))}</FormattedCopy>
+            <FormattedCopy page="concerts" id={statusKey} text={copyText('concerts', statusKey, getConcertStatusLabel(rowStatus, period))}>{copyText('concerts', statusKey, getConcertStatusLabel(rowStatus, period))}</FormattedCopy>
           </p>
           <h3 lang={workflowTextLanguage(concert.title, english)}>{concert.title}</h3>
           <span>{concert.location.trim() || <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.660394603a" text={copyText("concerts", "concerts.fixed.ConcertsPage.660394603a", "장소 추후 안내")}>{copyText("concerts", "concerts.fixed.ConcertsPage.660394603a", "장소 추후 안내")}</FormattedCopy>}</span>
@@ -215,6 +221,16 @@ function ConcertRow({ concert, today }: { concert: Concert; today: string }) {
           <span aria-hidden="true">→</span>
         </span>
       </TransitionLink>
+      {booking?.status === 'open' ? (
+        <a aria-label={`${concert.title} · ${translate('예매하기')}`} className="concerts-page__event-booking" href={booking.url} rel="noopener noreferrer" target="_blank">
+          {translate('예매하기')} <span aria-hidden="true">↗</span>
+        </a>
+      ) : null}
+      {booking?.status === 'scheduled' ? (
+        <p className="concerts-page__booking-time">
+          {translate('예매 시작')} <time dateTime={new Date(booking.opensAt).toISOString()}>{formatConcertBookingStart(booking.opensAt, english)}</time>
+        </p>
+      ) : null}
     </article>
   )
 }
@@ -231,7 +247,8 @@ export function ConcertsPage() {
   const [searchValue, setSearchValue] = useState('')
   const [isFilterOpen, setIsFilterOpen] = useState(false)
   const [selectedArchiveYear, setSelectedArchiveYear] = useState('')
-  const today = useMemo(() => getSeoulDateString(), [])
+  const now = useConcertBookingClock(concertsData.data)
+  const today = useMemo(() => getSeoulDateString(new Date(now)), [now])
   const periodFilter = getPeriodFilter(searchParams.get('filter'))
 
   const categories = useMemo(
@@ -508,7 +525,7 @@ export function ConcertsPage() {
                   {filteredSchedule.upcoming.length > 0 ? (
                     <div className="concerts-page__event-list">
                       {filteredSchedule.upcoming.map((concert) => (
-                        <ConcertRow concert={concert} key={concert.id} today={today} />
+                        <ConcertRow concert={concert} key={concert.id} now={now} today={today} />
                       ))}
                     </div>
                   ) : (
@@ -555,7 +572,7 @@ export function ConcertsPage() {
                   {displayedArchiveRows.length > 0 ? (
                     <div className="concerts-page__event-list concerts-page__event-list--archive">
                       {displayedArchiveRows.map((concert) => (
-                        <ConcertRow concert={concert} key={concert.id} today={today} />
+                        <ConcertRow concert={concert} key={concert.id} now={now} today={today} />
                       ))}
                     </div>
                   ) : (

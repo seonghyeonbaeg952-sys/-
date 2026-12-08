@@ -12,6 +12,7 @@
 .concert-detail__meta { margin: 0; font-size: 20px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
 .concert-detail__actions { display: flex; flex-wrap: wrap; gap: 16px; }
 .concert-detail__article--with-poster .concert-detail__actions { grid-column: 2; grid-row: 2; }
+.concert-detail__booking-time { flex-basis: 100%; margin: 0; color: var(--concert-burgundy); font-size: 14px; font-weight: 600; line-height: 1.55; }
 .concert-detail__button { display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: 12px; padding: 12px 28px; border: 0; border-radius: 4px; background: transparent; color: var(--concert-muted); font: 600 14px/24px "Concert Gothic A1", var(--font-sans-kr); text-align: center; text-decoration: none; cursor: pointer; }
 .concert-detail__button--primary { min-width: 200px; background: var(--concert-burgundy); color: var(--concert-paper); }
 .concert-detail__button:hover { background: var(--concert-cool); color: var(--concert-ink); }

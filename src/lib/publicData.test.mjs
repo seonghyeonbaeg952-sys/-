@@ -3,18 +3,136 @@ import { after, test } from 'node:test'
 
 import { createServer } from 'vite'
 
+const concertFixtureKey = '__smyc_public_concert_fixture__'
 const vite = await createServer({
   appType: 'custom',
   configFile: false,
   logLevel: 'silent',
   root: process.cwd(),
   server: { middlewareMode: true },
+  plugins: [{
+    name: 'public-concert-test-transport',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (source === './auth' && importer?.replaceAll('\\', '/').endsWith('/src/lib/publicData.ts')) {
+        return '\0public-concert-test-auth'
+      }
+    },
+    load(id) {
+      if (id === '\0public-concert-test-auth') {
+        return `export const SUPABASE_SETUP_MESSAGE = 'test'; export const getSupabaseClientSafe = () => ({ data: globalThis.${concertFixtureKey}, error: null });`
+      }
+    },
+  }],
 })
 const publicData = await vite.ssrLoadModule('/src/lib/publicData.ts')
 const publicDataHooks = await vite.ssrLoadModule('/src/hooks/usePublicData.ts')
 
 after(async () => {
+  delete globalThis[concertFixtureKey]
   await vite.close()
+})
+
+const ticketOpensAt = '2026-11-23T02:00:00+00:00'
+const concertRow = {
+  id: 'concert-1',
+  title: '공개 공연',
+  category: 'regular',
+  concert_date: '2026-12-21',
+  is_visible: true,
+  status: 'upcoming',
+  ticket_url: 'https://example.com/concert',
+}
+
+function stubConcertQueries(error = null) {
+  const calls = []
+  globalThis[concertFixtureKey] = {
+    from(table) {
+      assert.equal(table, 'concerts')
+      const queryCalls = []
+      calls.push(queryCalls)
+      const query = {
+        select(columns) { queryCalls.push(['select', columns]); return query },
+        eq(...args) { queryCalls.push(['eq', ...args]); return query },
+        gte(...args) { queryCalls.push(['gte', ...args]); return query },
+        neq(...args) { queryCalls.push(['neq', ...args]); return query },
+        order(...args) { queryCalls.push(['order', ...args]); return query },
+        limit(...args) { queryCalls.push(['limit', ...args]); return query },
+        maybeSingle() { queryCalls.push(['maybeSingle']); return query },
+        then(resolve, reject) {
+          const includesTicketTime = queryCalls[0][1].split(',').includes('ticket_opens_at')
+          const row = includesTicketTime ? { ...concertRow, ticket_opens_at: ticketOpensAt } : concertRow
+          const result = includesTicketTime && error
+            ? { data: null, error }
+            : { data: queryCalls.at(-1)[0] === 'maybeSingle' ? row : [row], error: null }
+          return Promise.resolve(result).then(resolve, reject)
+        },
+      }
+      return query
+    },
+  }
+  return calls
+}
+
+test('exposes the booking start timestamp from public concert list and detail', async () => {
+  const calls = stubConcertQueries()
+  const list = await publicData.getPublicConcerts()
+  const detail = await publicData.getPublicConcertById(concertRow.id)
+
+  assert.equal(list.data[0].ticket_opens_at, ticketOpensAt)
+  assert.equal(detail.data.ticket_opens_at, ticketOpensAt)
+  assert.equal(list.data[0].ticket_url, concertRow.ticket_url)
+  assert.equal(detail.data.ticket_url, concertRow.ticket_url)
+  assert.equal(calls.length, 2)
+})
+
+test('repeats the same visible concert queries without the booking start column on the older schema', async () => {
+  const options = { upcomingOnly: true, fromDate: '2026-12-01', limit: 2 }
+  for (const error of [
+    { code: '42703', message: 'column concerts.ticket_opens_at does not exist' },
+    { code: 'PGRST204', message: "Could not find the 'ticket_opens_at' column of 'concerts' in the schema cache" },
+  ]) {
+    const calls = stubConcertQueries(error)
+    const list = await publicData.getPublicConcerts(options)
+    const detail = await publicData.getPublicConcertById(concertRow.id)
+
+    assert.equal(list.data[0].ticket_opens_at, null)
+    assert.equal(detail.data.ticket_opens_at, null)
+    assert.equal(detail.data.ticket_url, concertRow.ticket_url)
+    assert.equal(calls.length, 4)
+    assert.deepEqual(calls[1].slice(1), [
+      ['eq', 'is_visible', true],
+      ['gte', 'concert_date', options.fromDate],
+      ['neq', 'status', 'canceled'],
+      ['order', 'concert_date', { ascending: true }],
+      ['order', 'created_at', { ascending: false }],
+      ['limit', options.limit],
+    ])
+    assert.deepEqual(calls[3].slice(1), [
+      ['eq', 'id', concertRow.id],
+      ['eq', 'is_visible', true],
+      ['maybeSingle'],
+    ])
+    assert.deepEqual(calls[0].slice(1), calls[1].slice(1))
+    assert.deepEqual(calls[2].slice(1), calls[3].slice(1))
+  }
+})
+
+test('does not hide unrelated concert read errors by falling back to the legacy fields', async () => {
+  for (const error of [
+    { code: '42501', message: 'permission denied for column ticket_opens_at' },
+    { code: '42703', message: 'column concerts.concert_time does not exist' },
+  ]) {
+    const calls = stubConcertQueries(error)
+    const list = await publicData.getPublicConcerts()
+    const detail = await publicData.getPublicConcertById(concertRow.id)
+
+    assert.equal(list.data, null)
+    assert.ok(list.error)
+    assert.equal(detail.data, null)
+    assert.ok(detail.error)
+    assert.equal(calls.length, 2)
+  }
 })
 
 function createConcert({

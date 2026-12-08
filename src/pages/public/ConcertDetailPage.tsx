@@ -13,22 +13,26 @@ import { SeoHead } from '../../components/common/SeoHead'
 import { TransitionLink } from '../../components/common/TransitionLink'
 import { ConcertPoster } from '../../components/concerts/ConcertPoster'
 import {
+  formatConcertBookingStart,
+  getConcertBooking,
   getConcertDateLabel,
   getConcertMetaLine,
   getConcertPeriod,
   getSafeHttpUrl,
   getSeoulDateString,
 } from '../../components/concerts/concertScheduleModel'
+import { useConcertBookingClock } from '../../components/concerts/useConcertBookingClock'
 import { useConcertDetailData } from '../../hooks/usePublicData'
 import { usePageCopy } from '../../components/site-editor/usePageCopy'
 import type { Concert } from '../../types/content'
 import '../../styles/concerts-page.css'
 import '../../styles/concert-detail.css'
 
-function buildConcertStructuredData(concert: Concert, translate: WorkflowTranslate) {
-  const isUpcoming = getConcertPeriod(concert, getSeoulDateString()) === 'upcoming'
+function buildConcertStructuredData(concert: Concert, translate: WorkflowTranslate, now: number) {
+  const isUpcoming = getConcertPeriod(concert, getSeoulDateString(new Date(now))) === 'upcoming'
+  const booking = getConcertBooking(concert, now)
   const actionUrl = isUpcoming
-    ? getSafeHttpUrl(concert.ticket_url) ?? getSafeHttpUrl(concert.apply_url)
+    ? (booking?.status === 'open' ? booking.url : getSafeHttpUrl(concert.apply_url))
     : null
   const posterUrl = getSafeHttpUrl(concert.poster_url)
   const location = concert.location.trim()
@@ -51,23 +55,24 @@ function buildConcertStructuredData(concert: Concert, translate: WorkflowTransla
   }
 }
 
-function ConcertInformation({ concert }: { concert: Concert }) {
+function ConcertInformation({ concert, now }: { concert: Concert; now: number }) {
   const { enabled, language, translate } = useSampleLanguage()
   const english = enabled && language === 'en'
   const { copy: copyText } = useSiteEditor()
   const t = usePageCopy('concert-detail')
   const dateLabel = getConcertDateLabel(concert.date)
-  const today = getSeoulDateString()
+  const today = getSeoulDateString(new Date(now))
   const period = getConcertPeriod(concert, today)
   const posterUrl = getSafeHttpUrl(concert.poster_url)
-  const ticketUrl = period === 'upcoming' ? getSafeHttpUrl(concert.ticket_url) : null
+  const booking = getConcertBooking(concert, now)
+  const ticketUrl = booking?.status === 'open' ? booking.url : null
   const applyUrl = period === 'upcoming' ? getSafeHttpUrl(concert.apply_url) : null
-  let statusLabel = period === 'past' ? '지난 공연' : '공연 예정'
-  if (concert.status === 'closed' && (dateLabel === '날짜 미정' || concert.date.trim() >= today)) {
-    statusLabel = '접수·예매 마감'
-  }
-  if (concert.status === 'cancelled') statusLabel = '공연 취소'
-  const statusKey = `concert-detail.status.${concert.status === 'cancelled' ? 'cancelled' : concert.status === 'closed' && (dateLabel === '날짜 미정' || concert.date.trim() >= today) ? 'closed' : period === 'past' ? 'past' : 'upcoming'}`
+  const hasFutureDate = dateLabel === '날짜 미정' || concert.date.trim() >= today
+  const isClosed = concert.status === 'closed' && hasFutureDate && !booking
+  const isArchived = period === 'past' && !hasFutureDate
+  const status = concert.status === 'cancelled' ? 'cancelled' : isClosed ? 'closed' : isArchived ? 'past' : 'upcoming'
+  const statusKey = `concert-detail.status.${status}`
+  const statusLabel = { cancelled: '공연 취소', closed: '접수·예매 마감', past: '지난 공연', upcoming: '공연 예정' }[status]
 
   return (
     <article className={`concert-detail__article${posterUrl ? ' concert-detail__article--with-poster' : ''}`}>
@@ -83,6 +88,11 @@ function ConcertInformation({ concert }: { concert: Concert }) {
       {posterUrl ? <ConcertPoster key={posterUrl} src={posterUrl} title={concert.title} /> : null}
 
       <div className="concert-detail__actions">
+        {booking?.status === 'scheduled' ? (
+          <p className="concert-detail__booking-time">
+            {translate('예매 시작')} <time dateTime={new Date(booking.opensAt).toISOString()}>{formatConcertBookingStart(booking.opensAt, english)}</time>
+          </p>
+        ) : null}
         {ticketUrl ? <a className="concert-detail__button concert-detail__button--primary" href={ticketUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.ticket" text={t('ticket')}>{t('ticket')}</FormattedCopy>} <span aria-hidden="true">↗</span></a> : null}
         {applyUrl ? <a className="concert-detail__button concert-detail__button--primary" href={applyUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.apply" text={t('apply')}>{t('apply')}</FormattedCopy>} <span aria-hidden="true">↗</span></a> : null}
         <TransitionLink className={`concert-detail__button${ticketUrl || applyUrl ? '' : ' concert-detail__button--primary'}`} to="/concerts">{<FormattedCopy page="concert-detail" id="concert-detail.list" text={t('list')}>{t('list')}</FormattedCopy>}</TransitionLink>
@@ -107,9 +117,10 @@ export function ConcertDetailPage() {
   const { concertId } = useParams()
   const concertData = useConcertDetailData(concertId)
   const concert = !concertData.error && !concertData.isLoading ? concertData.data : null
+  const now = useConcertBookingClock(concert ? [concert] : [])
   const structuredData = useMemo(
-    () => concert && getConcertDateLabel(concert.date) !== '날짜 미정' ? buildConcertStructuredData(concert, translate) : undefined,
-    [concert, translate],
+    () => concert && getConcertDateLabel(concert.date) !== '날짜 미정' ? buildConcertStructuredData(concert, translate, now) : undefined,
+    [concert, now, translate],
   )
 
   return (
@@ -133,7 +144,7 @@ export function ConcertDetailPage() {
         {!concertData.isLoading && !concertData.error && !concert ? (
           <EmptyState action={<Button href="/concerts" variant="secondary">{<FormattedCopy page="concert-detail" id="concert-detail.list" text={t('list')}>{t('list')}</FormattedCopy>}</Button>} title={t('missing')} />
         ) : null}
-        {concert ? <ConcertInformation concert={concert} /> : null}
+        {concert ? <ConcertInformation concert={concert} now={now} /> : null}
       </div>
     </div>
   )
