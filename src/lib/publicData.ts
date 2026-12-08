@@ -466,6 +466,13 @@ function splitLines(value: string | null | undefined) {
     .filter(Boolean)
 }
 
+function splitConcertPerformers(value: string | null | undefined) {
+  const blocks = value?.trim().split(/\r?\n[ \t]*\r?\n/)
+  return blocks && blocks.length > 1
+    ? blocks.map((block) => block.trim().replaceAll('\r\n', '\n')).filter(Boolean)
+    : splitLines(value)
+}
+
 function splitAmountOptions(value: string | null | undefined, fallback: number[]) {
   const amounts = (value ?? '')
     .split(/[\n,]/)
@@ -790,7 +797,7 @@ function mapConcert(row: ConcertRow): Concert {
     description: nullableString(row.description),
     is_visible: row.is_visible,
     location: nullableString(row.location),
-    performers: splitLines(row.performers),
+    performers: splitConcertPerformers(row.performers),
     poster_url: nullableString(row.poster_url),
     program: splitLines(row.program),
     status: mapConcertStatus(row.status),

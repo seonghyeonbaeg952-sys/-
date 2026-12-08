@@ -44,7 +44,7 @@ const concertRow = {
   ticket_url: 'https://example.com/concert',
 }
 
-function stubConcertQueries(error = null) {
+function stubConcertQueries(error = null, source = concertRow) {
   const calls = []
   globalThis[concertFixtureKey] = {
     from(table) {
@@ -61,7 +61,7 @@ function stubConcertQueries(error = null) {
         maybeSingle() { queryCalls.push(['maybeSingle']); return query },
         then(resolve, reject) {
           const includesTicketTime = queryCalls[0][1].split(',').includes('ticket_opens_at')
-          const row = includesTicketTime ? { ...concertRow, ticket_opens_at: ticketOpensAt } : concertRow
+          const row = includesTicketTime ? { ...source, ticket_opens_at: ticketOpensAt } : source
           const result = includesTicketTime && error
             ? { data: null, error }
             : { data: queryCalls.at(-1)[0] === 'maybeSingle' ? row : [row], error: null }
@@ -84,6 +84,17 @@ test('exposes the booking start timestamp from public concert list and detail', 
   assert.equal(list.data[0].ticket_url, concertRow.ticket_url)
   assert.equal(detail.data.ticket_url, concertRow.ticket_url)
   assert.equal(calls.length, 2)
+})
+
+test('keeps formatted performer biographies together and supports single-line cast lists', async () => {
+  for (const [performers, expected] of [
+    ['지휘자 김형수\r\n약력\r\n  \r\n피아노 길주향\r\n약력', ['지휘자 김형수\n약력', '피아노 길주향\n약력']],
+    ['지휘자 김형수\n피아노 길주향', ['지휘자 김형수', '피아노 길주향']],
+  ]) {
+    stubConcertQueries(null, { ...concertRow, performers })
+    const result = await publicData.getPublicConcertById(concertRow.id)
+    assert.deepEqual(result.data.performers, expected)
+  }
 })
 
 test('repeats the same visible concert queries without the booking start column on the older schema', async () => {

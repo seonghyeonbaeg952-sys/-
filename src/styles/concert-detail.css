@@ -24,6 +24,7 @@
 .concert-detail__body h2 { margin: 0 0 16px; font: 700 22px/1.5 Hahmlet, var(--font-heading-kr); }
 .concert-detail__body p, .concert-detail__body ul { margin: 0; padding: 0; color: var(--concert-muted); font-size: 17px; line-height: 1.9; white-space: pre-line; overflow-wrap: anywhere; word-break: keep-all; }
 .concert-detail__body ul { list-style: none; display: grid; gap: 8px; }
+.concert-detail__body [aria-labelledby="concert-performers"] ul { gap: 16px; }
 .concert-poster { grid-column: 1; grid-row: 1 / 4; min-width: 0; margin: 0; }
 .concert-poster__media { position: relative; min-width: 0; }
 .concert-poster__media.is-loading, .concert-poster__media.is-error { min-height: 280px; background: var(--concert-cool); }

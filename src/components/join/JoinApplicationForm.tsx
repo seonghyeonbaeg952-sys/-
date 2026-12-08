@@ -214,24 +214,29 @@ export function JoinApplicationPaperEditor({ values, errors, onChange }: {
   )
 }
 
-export function JoinApplicationReligionConsent({ value, agreed, error, onConsentChange, onChange }: {
+export function JoinApplicationReligionConsent({ value, agreed, eligibility, error, onConsentChange, onChange }: {
   value: string
   agreed: boolean
+  eligibility: 'pending' | 'unavailable' | 'eligible'
   error?: string
   onConsentChange: (agreed: boolean) => void
   onChange: (value: string) => void
 }) {
   const t = useJoinApplicationCopy()
   const id = 'join-v3-religion'
+  const eligible = eligibility === 'eligible'
+  const guidance = eligible ? 'religionConsentHelp' : eligibility === 'pending' ? 'religionBirthDateHelp' : 'religionAgeHelp'
   return (
     <fieldset className="join-application__religion">
       <legend>{t('religionConsentTitle')}</legend>
-      <p className="join-application__field-help" id={`${id}-help`}>{t('religionConsentHelp')}</p>
-      <label className="join-application__religion-consent">
-        <input aria-describedby={`${id}-help`} checked={agreed} onChange={event => onConsentChange(event.currentTarget.checked)} type="checkbox" />
-        <span>{t('religionConsentAccept')}</span>
-      </label>
-      {agreed ? (
+      <p className="join-application__field-help" id={`${id}-help`} role="status">{t(guidance)}</p>
+      {eligible ? (
+        <label className="join-application__religion-consent">
+          <input aria-describedby={`${id}-help`} checked={agreed} onChange={event => onConsentChange(event.currentTarget.checked)} type="checkbox" />
+          <span>{t('religionConsentAccept')}</span>
+        </label>
+      ) : null}
+      {eligible && agreed ? (
         <ApplicationField error={error} id={id} label={t('religionField')} optional>
           <input
             aria-describedby={error ? `${id}-error` : undefined}
@@ -580,6 +585,14 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
                   <ApplicationField id="join-v2-grade" label={t('grade')} error={errors.grade}><input {...inputState('grade')} id="join-v2-grade" maxLength={24} onChange={event => changeValue('grade', event.target.value)} placeholder={t('gradePlaceholder')} required value={values.grade} /></ApplicationField>
                   {values.school_level === 'university' ? <ApplicationField id="join-v2-department" label={t('department')} error={errors.department} optional><input {...inputState('department')} id="join-v2-department" maxLength={120} onChange={event => changeValue('department', event.target.value)} placeholder={t('departmentPlaceholder')} value={values.department} /></ApplicationField> : null}
                 </div>
+                <JoinApplicationReligionConsent
+                  agreed={values.religion_agreed === true}
+                  eligibility={canOfferReligionConsent ? 'eligible' : values.birth_date ? 'unavailable' : 'pending'}
+                  error={errors.religion}
+                  onChange={value => changeValue('religion', value)}
+                  onConsentChange={changeReligionConsent}
+                  value={values.religion ?? ''}
+                />
               </fieldset>
 
               <fieldset className="join-application__group">
@@ -612,16 +625,6 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
               </fieldset>
 
               <JoinApplicationPaperEditor errors={errors} values={values.paper_fields} onChange={changePaperValue} />
-
-              {canOfferReligionConsent ? (
-                <JoinApplicationReligionConsent
-                  agreed={values.religion_agreed === true}
-                  error={errors.religion}
-                  onChange={value => changeValue('religion', value)}
-                  onConsentChange={agreed => changeReligionConsent(agreed)}
-                  value={values.religion ?? ''}
-                />
-              ) : null}
 
               <div className="join-application__privacy">
                 <label><input {...inputState('privacy_agreed')} checked={values.privacy_agreed} id="join-v2-privacy" onChange={event => changeValue('privacy_agreed', event.target.checked)} required type="checkbox" /><span><strong>{translate('개인정보 수집 및 이용 동의 (필수)')}</strong><br />{translate('입단지원서 접수를 위한 개인정보 수집 및 이용에 동의합니다. 입력하신 정보는 입단 절차 안내와 확인 목적으로만 사용됩니다.')}</span></label>

@@ -101,7 +101,7 @@ test('paper-form fields are discoverable in both languages without marking them 
 })
 
 test('religion has its own unchecked opt-in and exposes a bounded input only after consent', () => {
-  const props = { value: '', agreed: false, onConsentChange() {}, onChange() {} }
+  const props = { value: '', agreed: false, eligibility: 'eligible', onConsentChange() {}, onChange() {} }
   const ko = render(JoinApplicationReligionConsent, props, 'ko', '/join#application')
   assert.match(ko, /접수일로부터 90일간 보관합니다/)
   assert.match(ko, /동의하지 않아도 지원에 불이익이 없습니다/)
@@ -111,6 +111,19 @@ test('religion has its own unchecked opt-in and exposes a bounded input only aft
   assert.match(en, /id="join-v3-religion"/)
   assert.match(en, /maxLength="100"/i)
   assert.doesNotMatch(en, /\brequired="/)
+})
+
+test('religion is visible before age verification and cannot collect an ineligible answer', () => {
+  const props = { value: '비공개 응답', agreed: true, onConsentChange() {}, onChange() {} }
+  const pending = render(JoinApplicationReligionConsent, { ...props, eligibility: 'pending' }, 'ko', '/join#application')
+  const underage = render(JoinApplicationReligionConsent, { ...props, eligibility: 'unavailable' }, 'en', '/join?lang=en#application')
+
+  assert.match(pending, /<legend>종교 \(선택\)<\/legend>/)
+  assert.match(pending, /생년월일을 입력하면 종교 항목을 작성할 수 있는지 확인합니다/)
+  assert.match(underage, /<legend>Religion \(optional\)<\/legend>/)
+  assert.match(underage, /only available to applicants aged 14 or older/)
+  assert.doesNotMatch(pending, /<input|비공개 응답/)
+  assert.doesNotMatch(underage, /<input|비공개 응답/)
 })
 
 test('menu bounds handle a fixed header, ample space, CSS zoom and a short viewport', () => {
