@@ -1,7 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 
 import { AdminCrudListPage } from '../../components/admin/AdminCrudListPage'
+import { JoinApplicationOriginalSheets } from '../../components/admin/join/JoinApplicationOriginalSheets'
+import { joinApplicationPrintGroups, type JoinApplicationPrintValues } from '../../components/admin/join/joinApplicationOriginalSheetsFields'
+import { useJoinApplicationPrintPhoto } from '../../components/admin/join/useJoinApplicationPrintPhoto'
 import { Button } from '../../components/common/Button'
 import { getJoinApplicationAttachment, joinApplicationAttachmentMarkers } from '../../lib/joinApplications'
 import { getSignedStorageUrl } from '../../lib/storage'
@@ -665,30 +668,217 @@ export function JoinApplicationPrintDocument({ row }: { row: JoinApplicationRow 
   )
 }
 
-function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
-  const [printError, setPrintError] = useState<string | null>(null)
-  const printButtonRef = useRef<HTMLButtonElement>(null)
+function printApplicationDate(value: string) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('sv-SE', {
+    year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Seoul',
+  }).format(date)
+}
 
-  function handlePrint() {
+function createJoinApplicationPrintValues(row: JoinApplicationRow): JoinApplicationPrintValues {
+  const modern = row.form_version === 2 || row.form_version === 3
+  const separateGrade = row.form_version !== 2
+  const school = row.school?.trim() ?? ''
+  const grade = separateGrade ? row.grade?.trim() ?? '' : school.match(/(\d+)\s*학년/)?.[0] ?? ''
+  const education = [school, separateGrade ? grade : '', getUniversityDepartment(row)].filter(Boolean).join(' ')
+  const isSchool = (level: string, label: string) => row.school_level
+    ? row.school_level === level
+    : school.includes(label)
+  const date = printApplicationDate(row.created_at)
+  const birthDate = row.birth_date ?? ''
+  const ageAtApplication = Number(date.slice(0, 4)) - Number(birthDate.slice(0, 4)) - Number(date.slice(5) < birthDate.slice(5))
+  const part = getDesiredPartsLabel(row)
+  const gender = separateGrade && row.gender ? getGenderLabel(row.gender) : ''
+
+  return {
+    examNumber: '', koreanName: row.applicant_name, hanjaName: '', englishName: '', telephone: '',
+    applicantPhone: row.applicant_phone, guardianPhone: row.guardian_phone ?? '',
+    address: modern ? '' : row.region ?? '',
+    age: date && /^\d{4}-\d{2}-\d{2}$/.test(birthDate) && ageAtApplication >= 0 ? `만 ${ageAtApplication}세` : '',
+    gender, religion: '', email: modern ? '' : row.email ?? '', parentOccupation: '',
+    elementary: isSchool('elementary', '초등학교') ? education : '',
+    middle: isSchool('middle', '중학교') ? education : '',
+    high: isSchool('high', '고등학교') ? education : '',
+    part: part === '미입력' ? '' : part,
+    awards: modern ? '' : row.awards ?? '', date, applicantSignature: '', guardianSignature: '',
+    birthDate, education, experience: modern ? '' : row.music_experience ?? '',
+    motivation: row.motivation ?? '', vision: modern ? '' : row.vision ?? '',
+    recommendedName: row.applicant_name,
+    recommendationSchool: school.match(/^(.+?)학교(?:\s|$)/)?.[1] ?? '',
+    recommendationGrade: grade.match(/^\d+/)?.[0] ?? '',
+    recommendationClass: '', recommendationReason: modern ? '' : row.recommender_reason ?? '',
+    recommendationDate: '', recommender: modern ? '' : row.recommender_name ?? '',
+  }
+}
+
+type PrintFieldKey = keyof JoinApplicationPrintValues
+
+function findOverflowFields(root: HTMLElement | null) {
+  const fields = root?.querySelectorAll<HTMLElement>('[data-field]') ?? []
+  const overflowing = new Set<PrintFieldKey>()
+  for (const field of fields) {
+    const key = field.dataset.field as PrintFieldKey | undefined
+    if (key && (field.scrollHeight > field.clientHeight + 1 || field.scrollWidth > field.clientWidth + 1)) {
+      overflowing.add(key)
+    }
+  }
+  return [...overflowing]
+}
+
+export function JoinApplicationOriginalPrintDocument({ values, photoUrl, overflowFields = [] }: {
+  values: JoinApplicationPrintValues
+  photoUrl?: string | null
+  overflowFields?: PrintFieldKey[]
+}) {
+  const extraFields = joinApplicationPrintGroups.flatMap(group => group.fields)
+    .filter(field => overflowFields.includes(field.key))
+
+  return (
+    <article className="join-application-official-print">
+      <JoinApplicationOriginalSheets photoUrl={photoUrl} values={values} />
+      {extraFields.length ? (
+        <section className="join-application-print-continuation">
+          <h2>응시 서류 추가 기재</h2>
+          <p>{values.koreanName}</p>
+          <dl>
+            {extraFields.map(field => (
+              <div key={field.key}>
+                <dt>{field.label}</dt>
+                <dd>{values[field.key]}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+    </article>
+  )
+}
+
+export function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
+  const [printError, setPrintError] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [values, setValues] = useState(() => createJoinApplicationPrintValues(row))
+  const [includePhoto, setIncludePhoto] = useState(true)
+  const [mode, setMode] = useState<'original' | 'receipt'>('original')
+  const [overflowFields, setOverflowFields] = useState<PrintFieldKey[]>([])
+  const [printing, setPrinting] = useState(false)
+  const inProgress = useRef(false)
+  const formId = useId()
+  const printRoot = useRef<HTMLDivElement>(null)
+  const photoPath = getFirstTextValue(row, photoPathKeys)
+  const { photoUrl, photoLoading, photoError, canRetryPhoto, retryPhoto } = useJoinApplicationPrintPhoto(row.id, photoPath, editing && includePhoto)
+
+  useEffect(() => {
+    function includeOverflow() {
+      if (mode !== 'original' || inProgress.current) return
+      flushSync(() => setOverflowFields(findOverflowFields(printRoot.current)))
+    }
+    window.addEventListener('beforeprint', includeOverflow)
+    return () => window.removeEventListener('beforeprint', includeOverflow)
+  }, [mode])
+
+  async function handlePrint(target: 'original' | 'receipt', button: HTMLButtonElement) {
+    if (inProgress.current) return
+    inProgress.current = true
     setPrintError(null)
+    setPrinting(true)
     try {
+      flushSync(() => setMode(target))
+      if (target === 'original') {
+        const images = [...(printRoot.current?.querySelectorAll('img') ?? [])]
+        await Promise.all([document.fonts.ready, ...images.map(img => img.decode())])
+        flushSync(() => setOverflowFields(findOverflowFields(printRoot.current)))
+      }
       window.print()
     } catch {
-      setPrintError('인쇄 창을 열지 못했습니다. 브라우저의 인쇄 기능(Ctrl+P 또는 ⌘P)을 이용해 주세요.')
+      setPrintError('인쇄를 준비하지 못했습니다. 잠시 뒤 인쇄 버튼을 다시 눌러 주세요.')
     } finally {
-      printButtonRef.current?.focus({ preventScroll: true })
+      inProgress.current = false
+      setPrinting(false)
+      requestAnimationFrame(() => button.focus({ preventScroll: true }))
     }
   }
 
   return (
     <div className="space-y-5">
       <div className="join-application-print-toolbar">
-        <button className="join-application-print-button" onClick={handlePrint} ref={printButtonRef} type="button">입단지원서 인쇄</button>
-        <p>저장된 지원서 원문을 인쇄하거나 PDF로 저장합니다. 관리자 메모와 편집 중인 내용은 인쇄하지 않습니다.</p>
-        {printError ? <p role="alert">{printError}</p> : null}
+        <div className="flex flex-wrap gap-2">
+          <button aria-controls={formId} aria-expanded={editing} className="join-application-print-button" disabled={printing} onClick={() => {
+            if (!editing) setMode('original')
+            setEditing(!editing)
+          }} type="button">{editing ? '인쇄용 편집 접기' : '입단지원서 편집·인쇄'}</button>
+          <button className="join-application-print-button" disabled={printing} onClick={(event) => {
+            void handlePrint('receipt', event.currentTarget)
+          }} type="button">온라인 접수 내역 인쇄</button>
+        </div>
+        <p>저장된 지원서 값을 공식 응시원서에 불러옵니다. 수정한 값은 이 인쇄용 사본에만 적용됩니다.</p>
+        {printError && !editing ? <p role="alert">{printError}</p> : null}
       </div>
+      <section className="join-application-print-editor rounded-formal border border-line-default bg-bg-warm-white p-4 sm:p-5" hidden={!editing} id={formId}>
+        <h3 className="text-base font-semibold text-navy-deep">인쇄용 응시 서류</h3>
+        {photoPath ? (
+          <div className="join-application-print-editor__photo">
+            <label className="flex min-h-11 items-center gap-3 text-sm">
+              <input checked={includePhoto} onChange={event => setIncludePhoto(event.currentTarget.checked)} type="checkbox" />
+              첨부 사진 포함
+            </label>
+            {includePhoto && photoLoading ? <p role="status">사진을 불러오는 중입니다.</p> : null}
+            {includePhoto && photoError ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <p role="alert">{photoError}</p>
+                {canRetryPhoto ? <button className="join-application-print-button" onClick={retryPhoto} type="button">사진 다시 불러오기</button> : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="join-application-print-editor__actions flex flex-wrap gap-2">
+          <button className="join-application-print-button" disabled={printing || (includePhoto && (photoLoading || Boolean(photoError)))} onClick={(event) => {
+            void handlePrint('original', event.currentTarget)
+          }} type="button">{printing ? '인쇄 준비 중…' : '양식 인쇄 · PDF 저장'}</button>
+          <button className="join-application-print-button" disabled={printing} onClick={() => {
+            setValues(createJoinApplicationPrintValues(row))
+            setIncludePhoto(true)
+            setPrintError(null)
+          }} type="button">접수 값으로 되돌리기</button>
+        </div>
+        {printError ? <p className="mt-2 text-sm text-state-error" role="alert">{printError}</p> : null}
+        <div className="join-application-print-editor__groups">
+          {joinApplicationPrintGroups.map((group, index) => (
+            <details className="join-application-print-editor__group" key={group.title} open={index === 0 || undefined}>
+              <summary className="text-sm font-semibold text-navy-deep">{group.title}</summary>
+              <div className="join-application-print-editor__fields">
+                {group.fields.map(({ key, label, multiline }) => {
+                  const fieldProps = {
+                    value: values[key],
+                    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+                      const nextValue = event.currentTarget.value
+                      setValues(current => ({
+                        ...current,
+                        [key]: nextValue,
+                        ...(key === 'koreanName' && current.recommendedName === current.koreanName
+                          ? { recommendedName: nextValue }
+                          : {}),
+                      }))
+                    },
+                  }
+                  return (
+                    <label className={multiline ? 'join-application-print-editor__long' : undefined} key={key}>
+                      <span>{label}</span>
+                      {multiline ? <textarea {...fieldProps} name={key} rows={4} /> : <input {...fieldProps} name={key} type="text" />}
+                    </label>
+                  )
+                })}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
       <JoinApplicationContent row={row} />
-      {typeof document !== 'undefined' ? createPortal(<JoinApplicationPrintDocument row={row} />, document.body) : null}
+      {typeof document !== 'undefined' ? createPortal(mode === 'original' ? (
+        <div className="join-application-official-print-root" ref={printRoot}>
+          <JoinApplicationOriginalPrintDocument overflowFields={overflowFields} photoUrl={includePhoto ? photoUrl : null} values={values} />
+        </div>
+      ) : <JoinApplicationPrintDocument row={row} />, document.body) : null}
     </div>
   )
 }

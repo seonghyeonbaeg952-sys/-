@@ -9,23 +9,42 @@ import ts from 'typescript'
 const require = createRequire(import.meta.url)
 const dataModule = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
 const reactUrl = pathToFileURL(require.resolve('react')).href
-const source = await readFile(new URL('./AdminJoinApplicationsPage.tsx', import.meta.url), 'utf8')
-let { outputText } = ts.transpileModule(source, {
-  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
-})
+async function transpileSource(path) {
+  const source = await readFile(new URL(path, import.meta.url), 'utf8')
+  return ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+    fileName: path,
+  }).outputText.replace(/^import ['"][^'"]+\.css['"];?\s*$/gm, '')
+}
+function replaceImports(compiled, replacements) {
+  for (const [specifier, replacement] of Object.entries(replacements)) {
+    compiled = compiled.replaceAll(`'${specifier}'`, `'${replacement}'`).replaceAll(`"${specifier}"`, `"${replacement}"`)
+  }
+  return compiled
+}
+const jsxRuntime = pathToFileURL(require.resolve('react/jsx-runtime')).href
+const fieldsModule = dataModule(await transpileSource('../../components/admin/join/joinApplicationOriginalSheetsFields.ts'))
+const { joinApplicationPrintGroups } = await import(fieldsModule)
+const originalsModule = dataModule(replaceImports(await transpileSource('../../components/admin/join/JoinApplicationOriginalSheets.tsx'), {
+  'react/jsx-runtime': jsxRuntime,
+  './joinApplicationOriginalSheetsFields': fieldsModule,
+  '../../../assets/join-print/application.webp': dataModule('export default "/fixture/application.webp"'),
+  '../../../assets/join-print/introduction.webp': dataModule('export default "/fixture/introduction.webp"'),
+  '../../../assets/join-print/recommendation.webp': dataModule('export default "/fixture/recommendation.webp"'),
+}))
 const imports = {
   react: reactUrl,
   'react-dom': pathToFileURL(require.resolve('react-dom')).href,
-  'react/jsx-runtime': pathToFileURL(require.resolve('react/jsx-runtime')).href,
+  'react/jsx-runtime': jsxRuntime,
   '../../components/admin/AdminCrudListPage': dataModule('export function AdminCrudListPage(){ return null }'),
+  '../../components/admin/join/JoinApplicationOriginalSheets': originalsModule,
+  '../../components/admin/join/joinApplicationOriginalSheetsFields': fieldsModule,
+  '../../components/admin/join/useJoinApplicationPrintPhoto': dataModule('export function useJoinApplicationPrintPhoto(){return {photoUrl:null,photoLoading:false,photoError:null,canRetryPhoto:false,retryPhoto(){}}}'),
   '../../components/common/Button': dataModule(`import { createElement } from ${JSON.stringify(reactUrl)}; export function Button({children, showArrow, variant, ...props}) { return createElement(props.href ? 'a' : 'button', props, children) }`),
   '../../lib/joinApplications': dataModule(`export const joinApplicationAttachmentMarkers = { photo: 'join-intake-v3:photo', recommendation: 'join-intake-v3:recommendation' }; export function getJoinApplicationAttachment(){ throw new Error('SSR must not request files') }`),
   '../../lib/storage': dataModule('export function getSignedStorageUrl(){ throw new Error("SSR must not request storage") }'),
 }
-outputText = outputText.replace(/^import ['"][^'"]+\.css['"];?\s*$/gm, '')
-for (const [specifier, replacement] of Object.entries(imports)) {
-  outputText = outputText.replaceAll(`'${specifier}'`, `'${replacement}'`).replaceAll(`"${specifier}"`, `"${replacement}"`)
-}
+const outputText = replaceImports(await transpileSource('./AdminJoinApplicationsPage.tsx'), imports)
 const module = await import(dataModule(outputText))
 const { AdminJoinApplicationsPage } = module
 const props = AdminJoinApplicationsPage().props
@@ -90,7 +109,8 @@ test('v3 shows the independent school, grade, gender and university department i
   assert.match(html, /온라인 입단지원서 \(v3\)/)
   assert.match(html, /aria-expanded="false"[^>]*>반명함판 사진 보기<\/button>/)
   assert.match(html, />추천서 다운로드<\/button>/)
-  assert.doesNotMatch(html, /학교·학년|legacy guardian sentinel|join-intake-v3:|blob:/)
+  assert.ok(!labels.includes('학교·학년'))
+  assert.doesNotMatch(html, /legacy guardian sentinel|join-intake-v3:|blob:/)
 })
 
 test('v3 print preserves university answers and attachment indicators without making files mandatory', () => {
@@ -159,7 +179,7 @@ test('the CMS detail offers a named print action without changing the saved appl
   assert.equal(props.editActionLabel, '상세·인쇄')
   const before = structuredClone(row)
   const html = renderToStaticMarkup(props.renderBeforeForm(row))
-  assert.match(html, /<button[^>]*>입단지원서 인쇄<\/button>/)
+  assert.match(html, /<button[^>]*>입단지원서 편집·인쇄<\/button>/)
   assert.match(html, /저장된 지원서/)
   assert.deepEqual(row, before)
 })
@@ -200,4 +220,35 @@ test('legacy attachment aliases remain referenced and very long motivation is no
   assert.ok(html.includes('photo-original.png'))
   assert.ok(html.includes('reference-original.pdf'))
   assert.doesNotMatch(html, /token=hidden/)
+})
+
+test('the editable original sheets prefill stored answers and leave signature lines blank', () => {
+  const university = renderToStaticMarkup(props.renderBeforeForm(universityRow))
+  assert.match(university, /name="koreanName" value="지원자"/)
+  assert.match(university, /name="birthDate" value="2012-05-06"/)
+  assert.match(university, /name="education" value="모테트대학교 2학년 음악학과"/)
+  assert.match(university, /name="part" value="소프라노, 알토"/)
+  assert.match(university, /name="motivation"[^>]*>함께 노래하고 싶습니다\.<\/textarea>/)
+  for (const key of ['elementary', 'middle', 'high', 'applicantSignature', 'guardianSignature', 'recommender']) {
+    assert.match(university, new RegExp(`name="${key}" value=""`), key)
+  }
+  const older = renderToStaticMarkup(props.renderBeforeForm(row))
+  assert.match(older, /name="middle" value="모테트중학교 2학년"/)
+  assert.match(older, /name="recommendationGrade" value="2"/)
+  assert.match(older, /name="gender" value=""/)
+})
+
+test('the original print appendix keeps the full edited answer without altering the receipt', () => {
+  const values = Object.fromEntries(joinApplicationPrintGroups.flatMap(group => group.fields).map(({ key }) => [key, '']))
+  Object.assign(values, { koreanName: '인쇄용 이름', motivation: '원서에만 넣을 수정 문장', part: '알토' })
+  const html = renderToStaticMarkup(module.JoinApplicationOriginalPrintDocument({
+    values, overflowFields: ['motivation'], photoUrl: 'blob:photo-fixture',
+  }))
+  assert.equal((html.match(/class="join-application-original-sheet__template"/g) ?? []).length, 3)
+  assert.match(html, /src="blob:photo-fixture"/)
+  assert.equal((html.match(/>인쇄용 이름</g) ?? []).length, 3)
+  assert.match(html, /응시 서류 추가 기재/)
+  assert.match(html, /원서에만 넣을 수정 문장/)
+  assert.doesNotMatch(html, /legacy guardian sentinel|관리자 메모|fixture-submission/)
+  assert.equal(row.motivation, '함께 노래하고 싶습니다.')
 })

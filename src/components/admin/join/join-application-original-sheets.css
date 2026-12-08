@@ -1,0 +1,104 @@
+.join-application-original-sheets {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.join-application-original-sheet {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: 210mm;
+  aspect-ratio: 595 / 841;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #fff;
+  color: #111;
+  font-family: Arial, 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+}
+
+.join-application-original-sheet__template,
+.join-application-original-sheet__photo {
+  display: block;
+  position: absolute;
+  max-width: none;
+  max-height: none;
+}
+
+.join-application-original-sheet__template {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.join-application-original-sheet__photo {
+  object-fit: contain;
+}
+
+.join-application-original-sheet__value,
+.join-application-original-sheet__marker {
+  position: absolute;
+  display: block;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-size: 1.67cqw;
+  font-weight: 500;
+  line-height: 1.36;
+}
+
+.join-application-original-sheet__value {
+  padding-top: 0.5cqw;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.join-application-original-sheet__value--centered {
+  text-align: center;
+}
+
+.join-application-original-sheet__value--replacement {
+  background: #fff;
+  text-align: center;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.join-application-original-sheet__value--paragraph {
+  padding: 0;
+  line-height: 1.6;
+}
+
+.join-application-original-sheet__value--ruled {
+  padding-top: 0;
+  line-height: 4.85cqw;
+}
+
+.join-application-original-sheet__marker {
+  font-size: 1.45cqw;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media screen {
+  .join-application-original-sheet {
+    box-shadow: 0 0 0 1px #d9d1c4;
+  }
+}
+
+@media print {
+  .join-application-original-sheets {
+    display: block;
+  }
+
+  .join-application-original-sheet {
+    width: 209.8mm;
+    margin: 0 auto;
+    break-inside: avoid;
+  }
+
+  .join-application-original-sheet + .join-application-original-sheet {
+    break-before: page;
+  }
+}

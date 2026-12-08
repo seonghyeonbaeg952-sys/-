@@ -42,11 +42,136 @@
   outline-offset: 3px;
 }
 
+.join-application-print-button:disabled {
+  cursor: default;
+  opacity: .6;
+}
+
+.join-application-print-editor__groups {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.join-application-print-editor__group {
+  min-width: 0;
+  border-top: 1px solid var(--color-line-default);
+}
+
+.join-application-print-editor__group > summary {
+  min-height: 44px;
+  padding-block: 12px;
+  cursor: pointer;
+}
+
+.join-application-print-editor__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 12px;
+  min-width: 0;
+  padding: 0 0 12px;
+}
+
+.join-application-print-editor__fields label {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.join-application-print-editor__fields :is(input, textarea) {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-line-default);
+  border-radius: 4px;
+  background: var(--color-bg-warm-white);
+  color: var(--color-navy-deep);
+  padding: 8px 10px;
+  font-size: 16px;
+}
+
+.join-application-print-editor__fields textarea {
+  resize: vertical;
+}
+
+.join-application-print-editor__long {
+  grid-column: 1 / -1;
+}
+
+.join-application-print-editor__photo p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.join-application-print-editor__actions {
+  margin-top: 16px;
+}
+
+@media screen {
+  .join-application-official-print-root {
+    position: fixed;
+    inset: 0 auto auto -10000px;
+    width: 209.8mm;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
 @media print {
   @page join-application {
     size: A4 portrait;
     /* Keep the shared support-pledge @page margin from shrinking this document. */
     margin: 16mm !important;
+  }
+
+  @page join-application-official {
+    size: A4 portrait;
+    margin: 0 !important;
+  }
+
+  html:has(body > .join-application-official-print-root),
+  body:has(> .join-application-official-print-root) {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+
+  body:has(> .join-application-official-print-root) {
+    page: join-application-official;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body:has(> .join-application-official-print-root) > :not(.join-application-official-print-root) {
+    display: none !important;
+  }
+
+  .join-application-print-continuation {
+    break-before: page;
+    padding: 16mm;
+    color: #111;
+    font-family: Arial, 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+  }
+
+  .join-application-print-continuation h2 {
+    font-size: 16pt;
+    font-weight: 700;
+  }
+
+  .join-application-print-continuation dt {
+    margin-top: 5mm;
+    font-weight: 700;
+    break-after: avoid;
+  }
+
+  .join-application-print-continuation dd {
+    white-space: pre-wrap;
   }
 
   html:has(body > .join-application-print-sheet),

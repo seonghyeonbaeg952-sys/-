@@ -5,6 +5,7 @@ import { Card } from '../common/Card'
 
 type SmsNotificationStatus = {
   enabled: boolean
+  schedule_active?: boolean | null
   pending_count: number
   last_accepted_at: string | null
   needs_review_count: number
@@ -21,6 +22,7 @@ function isStatus(value: unknown): value is SmsNotificationStatus {
 
   const status = value as Partial<SmsNotificationStatus>
   return typeof status.enabled === 'boolean'
+    && (status.schedule_active === undefined || status.schedule_active === null || typeof status.schedule_active === 'boolean')
     && typeof status.pending_count === 'number'
     && Number.isSafeInteger(status.pending_count) && status.pending_count >= 0
     && typeof status.needs_review_count === 'number'
@@ -28,6 +30,14 @@ function isStatus(value: unknown): value is SmsNotificationStatus {
     && (status.last_accepted_at === null || (
       typeof status.last_accepted_at === 'string' && Number.isFinite(Date.parse(status.last_accepted_at))
     ))
+}
+
+function getScheduleLabel({ enabled, schedule_active }: SmsNotificationStatus) {
+  if (!enabled) return '설정 필요'
+  if (schedule_active === true) return '자동 발송 켜짐'
+  if (schedule_active === false) return '자동 발송 일시 중지'
+  if (schedule_active === null) return '자동 발송 일정 확인 필요'
+  return '자동 발송 상태 확인 필요'
 }
 
 async function loadStatus(): Promise<SmsNotificationStatus | null> {
@@ -68,7 +78,10 @@ export function AdminSmsNotificationStatus({ refreshToken }: { refreshToken: num
           {!isLoading && !status ? <p className="text-sm text-text-muted">문자 알림 설정을 확인할 수 없습니다.</p> : null}
           {status ? (
             <>
-              <p className="text-sm font-semibold text-navy-deep">{status.enabled ? '발송 설정됨' : '설정 필요'}</p>
+              <p className="text-sm font-semibold text-navy-deep">{getScheduleLabel(status)}</p>
+              {status.enabled && status.schedule_active === false ? (
+                <p className="mt-1 text-sm text-text-muted">새 접수는 저장되며 문자 알림은 발송 대기 상태로 남습니다.</p>
+              ) : null}
               <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 text-sm">
                 <div>
                   <dt className="text-text-muted">발송 대기</dt>
@@ -79,7 +92,7 @@ export function AdminSmsNotificationStatus({ refreshToken }: { refreshToken: num
                   <dd className="mt-1 font-semibold text-navy-deep">{status.needs_review_count.toLocaleString('ko-KR')}건</dd>
                 </div>
                 <div>
-                  <dt className="text-text-muted">최근 자동화 접수</dt>
+                  <dt className="text-text-muted">솔라피 최근 접수</dt>
                   <dd className="mt-1 font-semibold text-navy-deep">
                     {status.last_accepted_at ? (
                       <time dateTime={status.last_accepted_at}>{seoulDateTime.format(new Date(status.last_accepted_at))}</time>
@@ -87,6 +100,7 @@ export function AdminSmsNotificationStatus({ refreshToken }: { refreshToken: num
                   </dd>
                 </div>
               </dl>
+              <p className="mt-3 text-xs text-text-muted">휴대폰 전달 결과는 솔라피 발송 내역에서 확인할 수 있습니다.</p>
             </>
           ) : null}
         </div>
