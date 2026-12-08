@@ -39,6 +39,16 @@ const bookingDateFormatters = {
   ko: new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }),
 }
 
+export function getConcertTitleParts(value: string) {
+  const separator = ' · '
+  const index = value.indexOf(separator)
+  const subtitle = index > 0 ? value.slice(index + separator.length).trim() : ''
+
+  return subtitle
+    ? { title: value.slice(0, index).trimEnd(), subtitle }
+    : { title: value, subtitle: null }
+}
+
 export function getConcertDateLabel(value: string | null | undefined) {
   const dateString = value?.trim() ?? ''
   if (!ISO_DATE_PATTERN.test(dateString)) return '날짜 미정'

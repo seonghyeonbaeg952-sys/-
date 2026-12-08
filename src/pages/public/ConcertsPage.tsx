@@ -16,6 +16,7 @@ import {
   getConcertDateLabel,
   getConcertPeriod,
   getConcertStatusLabel,
+  getConcertTitleParts,
   getSafeHttpUrl,
   getSeoulDateString,
 } from '../../components/concerts/concertScheduleModel'
@@ -140,6 +141,7 @@ function FeaturedStage({ concert, today }: { concert: Concert | null; today: str
 
   const dateParts = getDateParts(concert.date, english ? 'en-GB' : 'ko-KR')
   const period = getConcertPeriod(concert, today)
+  const { title, subtitle } = getConcertTitleParts(concert.title)
 
   return (
     <div className="concerts-page__stage">
@@ -149,7 +151,12 @@ function FeaturedStage({ concert, today }: { concert: Concert | null; today: str
       <div className="concerts-page__stage-copy">
         <p>{period === 'upcoming' ? <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.3548dbe981" text={copyText("concerts", "concerts.fixed.ConcertsPage.3548dbe981", "NEXT PERFORMANCE")}>{copyText("concerts", "concerts.fixed.ConcertsPage.3548dbe981", "NEXT PERFORMANCE")}</FormattedCopy> : <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.92a738581a" text={copyText("concerts", "concerts.fixed.ConcertsPage.92a738581a", "LATEST RECORD")}>{copyText("concerts", "concerts.fixed.ConcertsPage.92a738581a", "LATEST RECORD")}</FormattedCopy>}</p>
         <strong className="concerts-page__stage-date">{dateParts.monthDay}</strong>
-        <h2 lang={workflowTextLanguage(concert.title, english)}>{concert.title}</h2>
+        <h2>
+          <span lang={workflowTextLanguage(title, english)}>{title}</span>
+          {subtitle ? (
+            <>{' '}<span className="concerts-page__stage-subtitle" lang={workflowTextLanguage(subtitle, english)}>{subtitle}</span></>
+          ) : null}
+        </h2>
         <span>
           {[dateParts.weekday, workflowTime(concert.time.trim(), english) || translate('시간 미정')]
             .filter(Boolean)

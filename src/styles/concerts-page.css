@@ -238,6 +238,18 @@
   font-weight: 800;
   letter-spacing: -0.018em;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+
+.concerts-page__stage-subtitle {
+  display: block;
+  margin-top: 0.3em;
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
 }
 
 .concerts-page__stage-copy > span {
@@ -995,6 +1007,9 @@
   }
 
   .concerts-page__stage {
+    --concert-stage-copy-inset: 24px;
+    --concert-stage-poster-inset: 20px;
+    --concert-stage-poster-width: 44.8%;
     height: 396px;
     aspect-ratio: auto;
     border-radius: 20px;
@@ -1008,8 +1023,8 @@
 
   .concerts-page__stage-copy {
     top: 30px;
-    left: 24px;
-    width: 52%;
+    left: var(--concert-stage-copy-inset);
+    width: min(52%, calc(100% - var(--concert-stage-copy-inset) - var(--concert-stage-poster-inset) - var(--concert-stage-poster-width) - 14px));
   }
 
   .concerts-page__stage-copy > p {
@@ -1038,8 +1053,8 @@
 
   .concerts-page__stage-poster {
     top: 44px;
-    right: 20px;
-    width: 44.8%;
+    right: var(--concert-stage-poster-inset);
+    width: var(--concert-stage-poster-width);
     height: 222px;
   }
 
@@ -1184,7 +1199,9 @@
   }
 
   .concerts-page__stage {
-    height: 194px;
+    --concert-stage-copy-inset: 18px;
+    --concert-stage-poster-width: 96px;
+    height: auto;
     min-height: 194px;
     border-radius: 16px;
   }
@@ -1204,9 +1221,11 @@
   }
 
   .concerts-page__stage-copy {
-    top: 18px;
-    left: 18px;
-    width: 56%;
+    position: relative;
+    inset: auto;
+    width: min(56%, calc(100% - var(--concert-stage-copy-inset) - var(--concert-stage-poster-inset) - var(--concert-stage-poster-width) - 12px));
+    margin-left: var(--concert-stage-copy-inset);
+    padding-block: 18px 12px;
   }
 
   .concerts-page__stage-copy > p {
@@ -1245,8 +1264,6 @@
 
   .concerts-page__stage-poster {
     top: 24px;
-    right: 20px;
-    width: 96px;
     height: 144px;
   }
 
@@ -1456,9 +1473,9 @@
     line-height: 37px;
   }
 
-  .concerts-page__stage-poster {
-    right: 14px;
-    width: 84px;
+  .concerts-page__stage {
+    --concert-stage-poster-inset: 14px;
+    --concert-stage-poster-width: 84px;
   }
 
   .concerts-page__period-tabs button {

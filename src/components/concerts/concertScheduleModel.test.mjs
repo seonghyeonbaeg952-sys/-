@@ -41,6 +41,21 @@ test('concert schedule model module is available', () => {
   assert.ok(concertScheduleModel, loadError?.message)
 })
 
+test('the featured concert heading separates the title and subtitle in either language', () => {
+  for (const title of ['제12회 정기연주회', '12th Annual Concert']) {
+    assert.deepEqual(concertScheduleModel.getConcertTitleParts(`${title} · A HOLY, SILENT NIGHT`), {
+      title,
+      subtitle: 'A HOLY, SILENT NIGHT',
+    })
+  }
+  assert.deepEqual(concertScheduleModel.getConcertTitleParts('성탄 음악회'), {
+    title: '성탄 음악회', subtitle: null,
+  })
+  assert.deepEqual(concertScheduleModel.getConcertTitleParts('성탄 음악회 · '), {
+    title: '성탄 음악회 · ', subtitle: null,
+  })
+})
+
 test(
   'CMS rows are classified by Seoul date and sorted without mutating source order',
   { skip: !concertScheduleModel },

@@ -32,7 +32,7 @@
   "src/components/about/MembersArchiveExperience.tsx": "f413936c42feee6a468af521a8a6af655d89ceeae3ff6fc2fae2702b196267c5",
   "src/pages/public/SpiritPage.tsx": "0ae3a95365aedeed419914dd1fee125929809c6d76ef3cbb6c46c75fd1db0af2",
   "src/components/spirit/SpiritHeritageExperience.tsx": "da89f0b09aad957fbc8f028e897ffeff7b0c68b07294efdecbe7c42cea4044c0",
-  "src/pages/public/ConcertsPage.tsx": "cf4be19b1c410fdf5542ab79b18a452e4d9c0ad60d4019382acdbbaef89774da",
+  "src/pages/public/ConcertsPage.tsx": "e2ac2ba8239bf8e8158afa9abccc8faaf1146104465ce7d944084844443da4c9",
   "src/components/concerts/ConcertFilterDrawer.tsx": "9f935b6187bdfbd193ed5eab178b2813ae83719e9543c79a122f363fd953abdf",
   "src/pages/public/ConcertDetailPage.tsx": "1e46c613cf41a7fbec882b05cc14b2f4fd50fa40112265d60a71241f5832d14c",
   "src/components/concerts/ConcertPoster.tsx": "f0aa56e271b6cfca5a010c27c8453fc31ce414b19e7c0be0cc6ff880fc4510af",
