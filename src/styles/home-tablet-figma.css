@@ -56,7 +56,7 @@
   font-weight: 400 !important;
   letter-spacing: -0.055em !important;
   line-height: 0.85 !important;
-  color: var(--tablet-editorial-paper) !important;
+  color: rgb(251 248 242 / var(--home-wordmark-fill)) !important;
   text-shadow: none !important;
 }
 

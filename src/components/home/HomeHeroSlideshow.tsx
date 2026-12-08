@@ -409,10 +409,7 @@ export function HomeHeroSlideshow({
       <Container className="home-hero-layout relative z-20">
         <div className="home-hero-copy min-w-0">
           <Reveal delayMs={0}>
-            <div className="mb-6 h-1 w-16 rounded-full bg-gold-warm" />
-            <p className="type-eyebrow mb-4 text-gold-soft">
-              {translate(HOME_HERO_REFERENCE_COPY.eyebrow)}
-            </p>
+            <div aria-hidden="true" className="mb-6 h-1 w-16 rounded-full bg-gold-warm" />
           </Reveal>
           <Reveal delayMs={80}>
             <h1 className="type-hero-title home-hero-title-en max-w-[12ch] text-bg-warm-white">

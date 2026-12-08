@@ -71,6 +71,15 @@ function heroImage(html) {
   return html.match(/<img\b[^>]*class="size-full object-cover object-center"[^>]*>/)?.[0] ?? ''
 }
 
+test('the hero shows its main wordmark and accent rule without a duplicate eyebrow', () => {
+  for (const language of ['ko', 'en']) {
+    const html = render(1440, [firstSlide], { language })
+    assert.match(html, /<h1[^>]*\bhome-hero-title-en\b/)
+    assert.match(html, /class="mb-6 h-1 w-16 rounded-full bg-gold-warm"/)
+    assert.doesNotMatch(html, /<p class="type-eyebrow\b/)
+  }
+})
+
 for (const width of [390, 519, 834, 1023, 1024, 1180, 1365]) {
   test(`${width}px hero uses the same CMS original without a width-only downsample`, () => {
     const image = heroImage(render(width))
