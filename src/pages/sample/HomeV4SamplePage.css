@@ -3965,19 +3965,21 @@
     .join-open-score__actions {
     position: absolute;
     top: 708px;
-    left: 50%;
+    right: 0;
+    left: 0;
     display: flex;
+    justify-content: center;
     gap: 16px;
     width: auto;
     margin: 0;
-    translate: -50% 0;
-    transform: none;
+    pointer-events: none;
   }
 
   .public-shell-home-sample-v4[data-design-candidate='home-v4']
     .join-open-score
     .join-open-score__cta {
     flex: 0 0 auto;
+    pointer-events: auto;
     height: 48px;
     min-height: 48px;
     padding-inline: 22px;
