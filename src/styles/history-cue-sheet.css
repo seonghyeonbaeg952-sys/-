@@ -46,7 +46,7 @@
 .history-cue__hero-inner {
   display: grid;
   gap: 22px;
-  padding: 26px 20px 30px;
+  padding: 24px 20px 28px;
 }
 
 .history-cue__hero-copy,
@@ -72,7 +72,7 @@
 
 .history-cue__hero h1,
 .history-cue__compact-intro h2 {
-  font: 700 clamp(36px, 4.4vw, 64px)/1.29 var(--font-heading-kr);
+  font: 700 var(--edition-page-title, clamp(33px, 4vw, 58px))/1.29 var(--font-heading-kr);
   letter-spacing: -0.035em;
   margin: 0;
   word-break: keep-all;
@@ -109,7 +109,7 @@
 }
 
 .history-cue__range em {
-  font-size: 1.75rem;
+  font-size: 1.5625rem;
   line-height: 1.15;
 }
 
@@ -156,16 +156,16 @@
 }
 
 .history-cue__compact-intro {
-  padding: 48px 24px 32px;
+  padding: 44px 24px 29px;
 }
 
 .history-cue__compact-intro h2 {
-  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  font-size: clamp(1.5625rem, 6.4vw, 2.25rem);
 }
 
 .history-cue__records-section {
   background: var(--history-canvas);
-  padding: 22px 0 56px;
+  padding: 20px 0 51px;
 }
 
 .history-cue__controls {
@@ -227,7 +227,7 @@
   align-items: center;
   justify-content: center;
   min-width: 44px;
-  font-size: 1.375rem;
+  font-size: 1.25rem;
   line-height: 1.5;
   min-height: 44px;
   text-decoration: none;
@@ -305,7 +305,7 @@
 }
 
 .history-cue__date strong {
-  font-size: 1.875rem;
+  font-size: 1.6875rem;
   line-height: 1.1;
 }
 
@@ -320,7 +320,7 @@
 .history-cue__title {
   color: var(--history-ink);
   font-family: var(--font-heading-kr);
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 700;
   grid-column: 1 / -1;
   grid-row: 2;
@@ -334,7 +334,7 @@
 .history-cue__toggle {
   align-items: center;
   display: inline-flex;
-  font-size: 1.625rem;
+  font-size: 1.5rem;
   grid-column: 3;
   grid-row: 1;
   height: 48px;
@@ -369,7 +369,7 @@
 }
 
 .history-cue__closing > div {
-  padding: 48px 24px 56px;
+  padding: 44px 24px 51px;
 }
 
 .history-cue__closing > div > span {
@@ -383,7 +383,7 @@
 .history-cue__closing h2 {
   color: var(--history-ink);
   font-family: var(--font-heading-kr);
-  font-size: clamp(1.4rem, 6.4vw, 2rem);
+  font-size: clamp(1.25rem, 5.8vw, 1.8125rem);
   letter-spacing: -0.035em;
   line-height: 1.45;
   margin-top: 14px;
@@ -393,7 +393,7 @@
 }
 
 .history-cue__empty-inner {
-  padding: 72px 24px;
+  padding: 66px 24px;
 }
 
 @keyframes history-cue-panel-in {
@@ -409,9 +409,9 @@
 @media (min-width: 768px) {
   .history-cue__hero-inner {
     align-items: center;
-    gap: clamp(28px, 4vw, 48px);
+    gap: clamp(26px, 3.6vw, 44px);
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: clamp(36px, 4vw, 64px) 32px 48px;
+    padding: var(--edition-intro-space, clamp(32px, 3.6vw, 58px)) 32px 44px;
   }
 
   .history-cue__hero-inner.is-text-only {
@@ -424,11 +424,11 @@
   }
 
   .history-cue__compact-intro {
-    padding: 56px 32px 40px;
+    padding: 51px 32px 36px;
   }
 
   .history-cue__records-section {
-    padding: 48px 0 72px;
+    padding: 44px 0 66px;
   }
 
   .history-cue__controls {
@@ -440,7 +440,7 @@
   }
 
   .history-cue__year-links {
-    gap: 0 clamp(12px, 1.65vw, 24px);
+    gap: 0 clamp(12px, 1.5vw, 22px);
   }
 
   .history-cue__record h3 > button {
@@ -464,12 +464,12 @@
   }
 
   .history-cue__date strong {
-    font-size: 2.125rem;
+    font-size: 1.9375rem;
   }
 
   .history-cue__title {
     align-self: center;
-    font-size: 1.5rem;
+    font-size: 1.375rem;
     grid-column: 3;
     grid-row: 1;
     line-height: 1.5;
@@ -497,20 +497,20 @@
   }
 
   .history-cue__closing > div {
-    padding: 56px 48px 64px;
+    padding: 51px 48px 58px;
   }
 }
 
 @media (min-width: 1366px) and (pointer: fine) and (not (any-pointer: coarse)) {
   .history-cue__hero-inner {
-    gap: clamp(48px, 4.7vw, 72px);
+    gap: clamp(44px, 4.3vw, 66px);
     justify-content: center;
-    max-width: 1496px;
-    padding: clamp(36px, 4vw, 64px) 64px;
+    max-width: calc(var(--edition-max, 1256px) + 128px);
+    padding: var(--edition-intro-space, clamp(32px, 3.6vw, 58px)) 64px;
   }
 
   .history-cue__hero-description {
-    font-size: 1.125rem;
+    font-size: 1rem;
     line-height: 1.78;
     margin-top: 24px;
   }
@@ -520,20 +520,20 @@
   }
 
   .history-cue__range em {
-    font-size: 2.125rem;
+    font-size: 1.9375rem;
   }
 
   .history-cue__compact-intro {
-    max-width: 1368px;
-    padding: 72px 56px 44px;
+    max-width: var(--edition-max, 1256px);
+    padding: 66px 56px 40px;
   }
 
   .history-cue__records-section {
-    padding: 48px 64px 80px;
+    padding: 44px 64px 72px;
   }
 
   .history-cue__records-shell {
-    max-width: 1424px;
+    max-width: 1304px;
   }
 
   .history-cue__controls {
@@ -542,7 +542,7 @@
 
   .history-cue__index-layout {
     display: grid;
-    gap: 40px;
+    gap: 36px;
     grid-template-columns: 148px minmax(0, 1fr);
     padding-top: 18px;
   }
@@ -565,27 +565,27 @@
   }
 
   .history-cue__year-links a {
-    font-size: 1.625rem;
+    font-size: 1.5rem;
   }
 
   .history-cue__record h3 > button {
     gap: 24px;
     grid-template-columns: 56px 150px minmax(0, 1fr) 52px;
-    padding: 26px 32px;
+    padding: 24px 32px;
   }
 
   .history-cue__date strong {
-    font-size: 2.625rem;
+    font-size: 2.375rem;
   }
 
   .history-cue__title {
-    font-size: 1.75rem;
+    font-size: 1.5625rem;
     line-height: 1.5;
   }
 
   .history-cue__panel {
     align-items: start;
-    gap: 48px;
+    gap: 44px;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
     padding: 0 32px 40px 112px;
   }
@@ -599,12 +599,12 @@
   }
 
   .history-cue__closing > div {
-    max-width: 1360px;
-    padding: 72px 0 88px;
+    max-width: var(--edition-max, 1256px);
+    padding: 66px 0 80px;
   }
 
   .history-cue__closing h2 {
-    font-size: 2.5rem;
+    font-size: 2.25rem;
   }
 }
 

@@ -31,8 +31,8 @@ test('public footer keeps the configured address as text and links the dedicated
 
 test('footer links and controls keep minimum touch targets', () => {
   assert.match(footerCss, /\.footer-utility__link[^}]*min-height:\s*44px/s)
-  assert.match(footerCss, /\.footer-utility__action[^}]*min-height:\s*52px/s)
-  assert.match(footerCss, /\.footer-utility__top-button[^}]*min-height:\s*48px/s)
+  assert.match(footerCss, /\.footer-utility__action[^}]*min-height:\s*48px/s)
+  assert.match(footerCss, /\.footer-utility__top-button[^}]*min-height:\s*44px/s)
 })
 
 test('legacy decorative footer layers are disabled for utility footer', () => {

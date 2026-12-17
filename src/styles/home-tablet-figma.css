@@ -55,7 +55,7 @@
 
 .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy .type-hero-title.home-hero-title-en {
   max-width: 426px !important;
-  font-size: clamp(68px, 9.6vw, 80px) !important;
+  font-size: clamp(64px, 9vw, 75px) !important;
   font-weight: 400 !important;
   letter-spacing: -0.055em !important;
   line-height: 0.85 !important;
@@ -65,9 +65,9 @@
 
 .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy .type-body {
   max-width: 590px;
-  margin-top: 28px !important;
+  margin-top: 24px !important;
   color: var(--tablet-editorial-paper) !important;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.7 !important;
   text-shadow: none;
 }
@@ -82,8 +82,8 @@
 .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-cta-row > a {
   display: flex;
   justify-content: space-between;
-  width: min(236px, 100%);
-  min-height: 52px;
+  width: min(220px, 100%);
+  min-height: 48px;
   margin: 0;
   padding-inline: 20px;
   border-radius: 26px;
@@ -202,8 +202,8 @@
 
 .public-shell-home-sample-v4[data-home-viewport='tablet'] #home-responsive-about.home-responsive-about {
   max-width: none;
-  padding-top: 48px !important;
-  padding-bottom: 64px !important;
+  padding-top: 45px !important;
+  padding-bottom: 60px !important;
 }
 
 .public-shell-home-sample-v4[data-home-viewport='tablet'] #home-responsive-about .responsive-about__portrait {
@@ -213,8 +213,8 @@
 }
 
 .public-shell-home-sample-v4[data-home-viewport='tablet'] #home-responsive-join.home-responsive-join {
-  padding-top: 50px !important;
-  padding-bottom: 64px !important;
+  padding-top: 47px !important;
+  padding-bottom: 60px !important;
 }
 
 .public-shell-home-sample-v4[data-home-viewport='tablet'] #home-responsive-archive .home-responsive-archive__pair {
@@ -233,7 +233,7 @@
   }
 
   .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy .type-hero-title.home-hero-title-en {
-    font-size: clamp(50px, 9.2svh, 76px) !important;
+    font-size: clamp(48px, 8.6svh, 72px) !important;
   }
 
   .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy .type-body {

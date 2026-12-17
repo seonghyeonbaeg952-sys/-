@@ -9,7 +9,7 @@
     min-height: 0 !important;
     height: auto !important;
     margin: 0 !important;
-    padding: 40px 24px 48px !important;
+    padding: 37px 24px 45px !important;
     border: 0;
     border-radius: 0;
     background: #fbf8f2 !important;
@@ -67,7 +67,7 @@
   #home-responsive-join h2 {
     min-width: 0;
     font-family: Hahmlet, var(--font-heading-kr) !important;
-    font-size: 29px;
+    font-size: 27px;
     font-weight: 500;
     letter-spacing: -1.4px;
     line-height: 1.48;
@@ -193,7 +193,7 @@
   }
 
   #home-responsive-join h2 {
-    font-size: 31px;
+    font-size: 29px;
     letter-spacing: -1.3px;
     line-height: 1.45;
   }
@@ -260,8 +260,8 @@
   (any-pointer: coarse) and (min-width: 768px) and (min-height: 551px),
   (min-width: 1440px) and (max-width: 1600px) and (max-aspect-ratio: 3/2) {
   #home-responsive-about.home-responsive-about {
-    gap: 28px;
-    padding: 48px 48px 64px !important;
+    gap: 26px;
+    padding: 45px 48px 60px !important;
   }
 
   #home-responsive-about .responsive-about-join__eyebrow,
@@ -279,7 +279,7 @@
   }
 
   #home-responsive-about h2 {
-    font-size: 35px;
+    font-size: 33px;
     font-weight: 400;
     letter-spacing: 0;
     line-height: 1.4;
@@ -298,7 +298,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 16px 32px;
-    padding-top: 28px;
+    padding-top: 26px;
     border-top: 1px solid #f0d5c8;
     color: #6e554b;
   }
@@ -312,8 +312,8 @@
   #home-responsive-join.home-responsive-join {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-    gap: 28px 48px;
-    padding: 50px 48px 64px !important;
+    gap: 26px 48px;
+    padding: 47px 48px 60px !important;
     border-block: 1px solid #f0d5c8;
     background:
       linear-gradient(rgb(251 248 242 / 0.92), rgb(251 248 242 / 0.92)),
@@ -382,7 +382,7 @@
   #home-responsive-about.home-responsive-about {
     max-width: 1260px;
     margin-inline: auto !important;
-    padding-block: 56px 56px !important;
+    padding-block: 52px !important;
   }
 
   #home-responsive-about .responsive-about__portrait {

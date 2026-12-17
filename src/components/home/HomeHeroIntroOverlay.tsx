@@ -56,7 +56,10 @@ export function HomeHeroIntroOverlay() {
     const currentGutter = isAnimationReady
       ? window.getComputedStyle(root).scrollbarGutter
       : previousGutter
-    const heldGutter = currentGutter.includes('stable') ? currentGutter : 'stable'
+    // Keep the existing layout width even when the browser hides its scrollbars.
+    const heldGutter = currentGutter.includes('stable') || root.clientWidth === window.innerWidth
+      ? currentGutter
+      : 'stable'
     const startedAt = budgetRef.current ??= performance.now()
     if (isAnimationReady) {
       root.style.scrollbarGutter = heldGutter
@@ -196,6 +199,7 @@ export function HomeHeroIntroOverlay() {
       const titleLineHeight = Number.parseFloat(titleStyles.lineHeight)
       const scaledTitleFontSize = titleFontSize * homeDensity
       const scaledTitleLineHeight = titleLineHeight * homeDensity
+      const scaledLetterSpacing = Number.parseFloat(titleStyles.letterSpacing) * homeDensity
       const setMetric = (name: string, value: string) => {
         launchElement.style.setProperty(name, value)
         wordmarkElement.style.setProperty(name, value)
@@ -212,6 +216,10 @@ export function HomeHeroIntroOverlay() {
       setMetric('--intro-title-left', `${titleLeft}px`)
       setMetric('--intro-title-top', `${titleTop}px`)
       setMetric('--intro-title-width', `${titleRect.width / revealScaleX}px`)
+      setMetric(
+        '--intro-title-letter-spacing',
+        Number.isFinite(scaledLetterSpacing) ? `${scaledLetterSpacing}px` : 'normal',
+      )
       setMetric(
         '--intro-title-font-size',
         Number.isFinite(scaledTitleFontSize)

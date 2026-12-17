@@ -97,7 +97,7 @@
   --spirit-orange: #ffbc94;
   --spirit-muted: #eaf1f4;
   position: relative;
-  min-height: 816px;
+  min-height: 748px;
   overflow: hidden;
   background: var(--spirit-stage);
   isolation: isolate;
@@ -106,18 +106,18 @@
 .spirit-heritage__hero-inner {
   position: relative;
   z-index: 4;
-  width: min(100%, 1440px);
-  min-height: 816px;
+  width: min(100%, 1320px);
+  min-height: 748px;
   margin-inline: auto;
 }
 
 .spirit-heritage__hero-photo {
   position: absolute;
   z-index: 1;
-  top: 78px;
-  right: max(0px, calc((100vw - 1440px) / 2));
-  width: min(47.23vw, 680px);
-  height: 670px;
+  top: 72px;
+  right: max(0px, calc((100vw - 1320px) / 2));
+  width: min(43vw, 624px);
+  height: 614px;
   overflow: hidden;
   border-radius: 0;
   transform-origin: center;
@@ -141,10 +141,10 @@
 .spirit-heritage__hero-veil {
   position: absolute;
   z-index: 2;
-  top: 78px;
-  right: max(0px, calc((100vw - 1440px) / 2));
-  width: min(47.23vw, 680px);
-  height: 670px;
+  top: 72px;
+  right: max(0px, calc((100vw - 1320px) / 2));
+  width: min(43vw, 624px);
+  height: 614px;
   border-radius: 0;
   background: transparent;
   pointer-events: none;
@@ -164,7 +164,7 @@
   z-index: 3;
   color: rgb(243 239 231 / 0.96);
   font-family: var(--spirit-display);
-  font-size: clamp(10rem, 14vw, 13.25rem);
+  font-size: clamp(9.125rem, 12.8vw, 12.125rem);
   font-optical-sizing: auto;
   font-weight: 900;
   letter-spacing: -0.065em;
@@ -174,14 +174,14 @@
 
 .spirit-heritage__hero-heading {
   position: absolute;
-  top: 354px;
+  top: 324px;
   left: clamp(48px, 6.67vw, 96px);
   z-index: 4;
   font-family: var(--spirit-heading);
 }
 
 .spirit-heritage__hero-heading > p:first-child {
-  font-size: clamp(2.35rem, 3.2vw, 2.875rem);
+  font-size: clamp(2.125rem, 2.9vw, 2.625rem);
   font-weight: 400;
   letter-spacing: -0.03em;
   line-height: 1.22;
@@ -192,7 +192,7 @@
   align-items: start;
   margin-top: 0.08em !important;
   color: var(--spirit-ivory);
-  font-size: clamp(3.4rem, 4.9vw, 4.375rem);
+  font-size: clamp(3.125rem, 4.45vw, 4rem);
   font-weight: 900;
   letter-spacing: -0.055em;
   line-height: 1.08;
@@ -226,7 +226,7 @@
 
 .spirit-heritage__hero-body {
   position: absolute;
-  top: 590px;
+  top: 548px;
   left: clamp(48px, 6.67vw, 96px);
   width: min(530px, 42vw);
   color: var(--spirit-muted);
@@ -236,7 +236,7 @@
 
 .spirit-heritage__origin-card {
   position: absolute;
-  top: 674px;
+  top: 628px;
   left: clamp(48px, 6.67vw, 96px);
   display: grid;
   grid-template-columns: auto 1fr;
@@ -279,7 +279,7 @@
 }
 
 .spirit-heritage__lineage {
-  padding: 96px 0 112px;
+  padding: 88px 0 102px;
   background: var(--spirit-ivory);
   color: var(--spirit-ink);
 }
@@ -517,7 +517,7 @@
   position: relative;
   height: auto;
   overflow: hidden;
-  padding: 98px 0 86px;
+  padding: 90px 0 78px;
   --spirit-muted: #515650;
   background: var(--edition-paper, #fcfaf5);
   color: var(--spirit-ink);
@@ -547,7 +547,7 @@
 .spirit-heritage__community-heading h2 em {
   color: var(--spirit-burgundy);
   font-family: var(--spirit-brush);
-  font-size: 47px;
+  font-size: 43px;
   font-style: normal;
   font-weight: 400;
   line-height: 44px;
@@ -561,7 +561,7 @@
 
 .spirit-heritage__community-line {
   display: block;
-  font-size: 33px;
+  font-size: 30px;
   line-height: 44px;
 }
 
@@ -569,18 +569,18 @@
   padding-left: 36px;
   color: var(--spirit-burgundy);
   font-family: var(--spirit-accent);
-  font-size: 64px;
+  font-size: 58px;
   font-weight: 700;
   letter-spacing: -1.47px;
-  line-height: 64px;
+  line-height: 58px;
 }
 
 .spirit-heritage__community-line--last {
   padding-left: 76px;
-  font-size: 49px;
+  font-size: 45px;
   font-weight: 900;
   letter-spacing: -1.47px;
-  line-height: 64px;
+  line-height: 58px;
 }
 
 .spirit-heritage__community-heading > p {
@@ -616,7 +616,7 @@
   align-items: center;
   justify-content: center;
   min-width: 142px;
-  min-height: 52px;
+  min-height: 48px;
   padding: 12px 22px;
   border-radius: 4px;
   color: var(--spirit-ink);
@@ -865,7 +865,7 @@
     right: 24px;
     left: 24px;
     width: auto;
-    height: 306px;
+    height: 280px;
     border-radius: 0;
   }
 
@@ -876,7 +876,7 @@
   .spirit-heritage__display-title {
     top: 72px;
     left: 16px;
-    font-size: clamp(4.9rem, 24vw, 8rem);
+    font-size: clamp(4.5rem, 22vw, 7.375rem);
   }
 
   .spirit-heritage__hero-heading--desktop {
@@ -892,7 +892,7 @@
   }
 
   .spirit-heritage__hero-heading--mobile > p:first-child {
-    font-size: 1.4rem;
+    font-size: 1.3rem;
     line-height: 1.28;
   }
 
@@ -902,7 +902,7 @@
     max-width: calc(100vw - 48px);
     margin-top: 18px !important;
     padding-left: 18px;
-    font-size: 1.95rem;
+    font-size: 1.8rem;
     line-height: 1.12;
   }
 
@@ -950,7 +950,7 @@
 
   .spirit-heritage__lineage {
     min-height: auto;
-    padding-block: 72px 96px;
+    padding-block: 66px 88px;
   }
 
   .spirit-heritage__lineage-grid,
@@ -968,12 +968,12 @@
   }
 
   .spirit-heritage__lineage-title > p {
-    font-size: 1.55rem;
+    font-size: 1.4375rem;
     line-height: 1.3;
   }
 
   .spirit-heritage__lineage-title h2 {
-    font-size: 2.35rem;
+    font-size: 2.125rem;
     line-height: 1.1;
   }
 
@@ -1049,7 +1049,7 @@
 
   .spirit-heritage__community {
     min-height: auto;
-    padding-block: 40px 68px;
+    padding-block: 36px 62px;
   }
 
   .spirit-heritage__community-heading h2 {
@@ -1057,19 +1057,19 @@
   }
 
   .spirit-heritage__community-line {
-    font-size: clamp(26px, 4.3vw, 33px);
+    font-size: clamp(24px, 3.9vw, 30px);
     line-height: 1.35;
   }
 
   .spirit-heritage__community-line--middle {
     padding-left: clamp(22px, 4.7vw, 36px);
-    font-size: clamp(46px, 8.3vw, 64px);
+    font-size: clamp(42px, 7.6vw, 58px);
     line-height: 1.05;
   }
 
   .spirit-heritage__community-line--last {
     padding-left: clamp(40px, 9.9vw, 76px);
-    font-size: clamp(36px, 6.4vw, 49px);
+    font-size: clamp(33px, 5.8vw, 45px);
     line-height: 1.25;
   }
 
@@ -1114,7 +1114,7 @@
   .spirit-heritage__hero-photo,
   .spirit-heritage__hero-veil {
     top: 378px;
-    height: 258px;
+    height: 236px;
   }
 
   .spirit-heritage__hero-heading--mobile {
@@ -1122,11 +1122,11 @@
   }
 
   .spirit-heritage__hero-heading--mobile > p:first-child {
-    font-size: 1.18rem;
+    font-size: 1.125rem;
   }
 
   .spirit-heritage__hero-heading--mobile .spirit-heritage__hero-promise {
-    font-size: 1.72rem;
+    font-size: 1.6rem;
   }
 
   /* Allow for the inset and the independently positioned CMS text on narrow screens. */
@@ -1157,7 +1157,7 @@
 
   .spirit-heritage__button {
     min-width: 0;
-    min-height: 48px;
+    min-height: 44px;
     padding-inline: 12px;
     font-size: 0.78rem;
   }
@@ -1197,7 +1197,7 @@
     flex-direction: column;
     align-items: flex-start;
     gap: clamp(14px, 2.4vw, 26px);
-    padding: 48px clamp(24px, 5vw, 60px) 28px;
+    padding: 44px clamp(24px, 5vw, 60px) 26px;
   }
 
   .spirit-heritage__hero-photo {
@@ -1223,15 +1223,15 @@
   }
 
   .spirit-heritage__display-title {
-    font-size: clamp(76px, 11vw, 130px);
+    font-size: clamp(70px, 10vw, 118px);
     line-height: 0.9;
     white-space: normal;
   }
 
   .spirit-heritage__hero-heading--desktop { display: block; }
   .spirit-heritage__hero-heading--mobile { display: none; }
-  .spirit-heritage__hero-heading > p:first-child { font-size: clamp(23px, 3vw, 34px); }
-  .spirit-heritage__hero-promise { font-size: clamp(32px, 4vw, 46px); }
+  .spirit-heritage__hero-heading > p:first-child { font-size: clamp(21px, 2.75vw, 31px); }
+  .spirit-heritage__hero-promise { font-size: clamp(29px, 3.65vw, 42px); }
   .spirit-heritage__hero-promise > span { padding-left: 0; }
 
   .spirit-heritage__hero-body {
@@ -1284,7 +1284,7 @@
 @media (min-width: 1366px) and (pointer: fine) and (not (any-pointer: coarse)) {
   html[data-sample-language='en'] .spirit-heritage__hero,
   html[data-sample-language='en'] .spirit-heritage__hero-inner {
-    min-height: 876px;
+    min-height: 804px;
   }
 
   html[data-sample-language='en'] .public-shell .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__hero-heading--desktop {
@@ -1293,26 +1293,23 @@
   }
 
   html[data-sample-language='en'] .spirit-heritage__hero-promise > span {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
     padding-left: 0;
-    font-size: 46px;
+    font-size: 42px;
     line-height: 1.12;
     text-wrap: balance;
   }
 
   html[data-sample-language='en'] .spirit-heritage__hero-body {
-    top: 646px;
+    top: 596px;
   }
 
   html[data-sample-language='en'] .spirit-heritage__origin-card {
-    top: 740px;
+    top: 688px;
   }
 
   html[data-sample-language='en'] .spirit-heritage__hero-photo,
   html[data-sample-language='en'] .spirit-heritage__hero-veil {
-    height: 720px;
+    height: 660px;
   }
 }
 
@@ -1326,7 +1323,7 @@
     min-height: 0;
     flex-direction: column;
     align-items: flex-start;
-    padding: 44px 24px 354px;
+    padding: 40px 24px 324px;
   }
 
   .spirit-heritage__display-title,
@@ -1380,7 +1377,7 @@
 
 @media (max-width: 479px) and (orientation: portrait) {
   .spirit-heritage__hero-inner {
-    padding-bottom: 306px;
+    padding-bottom: 280px;
   }
 }
 
@@ -1393,7 +1390,7 @@
     align-items: stretch;
     gap: 40px;
     min-height: 0;
-    padding: 64px clamp(32px, 4vw, 64px);
+    padding: 58px clamp(32px, 4vw, 64px);
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-inner {
@@ -1419,7 +1416,7 @@
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__display-title {
     margin: 0 0 26px;
-    font-size: clamp(90px, 12vw, 172px);
+    font-size: clamp(82px, 11vw, 158px);
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-heading--desktop {
@@ -1432,18 +1429,18 @@
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-heading > p:first-child {
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1.25;
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-promise {
     margin-top: 0 !important;
-    font-size: 42px;
+    font-size: 38px;
     line-height: 1.22;
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-promise > strong {
-    font-size: 26px;
+    font-size: 24px;
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-promise > span {
@@ -1505,10 +1502,15 @@ html[data-sample-language='en'] .spirit-heritage :is(h1, h2, h3) smyc-copy[data-
   line-height: 1.2;
 }
 
-html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > span {
+html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise-line {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* The English full stop belongs on the same line as the accented word. */
+html[data-sample-language='en'] .public-shell .spirit-heritage__hero-heading--desktop .spirit-heritage__hero-promise > span {
+  display: block;
 }
 
 /* One editable message, followed by its explanation and actions in normal flow. */
@@ -1516,7 +1518,7 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
 .spirit-heritage__closing {
   --spirit-closing-surface: #e0ebee;
   position: relative;
-  padding: clamp(64px, 6vw, 96px) 48px;
+  padding: clamp(58px, 5.5vw, 88px) 48px;
   background: var(--spirit-closing-surface);
   color: var(--spirit-ink);
 }
@@ -1526,7 +1528,7 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(32px, 4vw, 64px);
-  width: min(100%, 1296px);
+  width: min(100%, var(--edition-max, 1256px));
   margin-inline: auto;
 }
 
@@ -1534,7 +1536,7 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
 
 .spirit-heritage__closing-copy h2 {
   font-family: var(--spirit-heading);
-  font-size: clamp(30px, 3.05vw, 44px);
+  font-size: clamp(27px, 2.8vw, 40px);
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.03em;
@@ -1580,7 +1582,7 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
   max-width: 100%;
   color: var(--spirit-stage);
   font-family: var(--spirit-editorial);
-  font-size: clamp(74px, 8vw, 118px);
+  font-size: clamp(68px, 7.3vw, 108px);
   font-style: italic;
   font-optical-sizing: auto;
   font-weight: 900;
@@ -1592,28 +1594,28 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
 
 html[data-sample-language='en'] .spirit-heritage__closing-copy h2 {
   font-family: var(--spirit-editorial);
-  font-size: clamp(36px, 3.6vw, 52px);
+  font-size: clamp(33px, 3.3vw, 48px);
   line-height: 1.15;
 }
 
 @media (max-width: 899px) {
   .spirit-heritage__closing { padding-inline: 24px; }
   .spirit-heritage__closing-card { grid-template-columns: minmax(0, 1fr); gap: 40px; }
-  .spirit-heritage__closing-copy h2 { font-size: clamp(26px, 4.4vw, 36px); }
+  .spirit-heritage__closing-copy h2 { font-size: clamp(24px, 4vw, 33px); }
   .spirit-heritage__closing-mark { display: flex; flex-direction: row-reverse; align-items: end; justify-content: space-between; gap: 24px; }
   .spirit-heritage__closing-logo { width: 56px; height: 62px; }
-  .spirit-heritage__one-voice { font-size: 72px; }
+  .spirit-heritage__one-voice { font-size: 66px; }
 }
 
 @media (max-width: 479px) {
-  .spirit-heritage__closing { padding: 56px 20px; }
+  .spirit-heritage__closing { padding: 51px 20px; }
   .spirit-heritage__closing-card { gap: 36px; }
-  .spirit-heritage__closing-copy h2 { font-size: clamp(18px, 6vw, 27px); }
+  .spirit-heritage__closing-copy h2 { font-size: clamp(18px, 5.5vw, 25px); }
   .spirit-heritage__closing-copy > p { font-size: 15px; line-height: 1.8; margin-top: 20px; }
   .spirit-heritage__closing-actions { margin-top: 24px; gap: 8px; }
   .spirit-heritage__closing-actions > a { min-width: 0; flex: 1; padding-inline: 14px; }
   .spirit-heritage__closing-mark { gap: 16px; }
-  .spirit-heritage__one-voice { font-size: clamp(40px, 13vw, 57px); }
+  .spirit-heritage__one-voice { font-size: clamp(37px, 12vw, 52px); }
   .spirit-heritage__closing-logo { width: 48px; height: 53px; }
-  html[data-sample-language='en'] .spirit-heritage__closing-copy h2 { font-size: clamp(28px, 8vw, 36px); }
+  html[data-sample-language='en'] .spirit-heritage__closing-copy h2 { font-size: clamp(26px, 7.3vw, 33px); }
 }

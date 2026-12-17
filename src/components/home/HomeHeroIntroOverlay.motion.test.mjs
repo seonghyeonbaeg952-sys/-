@@ -8,7 +8,7 @@ const source = ts.transpileModule(await readFile(new URL('./HomeHeroIntroOverlay
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
 }).outputText
 
-function mount({ scrollY = 0, animate = true, fontsPending = false, viewport = 'desktop', rootStyle = {}, rootLayoutCost = 0, heroCopyPresent = false, copyHasMotion = true } = {}) {
+function mount({ scrollY = 0, animate = true, fontsPending = false, viewport = 'desktop', rootStyle = {}, rootLayoutCost = 0, heroCopyPresent = false, copyHasMotion = true, scrollbarWidth = 15 } = {}) {
   const slots = [], effects = [], frames = new Map(), timers = new Map(), listeners = new Map()
   let cursor = 0, serial = 0, clock = 0, dirty = false, tree, resolveFonts
   const fontsReady = fontsPending ? new Promise(resolve => { resolveFonts = resolve }) : Promise.resolve()
@@ -17,9 +17,10 @@ function mount({ scrollY = 0, animate = true, fontsPending = false, viewport = '
     addEventListener(_type, callback) { preferenceListeners.add(callback) },
     removeEventListener(_type, callback) { preferenceListeners.delete(callback) },
   }
-  const documentElement = { style: { overflow: 'auto', scrollbarGutter: '', scrollBehavior: 'smooth', ...rootStyle } }
+  const documentElement = { clientWidth: 1440 - scrollbarWidth, style: { overflow: 'auto', scrollbarGutter: '', scrollBehavior: 'smooth', ...rootStyle } }
   const body = { style: { overflow: '' } }
-  const style = { setProperty() {}, getPropertyValue: () => '1' }
+  const metrics = new Map()
+  const style = { setProperty(name, value) { metrics.set(name, value) }, getPropertyValue: () => '1' }
   const rect = { left: 100, top: 200, width: 420, height: 400 }
   const title = { getBoundingClientRect: () => rect, closest: () => null }
   const copyListeners = new Map()
@@ -27,16 +28,17 @@ function mount({ scrollY = 0, animate = true, fontsPending = false, viewport = '
     addEventListener(type, callback) { copyListeners.set(type, callback) },
     removeEventListener(type) { copyListeners.delete(type) },
   }
-  const root = { getBoundingClientRect: () => ({ left: 0, top: 0 }), closest: () => null, querySelector: selector => selector === '.home-hero-copy' ? (heroCopyPresent ? heroCopy : null) : title }
+  const homeShell = {}
+  const root = { getBoundingClientRect: () => ({ left: 0, top: 0 }), closest: () => homeShell, querySelector: selector => selector === '.home-hero-copy' ? (heroCopyPresent ? heroCopy : null) : title }
   const launch = { style, closest: () => root, querySelector: () => ({ style }), querySelectorAll: () => [],
     addEventListener(type, callback) { if (!animationListeners.has(type)) animationListeners.set(type, new Set()); animationListeners.get(type).add(callback) },
     removeEventListener(type, callback) { animationListeners.get(type)?.delete(callback) },
   }
   class Element { constructor(interactive = false) { this.interactive = interactive } closest() { return this.interactive ? this : null } }
   const window = {
-    scrollY, scrollX: 0, matchMedia: () => query,
+    scrollY, scrollX: 0, innerWidth: 1440, matchMedia: () => query,
     scrollTo({ top, left }) { window.scrollY = top; window.scrollX = left },
-    getComputedStyle(element) { if (element === documentElement) clock += rootLayoutCost; return { animationName: element === heroCopy && copyHasMotion ? 'home-v4-hero-copy-intro-handoff' : 'none', fontSize: '100px', lineHeight: '100px', transform: 'none', scrollbarGutter: 'auto', getPropertyValue: () => '0.8' } },
+    getComputedStyle(element) { if (element === documentElement) clock += rootLayoutCost; return { animationName: element === heroCopy && copyHasMotion ? 'home-v4-hero-copy-intro-handoff' : 'none', fontSize: '100px', lineHeight: '100px', letterSpacing: '-5px', transform: 'none', scrollbarGutter: 'auto', getPropertyValue: () => '0.8' } },
     requestAnimationFrame(callback) { const id = ++serial; frames.set(id, callback); return id },
     cancelAnimationFrame(id) { frames.delete(id) },
     setTimeout(callback, delay) { const id = ++serial; timers.set(id, { callback, at: clock + delay }); return id },
@@ -95,7 +97,7 @@ function mount({ scrollY = 0, animate = true, fontsPending = false, viewport = '
     get pendingTimers() { return timers.size },
     get listenerCount() { return [...listeners.values()].reduce((count, callbacks) => count + callbacks.size, 0) },
     get scrollY() { return window.scrollY },
-    documentElement, body,
+    documentElement, body, metrics,
     scroll(next) { window.scrollY = next; listeners.get('scroll')?.forEach(callback => callback()); settle() },
     end(animationName, type = 'animationend') {
       animationListeners.get(type)?.forEach(callback => callback({ animationName })); settle()
@@ -125,6 +127,20 @@ function mount({ scrollY = 0, animate = true, fontsPending = false, viewport = '
 test('mounting the intro after the page is already scrolled never covers the hero with a late overlay', () => {
   const h = mount({ scrollY: 200 })
   try { assert.equal(h.tree, null) } finally { h.cleanup() }
+})
+
+test('the intro tracks scaled hero type without shifting a viewport with overlay scrollbars', async () => {
+  const h = mount({ scrollbarWidth: 0 })
+  try {
+    await h.prepare()
+    assert.equal(h.documentElement.style.scrollbarGutter, 'auto')
+    assert.equal(h.metrics.get('--intro-title-left'), '100px')
+    assert.equal(h.metrics.get('--intro-title-font-size'), '80px')
+    assert.equal(h.metrics.get('--intro-title-line-height'), '80px')
+    assert.equal(h.metrics.get('--intro-title-letter-spacing'), '-4px')
+    h.end('home-intro-field-release')
+    assert.equal(h.documentElement.style.scrollbarGutter, '')
+  } finally { h.cleanup() }
 })
 
 test('the retained visible field releases a brief real hold even when the decorative sweep never runs', async () => {

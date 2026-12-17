@@ -92,5 +92,46 @@ test('home controls preserve physical touch bounds through density and narrow wr
         assert.ok(Math.abs(placement.bottomGap - guideHeight - 20) <= 1)
       })
     }
+    await t.test('the hero initials and letter joins have no stroke, and line up with the intro', async () => {
+      await page.setViewportSize({ width: 1900, height: 900 })
+      const metrics = await page.evaluate(async () => {
+        const hero = document.createElement('h1')
+        hero.className = 'type-hero-title home-hero-title-en'
+        hero.innerHTML = '<span><span class="smyc-wordmark-initial">Y</span>OUTH</span>'
+        document.querySelector('.home-hero-copy').prepend(hero)
+        const intro = document.createElement('div')
+        intro.className = 'home-intro-launch'
+        intro.innerHTML = '<div class="home-intro-launch__wordmark"><span class="home-intro-launch__word home-intro-launch__word--y"><span class="home-intro-launch__initial">Y</span><span class="home-intro-launch__tail">OUTH</span></span></div>'
+        document.querySelector('.public-shell-home').append(intro)
+        const style = getComputedStyle(hero)
+        const scale = parseFloat(style.getPropertyValue('--public-home-density'))
+        for (const property of ['font-size', 'line-height', 'letter-spacing']) {
+          const value = parseFloat(style.getPropertyValue(property)) * scale
+          intro.style.setProperty('--intro-title-' + property, value + 'px')
+        }
+        const word = intro.querySelector('.home-intro-launch__word')
+        word.style.transform = 'none'
+        word.lastElementChild.style.cssText = 'transform:none;max-width:none'
+        await document.fonts.ready
+        const offsets = el => {
+          const range = document.createRange()
+          const bounds = el.getBoundingClientRect()
+          return [...el.childNodes].flatMap(child => {
+            range.selectNodeContents(child)
+            const box = range.getBoundingClientRect()
+            return [box.left - bounds.left, box.top - bounds.top, box.width]
+          })
+        }
+        return {
+          strokes: [hero, hero.firstElementChild, hero.querySelector('.smyc-wordmark-initial')]
+            .map(el => getComputedStyle(el).webkitTextStrokeWidth),
+          intro: offsets(word),
+          hero: offsets(hero.firstElementChild),
+        }
+      })
+      assert.deepEqual(metrics.strokes, ['0px', '0px', '0px'])
+      metrics.hero.forEach((value, i) => assert.ok(Math.abs(value - metrics.intro[i]) < 0.5,
+        `YOUTH offset ${i} changed from ${metrics.intro[i]} to ${value}`))
+    })
   } finally { await browser?.close(); await vite.close() }
 })

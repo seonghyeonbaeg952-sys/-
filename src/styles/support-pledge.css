@@ -110,22 +110,30 @@
 #support-pledge-print-host { display: none; }
 
 @media screen {
+  .support-pledge__layout { gap: clamp(29px, 4.3vw, 66px); }
+  .support-pledge__fieldset { margin-bottom: 32px; }
+  .support-pledge__fields { gap: 22px; }
+  .support-pledge__fieldset legend { padding-top: 25px; margin-bottom: 18px; }
+  .support-pledge :is(.support-pledge__input, .support-pledge__option, .support-pledge__consent, .support-pledge__button) {
+    min-height: 48px;
+    padding-block: 9px;
+  }
   /* The page title and subtitle already come from the same pledge record.
      Preserve the complete heading on the standalone printed document. */
   .contact-atelier .support-pledge__document-heading :is(h3, .support-pledge__subtitle) { display: none; }
   .support-pledge__document-heading { border-bottom: 0; padding-bottom: 0; }
-  .support-pledge__document-heading .support-pledge__copy { margin: 10px 0; color: var(--pledge-ink); font-size: 17px; font-weight: 600; }
+  .support-pledge__document-heading .support-pledge__copy { margin: 10px 0; color: var(--pledge-ink); font-size: 16px; font-weight: 600; }
   .support-pledge__original { padding: 0 0 14px; }
   .support-pledge__original .support-pledge__copy { margin: 8px 0; }
   .support-pledge__fieldset legend, .support-pledge__bank h4, .support-pledge__review h4 {
     color: var(--pledge-burgundy);
     font-family: var(--font-heading-kr);
-    font-size: clamp(21px, 1.7vw, 26px);
+    font-size: clamp(19px, 1.55vw, 24px);
     line-height: 1.45;
     font-weight: 700;
   }
   .support-pledge__label { font-size: 15px; }
-  .support-pledge__guidance h2 { color: var(--pledge-burgundy); font-family: var(--font-heading-kr); }
+  .support-pledge__guidance h2 { color: var(--pledge-burgundy); font-family: var(--font-heading-kr); font-size: clamp(26px, 2.28vw, 35px); }
   .support-pledge__guidance .support-pledge__contacts { border-top: 1px solid var(--pledge-line); padding-block-start: 20px; }
   .support-pledge__guidance .support-pledge__contacts > div { display: grid; grid-template-columns: minmax(74px, 25%) 1fr; align-items: baseline; gap: 8px; }
   .support-pledge__contacts dt { font-size: 14px; }
@@ -139,11 +147,11 @@
 }
 
 @media screen and (max-width: 980px) {
-  .support-pledge__layout { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .support-pledge__layout { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .support-pledge__guidance { order: 1; padding-top: 24px; border-top: 1px solid var(--pledge-line); }
   /* On narrow screens these actions are already in the header and form footer. */
   .support-pledge__guidance :is(.support-pledge__button, .support-pledge__back) { display: none; }
-  .support-pledge__guidance h2 { margin-block: 12px; font-size: 24px; text-wrap: balance; }
+  .support-pledge__guidance h2 { margin-block: 12px; font-size: 22px; text-wrap: balance; }
   .support-pledge__guidance .support-pledge__contacts { margin-bottom: 0; gap: 10px; }
   .support-pledge__background { margin-top: 32px; }
   .support-pledge__fieldset legend { padding-top: 20px; margin-bottom: 16px; }

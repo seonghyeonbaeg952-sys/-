@@ -93,6 +93,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 8px 4px;
   border: 0;
@@ -144,11 +145,11 @@
 
 .home-v4-desktop-nav__toggle {
   display: grid;
-  flex: 0 0 28px;
+  flex: 0 0 44px;
   place-items: center;
-  width: 28px;
+  width: 44px;
   min-height: 44px;
-  padding: 0;
+  padding: 0 14px 0 0;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -360,12 +361,6 @@
   }
 }
 
-@media (min-width: 1280px) {
-  .home-v4-desktop-nav__link {
-    font-size: 14px;
-  }
-}
-
 @media (max-width: 1365px), (any-pointer: coarse),
   (min-width: 1366px) and (max-width: 1600px) and (max-aspect-ratio: 3/2) {
   .home-v4-sample-header__cta {
@@ -562,6 +557,125 @@
     height: 32px;
     object-fit: contain;
   }
+}
+
+/* The home art direction also defines this header. Keep the same compact
+   measurements on both shells without scaling the fixed 72px bar or drawer. */
+.public-shell header.home-v4-sample-header {
+  .home-v4-sample-header__bar {
+    column-gap: 10px;
+    padding-inline: 44px;
+  }
+
+  .home-v4-brand__logo {
+    width: min(100%, 238px);
+    height: 44px;
+  }
+
+  &[data-transparent='true'] .home-v4-brand > .home-v4-brand__symbol {
+    width: 102px;
+    height: 44px;
+  }
+
+  .home-v4-desktop-nav {
+    gap: clamp(2px, 0.25vw, 4px);
+  }
+
+  .home-v4-desktop-nav__link {
+    font-size: 13px;
+    padding: 7px 2px;
+  }
+
+  .home-v4-sample-header__cta {
+    min-height: 44px;
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+
+  .sample-language-switch__trigger {
+    min-width: 64px;
+    padding-inline: 6px;
+  }
+
+  .home-v4-mega-menu__inner {
+    padding-block: 30px 36px;
+  }
+
+  .home-v4-mega-menu__inner > .home-v4-mega-menu__group {
+    padding-inline: 25px;
+  }
+
+  .home-v4-mega-menu__heading {
+    gap: 12px;
+    min-height: 52px;
+    margin-bottom: 10px;
+    padding-top: 10px;
+  }
+
+  .home-v4-mega-menu__title,
+  .home-v4-mega-menu__group > ul a {
+    font-size: 14px;
+  }
+
+  .home-v4-mega-menu__group > ul a {
+    gap: 14px;
+    padding-block: 9px;
+  }
+
+  .home-v4-mobile-trigger > span {
+    width: 20px;
+  }
+
+  .home-v4-mobile-menu {
+    padding: 18px;
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+
+  .home-v4-mobile-menu__row {
+    min-height: 48px;
+    font-size: 15px;
+  }
+
+  .home-v4-mobile-menu__indicator {
+    font-size: 20px;
+  }
+
+  .home-v4-mobile-menu__accordion > a {
+    padding: 9px 16px 9px 22px;
+  }
+
+  @media (max-width: 1365px), (any-pointer: coarse),
+    (min-width: 1366px) and (max-width: 1600px) and (max-aspect-ratio: 3/2) {
+    .home-v4-sample-header__bar {
+      padding-inline: 26px;
+    }
+
+    .home-v4-brand__logo {
+      width: 174px;
+    }
+
+    &[data-transparent='true'] .home-v4-brand > .home-v4-brand__symbol {
+      width: 84px;
+    }
+  }
+
+  @media (max-width: 767px),
+    (orientation: landscape) and (max-height: 550px) and (max-width: 1000px) {
+    .home-v4-sample-header__bar {
+      padding-inline: 15px;
+      column-gap: 6px;
+    }
+
+    .home-v4-brand__symbol,
+    &[data-transparent='true'] .home-v4-brand > .home-v4-brand__symbol {
+      width: 53px;
+      height: 29px;
+    }
+  }
+}
+
+.public-shell[data-home-viewport='tablet'] .home-v4-sample-header .home-v4-sample-header__bar {
+  padding-inline: clamp(26px, 5.25vw, 44px);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -18,9 +18,14 @@ const content = {
   primaryCtaLabel: 'CMS 후원 신청', secondaryCtaLabel: 'DESKTOP_SECONDARY', description: 'DESKTOP_DESCRIPTION',
   pledgeTitle: 'CMS 문의 제목', pledgeEyebrow: 'CMS 문의 라벨', eyebrowEn: 'CMS 모바일 라벨',
 }
-function renderAtWidth(width, approvedResponsive = true) {
+function renderAtWidth(width, approvedResponsive = true, height = 810) {
   const originalWindow = globalThis.window
-  globalThis.window = { location: { pathname: '/' }, matchMedia(query) { return { matches: width >= Number(query.match(/min-width: (\d+)/)?.[1] ?? Infinity) } } }
+  globalThis.window = {
+    location: { pathname: '/' },
+    innerWidth: width,
+    innerHeight: height,
+    matchMedia: () => ({ matches: false }),
+  }
   try { return renderToStaticMarkup(createElement(MemoryRouter, null, createElement(SupportLetterFold, { content, approvedResponsive, settings: { phone: 'DESKTOP_PHONE', address: 'DESKTOP_ADDRESS' } }))) }
   finally { if (originalWindow === undefined) delete globalThis.window; else globalThis.window = originalWindow }
 }
@@ -34,8 +39,8 @@ test('mobile support has one actual support form action, editable copy, and uses
   assert.doesNotMatch(html, /CMS 태블릿|DESKTOP_|배움의 기초|정직한 음악/)
 })
 test('tablet support puts three editable uses inside the letter and excludes mobile-only copy', () => {
-  for (const width of [768, 834, 1023]) {
-    const html = renderAtWidth(width)
+  for (const [width, height] of [[768, 1024], [834, 1194], [1023, 768], [1024, 768], [1365, 768], [1366, 1024]]) {
+    const html = renderAtWidth(width, true, height)
     assert.match(html, /id="home-responsive-support"/)
     for (const text of ['CMS 태블릿 설명', 'CMS 태블릿 문의 안내', 'CMS 태블릿 라벨', 'CMS 첫 번째 용도', 'CMS 두 번째 용도', 'CMS 세 번째 용도']) assert.ok(html.includes(text), text)
     assert.equal((html.match(/<a\b/g) ?? []).length, 1)
@@ -44,7 +49,7 @@ test('tablet support puts three editable uses inside the letter and excludes mob
   }
 })
 test('desktop support and non-approved presentations retain original markup and settings', () => {
-  for (const width of [1024, 1440]) {
+  for (const width of [1366, 1440]) {
     const html = renderAtWidth(width)
     assert.equal(html, renderAtWidth(width, false))
     assert.match(html, /DESKTOP_PHONE|DESKTOP_ADDRESS/)

@@ -10,7 +10,7 @@
 
     margin: 0 !important;
     min-height: 0;
-    padding: 48px 0 !important;
+    padding: 45px 0 !important;
     border: 0;
     border-radius: 0;
     background: var(--responsive-spirit-burgundy) !important;
@@ -63,7 +63,7 @@
 
   #home-responsive-spirit .home-responsive-spirit__title {
     font-family: var(--font-heading-kr);
-    font-size: 31px;
+    font-size: 29px;
     font-weight: 400;
     letter-spacing: -1px;
     line-height: 1.5;
@@ -148,8 +148,8 @@
   (any-pointer: coarse) and (min-width: 768px) and (min-height: 551px),
   (min-width: 1366px) and (max-width: 1600px) and (max-aspect-ratio: 3/2) {
   #home-responsive-spirit.home-responsive-spirit {
-    margin: 0 48px 56px !important;
-    padding-block: clamp(44px, 6vw, 76px) !important;
+    margin: 0 48px 52px !important;
+    padding-block: clamp(41px, 5.6vw, 71px) !important;
   }
 
   #home-responsive-spirit .home-responsive-spirit__container {
@@ -167,7 +167,7 @@
   }
 
   #home-responsive-spirit .home-responsive-spirit__title {
-    font-size: 34px;
+    font-size: 32px;
     letter-spacing: 0;
     line-height: 1.45;
   }

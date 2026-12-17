@@ -76,6 +76,9 @@
 }
 
 .support-pledge-container {
+  --pledge-scale: var(--public-home-density, 1);
+  --pledge-caption: max(0.8125rem, 12px / var(--pledge-scale));
+  --pledge-detail: max(0.875rem, 13px / var(--pledge-scale));
   position: relative;
   z-index: 2;
   max-width: 1220px;
@@ -96,7 +99,7 @@
 .support-pledge-eyebrow {
   margin: 0 0 1rem;
   color: var(--support-orange-ink) !important;
-  font-size: 0.875rem;
+  font-size: var(--pledge-detail);
   font-weight: 800;
   letter-spacing: 0.12em;
   line-height: 1.5;
@@ -121,7 +124,7 @@
   max-width: 510px;
   margin: 1.4rem 0 0;
   color: var(--support-ink) !important;
-  font-size: 1.0625rem;
+  font-size: max(1.0625rem, 15px / var(--pledge-scale));
   line-height: 1.8;
   white-space: pre-line;
   word-break: keep-all;
@@ -135,11 +138,11 @@
 }
 
 .support-pledge-action {
-  min-height: 58px;
+  min-height: max(58px, 44px / var(--pledge-scale));
   padding-inline: 24px;
   border-radius: 2px;
   box-shadow: none;
-  font-size: 0.9375rem;
+  font-size: max(0.9375rem, 14px / var(--pledge-scale));
   font-weight: 800;
 }
 
@@ -193,7 +196,7 @@
   padding-bottom: 10px;
   border-bottom: 1px solid var(--support-rule);
   color: var(--support-orange-ink) !important;
-  font-size: 0.8125rem;
+  font-size: var(--pledge-caption);
   font-weight: 800;
   letter-spacing: 0.07em;
   line-height: 1.45;
@@ -214,7 +217,7 @@
   max-width: 420px;
   margin: 0.45rem 0 0;
   color: var(--support-ink) !important;
-  font-size: 0.875rem;
+  font-size: var(--pledge-detail);
   line-height: 1.7;
   word-break: keep-all;
 }
@@ -236,20 +239,20 @@
 
 .support-pledge-use__number {
   color: var(--support-orange-ink) !important;
-  font-size: 0.8125rem;
+  font-size: var(--pledge-caption);
   font-weight: 800;
 }
 
 .support-pledge-uses strong {
   color: var(--support-aubergine) !important;
-  font-size: 0.875rem;
+  font-size: var(--pledge-detail);
   line-height: 1.55;
   word-break: keep-all;
 }
 
 .support-pledge-uses li > span:last-child {
   color: var(--support-ink) !important;
-  font-size: 0.875rem;
+  font-size: var(--pledge-detail);
   line-height: 1.55;
   text-align: right;
   word-break: keep-all;
@@ -272,14 +275,14 @@
 
 .support-pledge-contact dt {
   color: var(--support-orange-ink) !important;
-  font-size: 0.8125rem;
+  font-size: var(--pledge-caption);
   font-weight: 800;
 }
 
 .support-pledge-contact dd {
   margin: 0;
   color: var(--support-aubergine) !important;
-  font-size: 0.875rem;
+  font-size: var(--pledge-detail);
   font-weight: 700;
   line-height: 1.5;
   word-break: keep-all;

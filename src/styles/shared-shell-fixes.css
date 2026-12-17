@@ -8,6 +8,9 @@
   --edition-paper: #fcfaf5;
   --edition-rule: #d8d2c7;
   --edition-field-rule: #938b82;
+  --edition-page-title: clamp(33px, 4vw, 58px);
+  --edition-intro-space: clamp(32px, 3.6vw, 58px);
+  --edition-max: 1256px;
 }
 
 .public-shell-home {
@@ -16,7 +19,7 @@
 
 @media (min-width: 1280px) {
   .public-shell-home {
-    --public-home-density: 0.8;
+    --public-home-density: 0.75;
   }
 
   .public-shell-home .home-hero-section > .max-w-content,
@@ -37,7 +40,7 @@
 
 @media (min-width: 1600px) {
   .public-shell-home {
-    --public-home-density: 0.9;
+    --public-home-density: 0.84;
   }
 
   .public-shell-home .site-footer .max-w-content {
@@ -47,7 +50,7 @@
 
 @media (min-width: 1792px) {
   .public-shell-home {
-    --public-home-density: 1;
+    --public-home-density: 0.93;
   }
 
   .public-shell-home .site-footer .max-w-content {

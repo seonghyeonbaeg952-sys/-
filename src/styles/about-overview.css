@@ -4,7 +4,7 @@
 }
 
 .about-overview-nav > .mx-auto {
-  max-width: 1496px;
+  max-width: calc(var(--edition-max, 1256px) + 128px);
   padding-inline: 64px;
 }
 
@@ -96,7 +96,7 @@
   --about-burgundy: var(--edition-wine, #68233a);
   --about-border: #cecac1;
   --about-display: var(--font-heading-kr);
-  --about-gap: clamp(28px, 4vw, 64px);
+  --about-gap: clamp(26px, 3.6vw, 58px);
   background: var(--about-paper);
   color: var(--about-text);
   font-family: var(--font-body-kr, var(--font-sans-kr));
@@ -119,9 +119,9 @@
 
 /* The sheet grows with the copy, including editor-provided translations. */
 .about-overview__shell {
-  width: min(1368px, calc(100% - 128px));
+  width: min(var(--edition-max, 1256px), calc(100% - 128px));
   margin-inline: auto;
-  padding-block: clamp(48px, 6vw, 94px);
+  padding-block: clamp(44px, 5.5vw, 86px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--about-gap);
@@ -173,7 +173,7 @@
 }
 
 .about-overview h2 {
-  font-size: clamp(1.875rem, 3.15vw, 3.125rem);
+  font-size: clamp(1.6875rem, 2.9vw, 2.875rem);
 }
 
 .about-overview h2 > span {
@@ -182,7 +182,7 @@
 }
 
 .about-overview__intro-stage {
-  padding-top: clamp(36px, 4vw, 64px);
+  padding-top: var(--edition-intro-space, clamp(32px, 3.6vw, 58px));
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   grid-template-areas: 'copy photo' 'lyric lyric';
   align-items: center;
@@ -193,7 +193,7 @@
 }
 
 .about-overview__intro h1 {
-  font-size: clamp(2.25rem, 4.2vw, 4.25rem);
+  font-size: clamp(2.0625rem, 3.8vw, 3.875rem);
   line-height: 1.26;
   font-weight: 550;
 }
@@ -213,7 +213,7 @@
 }
 
 .about-overview__intro .about-overview__intro-body {
-  margin-top: clamp(20px, 2.3vw, 36px);
+  margin-top: clamp(18px, 2.1vw, 32px);
 }
 
 .about-overview__facts {
@@ -227,7 +227,7 @@
 
 .about-overview__facts dt {
   font-family: var(--about-display);
-  font-size: clamp(1.125rem, 1.45vw, 1.5rem);
+  font-size: clamp(1rem, 1.3vw, 1.375rem);
   font-weight: 600;
   line-height: 1.45;
 }
@@ -287,7 +287,7 @@
 
 .about-overview__tour-badge strong {
   font-family: var(--font-display-en);
-  font-size: clamp(1.625rem, 2.6vw, 2.75rem);
+  font-size: clamp(1.5rem, 2.4vw, 2.5rem);
   font-weight: 600;
   font-style: italic;
   line-height: 1;
@@ -328,7 +328,7 @@
 .about-overview__founding-year {
   font-family: var(--font-display-en);
   color: var(--about-burgundy);
-  font-size: clamp(4.5rem, 8.5vw, 8rem);
+  font-size: clamp(4.125rem, 7.7vw, 7.25rem);
   font-weight: 600;
   font-style: italic;
   line-height: 1;
@@ -337,7 +337,7 @@
 
 .about-overview__year-rule {
   display: block;
-  margin-block: clamp(20px, 2.4vw, 38px);
+  margin-block: clamp(18px, 2.2vw, 38px);
   height: 1px;
   background: var(--about-border);
 }
@@ -345,13 +345,13 @@
 .about-overview__founding-copy h3,
 .about-overview__education-statement h3,
 .about-overview__programs > h3 {
-  font-size: clamp(1.5rem, 2.25vw, 2.25rem);
+  font-size: clamp(1.375rem, 2vw, 2.0625rem);
 }
 
 .about-overview__founding-copy blockquote {
-  margin-top: 32px;
+  margin-top: 29px;
   color: var(--about-burgundy);
-  font-size: clamp(1.125rem, 1.45vw, 1.5rem);
+  font-size: clamp(1rem, 1.3vw, 1.375rem);
   line-height: 1.7;
   font-weight: 500;
 }
@@ -371,7 +371,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px 32px;
+  gap: 12px 29px;
 }
 
 .about-overview__founding-meta {
@@ -403,9 +403,9 @@
 }
 
 .about-overview__spirit-lyric {
-  margin-top: 32px;
+  margin-top: 29px;
   font-family: var(--about-display);
-  font-size: clamp(1.125rem, 1.55vw, 1.5rem);
+  font-size: clamp(1rem, 1.4vw, 1.375rem);
   line-height: 1.7;
 }
 
@@ -442,7 +442,7 @@
 .about-overview__program-grid article > span {
   font-family: var(--font-display-en);
   font-style: italic;
-  font-size: 1.625rem;
+  font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.2;
   color: var(--about-burgundy);
@@ -461,7 +461,7 @@
 
 .about-overview__spirit-values h3,
 .about-overview__learning-sequence h3 {
-  font-size: clamp(1.25rem, 1.5vw, 1.5rem);
+  font-size: clamp(1.125rem, 1.4vw, 1.375rem);
 }
 
 .about-overview__spirit-values button p,
@@ -491,7 +491,7 @@
 
 .about-overview__spirit-outro {
   font-family: var(--about-display);
-  font-size: clamp(1.25rem, 1.8vw, 1.75rem);
+  font-size: clamp(1.125rem, 1.6vw, 1.5625rem);
   padding-top: 20px;
 }
 
@@ -524,7 +524,7 @@
 
 .about-overview__learning-sequence ol {
   display: grid;
-  gap: clamp(20px, 2vw, 32px);
+  gap: clamp(18px, 1.8vw, 29px);
   margin-left: 23%;
   list-style: none;
   padding: 0;
@@ -564,7 +564,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--about-gap);
-  padding-top: 40px;
+  padding-top: 36px;
 }
 
 .about-overview__programs { grid-area: programs; }
@@ -583,7 +583,7 @@
 
 .about-overview__program-grid h4 {
   margin-top: 16px;
-  font-size: 1.2rem;
+  font-size: 1.125rem;
 }
 
 @media (min-width: 768px) and (max-width: 1365px) {
@@ -598,7 +598,7 @@
 
 @media (orientation: landscape) and (min-width: 960px) and (max-height: 820px) {
   .about-overview__intro-stage {
-    padding-block: 40px;
+    padding-block: 36px;
     align-items: start;
   }
 }
@@ -624,7 +624,7 @@
     padding-top: 26px;
     gap: 22px;
   }
-  .about-overview__intro h1 { font-size: clamp(2rem, 9vw, 3rem); }
+  .about-overview__intro h1 { font-size: clamp(1.8125rem, 8.2vw, 2.75rem); }
   .about-overview__facts {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
     gap: 8px;
