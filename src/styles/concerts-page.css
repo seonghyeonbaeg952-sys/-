@@ -125,9 +125,11 @@
 }
 
 .concerts-page__stage {
+  --stage-gutter: clamp(28px, 2.5vw, 40px);
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 49%;
+  grid-template-rows: 1fr auto;
   align-items: stretch;
   background: var(--concert-deep);
   box-shadow: 0 2px 1px rgb(33 29 32 / 15%), 0 12px 24px -14px rgb(33 29 32 / 34%);
@@ -157,7 +159,7 @@
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  padding: clamp(28px, 2.5vw, 40px);
+  padding: var(--stage-gutter) var(--stage-gutter) 0;
   color: var(--concert-on-deep);
 }
 
@@ -222,16 +224,37 @@
   font-variant-numeric: tabular-nums;
 }
 
+.concerts-page__stage-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-inline: var(--stage-gutter);
+  padding-block: 18px var(--stage-gutter);
+  border-top: 1px solid rgb(245 240 231 / 35%);
+}
+
+.concerts-page__stage-actions .concerts-page__event-booking {
+  color: var(--concert-burgundy);
+  background: var(--concert-paper);
+}
+
+.concerts-page__stage-actions .concerts-page__event-booking:focus-visible {
+  outline-color: var(--concert-paper);
+}
+
+.concerts-page__stage-actions .concerts-page__booking-time {
+  margin: 0;
+  color: var(--concert-on-deep);
+}
+
 .concerts-page__stage-link {
   display: inline-flex;
-  width: 100%;
   min-height: 44px;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid rgb(245 240 231 / 35%);
   color: var(--concert-stage-accent);
   font-size: 15px;
   font-weight: 600;
@@ -260,6 +283,8 @@
 
 .concerts-page__stage-poster {
   display: grid;
+  grid-column: 2;
+  grid-row: 1 / 3;
   align-items: center;
   min-width: 0;
   padding: clamp(20px, 2.15vw, 32px);
@@ -334,6 +359,7 @@
 }
 
 .concerts-page__stage--empty {
+  grid-template-rows: auto;
   min-height: clamp(220px, 25vw, 380px);
   padding: clamp(24px, 3vw, 48px);
   align-items: center;
@@ -545,7 +571,7 @@
 }
 
 .concerts-page__section-inner {
-  padding-block: 72px;
+  padding-block: 48px 64px;
 }
 
 .concerts-page__section-heading h2 {
@@ -555,9 +581,9 @@
 
 .concerts-page__section-rule {
   width: 100%;
-  height: 3px;
+  height: 1px;
   margin-top: 12px;
-  background: var(--concert-orange);
+  background: var(--concert-burgundy);
 }
 
 .concerts-page__event-list {
@@ -613,7 +639,7 @@
   min-height: 196px;
   grid-template-columns: 320px minmax(0, 1fr) minmax(110px, auto);
   gap: 32px;
-  align-items: start;
+  align-items: center;
   padding: 32px 24px 32px 0;
   color: inherit;
   text-decoration: none;
@@ -991,6 +1017,20 @@
 
   .concerts-page__event-date {
     grid-column: 1 / -1;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+  }
+
+  @media (min-width: 721px) {
+    .concerts-page__event-date {
+      grid-column-end: -2;
+    }
+
+    .concerts-page__event-action {
+      grid-column: -2 / -1;
+      grid-row: 1 / span 2;
+    }
   }
 
   .concerts-page__event-poster {
@@ -1057,14 +1097,19 @@
   }
 
   .concerts-page__stage {
+    --stage-gutter: clamp(14px, 4vw, 24px);
     grid-template-columns: minmax(0, 1fr) 43%;
   }
 
-  .concerts-page__stage-copy {
-    padding: clamp(14px, 4vw, 24px);
+  .concerts-page__stage-actions {
+    grid-column: 1 / -1;
+    padding-block: 12px;
+    margin: 0;
+    padding-inline: var(--stage-gutter);
   }
 
   .concerts-page__stage-poster {
+    grid-row: 1;
     padding: clamp(8px, 2.25vw, 16px);
   }
 
@@ -1094,7 +1139,6 @@
   }
 
   .concerts-page__stage-link {
-    padding-top: 4px;
     gap: 4px;
     font-size: 14px;
   }
@@ -1215,9 +1259,7 @@
   }
 
   .concerts-page__event-date {
-    flex-flow: row wrap;
-    align-items: baseline;
-    gap: 4px 12px;
+    font-variant-numeric: tabular-nums;
   }
 
   .concerts-page__event-date strong {
@@ -1263,11 +1305,11 @@
   }
 
   .concerts-page__event[data-ticket-open] .concerts-page__event-link {
-    padding-bottom: 12px;
+    padding-bottom: 8px;
   }
 
-  .concerts-page__event-booking {
-    justify-self: start;
+  .concerts-page__event > .concerts-page__event-booking {
+    justify-content: center;
   }
 
   .concerts-page__archive .concerts-page__section-inner {

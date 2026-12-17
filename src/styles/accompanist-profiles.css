@@ -114,15 +114,28 @@
 }
 
 .accompanist-profile__portrait-image {
-  aspect-ratio: 4 / 5;
   width: 100%;
   border: 1px solid var(--accompanist-border);
-  border-radius: 4px;
-  background: #d7d5cf;
+  background: var(--accompanist-border);
+}
+
+.accompanist-profile__portrait-image:not(:has(img)) {
+  aspect-ratio: 4 / 5;
 }
 
 .accompanist-profile__portrait-photo {
-  filter: none;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 30rem;
+  object-fit: contain;
+}
+
+.accompanist-profile__identity {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  text-wrap: balance;
 }
 
 .accompanist-profile__copy {
@@ -196,6 +209,7 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
 .accompanist-profile__current li {
   overflow-wrap: anywhere;
   word-break: keep-all;
+  text-wrap: balance;
 }
 
 .accompanist-profile__current {
@@ -257,6 +271,19 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
 }
 
 @media (max-width: 700px) {
+  .accompanist-profile {
+    padding-top: 26px;
+  }
+
+  .accompanist-profile__intro {
+    padding-bottom: 20px;
+  }
+
+  .accompanist-profile__summary {
+    margin-top: 12px;
+    text-wrap: balance;
+  }
+
   .accompanist-profile__shell {
     width: calc(100% - 40px);
   }
@@ -271,39 +298,53 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
 
   .accompanist-profile__card,
   .accompanist-profile__card[data-image-side='right'] {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: min(42%, 192px) minmax(0, 1fr);
+    gap: 14px clamp(16px, 5vw, 28px);
     padding: 0;
   }
 
-  .accompanist-profile__card[data-image-side='right'] .accompanist-profile__portrait,
-  .accompanist-profile__card[data-image-side='right'] .accompanist-profile__copy,
-  .accompanist-profile__portrait,
   .accompanist-profile__copy {
-    grid-column: 1;
-    grid-row: auto;
+    display: contents;
   }
 
+  .accompanist-profile__card[data-image-side='right'] .accompanist-profile__portrait,
   .accompanist-profile__portrait {
-    width: min(220px, 100%);
-    justify-self: start;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .accompanist-profile__copy > :not(.accompanist-profile__identity) {
+    grid-column: 1 / -1;
+    min-width: 0;
   }
 
   .accompanist-profile__card[data-portrait-size='compact'] .accompanist-profile__portrait {
     width: min(208px, 100%);
-    max-width: 208px;
-    justify-self: start;
   }
 
-  .accompanist-profile__copy h2 {
-    font-size: 34px;
+  .accompanist-profile__identity {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 8px;
+  }
+
+  .accompanist-profile__role {
+    font-size: .75rem;
+  }
+
+  .accompanist-profile__identity h2,
+  html[data-sample-language='en'] .accompanist-profile__identity h2 {
+    font-size: clamp(1.625rem, 8vw, 2.125rem);
+    word-break: keep-all;
   }
 
   .accompanist-profile__role-en {
-    font-size: 25px;
+    font-size: clamp(1.25rem, 5.6vw, 1.5625rem);
+    line-height: 1.2;
   }
 
-  .accompanist-profile__facts {
+  .accompanist-profile__facts,
+  .accompanist-profile__current ul {
     font-size: 15px;
   }
 

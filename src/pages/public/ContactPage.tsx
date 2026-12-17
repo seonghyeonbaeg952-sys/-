@@ -4,7 +4,7 @@ import { workflowCopy } from '../../components/common/workflowCopy'
 import { EditableLayout } from '../../components/site-editor/EditableLayout'
 import { FormattedCopy } from '../../components/site-editor/FormattedCopy'
 import { useSiteEditor } from '../../components/site-editor/useSiteEditor'
-import { useEffect } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { Navigate, useLocation, useSearchParams } from 'react-router'
 import { TransitionLink } from '../../components/common/TransitionLink'
 import { ContactInquiryForm } from '../../components/contact/ContactInquiryForm'
@@ -61,12 +61,24 @@ function ContactContent() {
   const ready = !contactData.isLoading && !contactData.error
   const title = activeSection === 'support' ? (supportSettings?.title || translate('후원 약정서')) : t('title')
 
-  useEffect(() => {
+  const menuRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
     if (!ready || !route.hash) return
+    const target = document.getElementById(route.hash.slice(1))
+    if (!target) return
+    const menu = menuRef.current
+    // Deep links can wrap the local navigation onto several lines in either language.
+    if (menu && activeSection !== 'all' && ['support', 'form', 'location', 'sponsors'].includes(target.id)) {
+      const offset = target.getBoundingClientRect().top - menu.getBoundingClientRect().top
+      target.style.setProperty('--contact-menu-space', `${Math.max(0, offset)}px`)
+    }
     const frame = requestAnimationFrame(() => {
-      document.getElementById(route.hash.slice(1))?.scrollIntoView({ behavior: 'auto', block: 'start' })
+      target.scrollIntoView({ behavior: 'auto', block: 'start' })
     })
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      target.style.removeProperty('--contact-menu-space')
+    }
   }, [ready, route.hash, activeSection])
 
   return (
@@ -80,7 +92,7 @@ function ContactContent() {
           <EditableLayout id="contact.intro.description"><p>{activeSection === 'support' ? (supportSettings?.subtitle || <FormattedCopy page="contact" id="contact.fixed.ContactPage.3752940cdb" text={copyText("contact", "contact.fixed.ContactPage.3752940cdb", "후원 방식과 약정 내용을 확인해 주세요.")}>{copyText("contact", "contact.fixed.ContactPage.3752940cdb", "후원 방식과 약정 내용을 확인해 주세요.")}</FormattedCopy>) : <FormattedCopy page="contact" id="contact.description" text={t('description')} lineBreaks><CopyLines text={t('description')} /></FormattedCopy>}</p></EditableLayout>
         </div>
       </header>
-      <nav className="contact-atelier__navigation contact-atelier__shell" aria-label={copyText("contact", "contact.fixed.ContactPage.29d1e6fdd4", "후원·문의 섹션 선택")}>
+      <nav ref={menuRef} className="contact-atelier__navigation contact-atelier__shell" aria-label={copyText("contact", "contact.fixed.ContactPage.29d1e6fdd4", "후원·문의 섹션 선택")}>
         {navigation.map(item => <TransitionLink key={item.section} to={item.href} aria-current={activeSection === item.section ? 'page' : undefined}>{t(item.section)}</TransitionLink>)}
       </nav>
 

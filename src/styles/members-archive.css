@@ -48,6 +48,7 @@
   margin: 18px 0 0;
   max-width: 42em;
   word-break: keep-all;
+  text-wrap: balance;
 }
 
 .members-archive__directory {
@@ -133,10 +134,20 @@
 .members-archive__group { min-width: 0; }
 
 .members-archive__group-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
   color: var(--members-burgundy);
   font: 600 clamp(1.25rem, 1.8vw, 1.625rem)/1.32 var(--font-display-en), var(--font-heading-kr);
   letter-spacing: .02em;
   margin: 0 0 10px;
+}
+
+.members-archive__group-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--members-line);
 }
 
 .members-archive__member-list {
@@ -295,6 +306,38 @@
 }
 
 @media (max-width: 767px) {
+  .members-archive__intro-inner {
+    padding-block: 26px 20px;
+  }
+
+  .members-archive__title {
+    font-size: clamp(1.875rem, 8.6vw, 2.25rem);
+  }
+
+  .members-archive__description {
+    margin-top: 12px;
+    line-height: 1.65;
+  }
+
+  .members-archive__directory-header {
+    padding-block: 10px 6px;
+  }
+
+  .members-archive__groups {
+    padding-top: 24px;
+    row-gap: 24px;
+  }
+
+  .members-archive__filters {
+    gap: 4px;
+  }
+
+  .members-archive__status-filters {
+    border: 1px solid var(--members-line);
+    border-radius: 5px;
+    gap: 0;
+  }
+
   .members-archive__status-filters,
   .members-archive__part-filters {
     width: 100%;

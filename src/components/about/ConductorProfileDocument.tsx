@@ -48,7 +48,7 @@ function normalizeListItem(value: string) {
   return value
     .trim()
     .replace(/^(?:[-•·]\s*)+/, '')
-    .replace(/^현\)\s*/, '')
+    .replace(/^현\)\s*(?=\S)/, '')
     .trim()
 }
 
@@ -163,12 +163,21 @@ export function ConductorProfileDocument({ person }: { person?: PersonProfileRow
   const legacyCurrentRoles = looksLikeRoleList(person?.bio)
     ? parseStructuredItems(person?.bio)
     : []
-  const currentRoles =
+  const roles =
     cmsCurrentRoles.length > 0
       ? cmsCurrentRoles
       : legacyCurrentRoles.length > 0
         ? legacyCurrentRoles
         : showDefaultIdentity ? [...defaultCurrentRoles] : []
+  // Older profiles combine a career list and a current-roles list in one field.
+  const currentStart = roles.findIndex((item) => /^현\s*[)）]$/.test(item))
+  const experience = currentStart > 0 ? roles.slice(0, currentStart) : []
+  const experienceTitle = experience.length > 1 && /경력$/.test(experience[0]) ? experience.shift() : undefined
+  const currentRoles = roles.slice(currentStart + 1)
+  const renderRole = (item: string, index: number) => {
+    const displayed = translate(item)
+    return <li key={`${index}-${item}`} lang={sourceLanguage(item, displayed)}>{displayed}</li>
+  }
   const profileImage = normalizeImageSource(person?.photo_url ?? '') || (showDefaultIdentity ? defaultProfileImage : null)
   const performanceImage = parseFirstActivityImage(person?.activity_images, editorCopy('conductor', 'conductor.activity.alt', '서울모테트청소년합창단 공연 사진')) ?? {
     alt: editorCopy('conductor', 'conductor.performance.alt', '서울모테트청소년합창단과 오케스트라가 함께하는 공연 사진'),
@@ -244,16 +253,21 @@ export function ConductorProfileDocument({ person }: { person?: PersonProfileRow
                 })}
                 {!biography.length ? <p>{translate('공개된 약력 정보가 없습니다.')}</p> : null}
               </div></EditableLayout>
+            </div>
+          </div>
 
-              <div className="conductor-profile__current">
-                <p><SiteCopy page="conductor" id="conductor.conductorProfileDocument.english3" fallback={"CURRENT"} /></p>
-                {currentRoles.length > 0 ? <ul aria-label={editorCopy("conductor", "conductor.conductorProfileDocument.ariaLabel2", "현재 주요 역할")}>
-                  {currentRoles.map((item) => {
-                    const displayed = translate(item)
-                    return <li key={item} lang={sourceLanguage(item, displayed)}>{displayed}</li>
-                  })}
-                </ul> : <p>{translate('공개된 현재 활동 정보가 없습니다.')}</p>}
+          <div className="conductor-profile__current">
+            {experience.length > 0 ? (
+              <div>
+                {experienceTitle ? <p lang={sourceLanguage(experienceTitle, translate(experienceTitle))}>{translate(experienceTitle)}</p> : null}
+                <ul>{experience.map(renderRole)}</ul>
               </div>
+            ) : null}
+            <div>
+              <p><SiteCopy page="conductor" id="conductor.conductorProfileDocument.english3" fallback={"CURRENT"} /></p>
+              {currentRoles.length > 0 ? <ul aria-label={editorCopy("conductor", "conductor.conductorProfileDocument.ariaLabel2", "현재 주요 역할")}>
+                {currentRoles.map(renderRole)}
+              </ul> : <p>{translate('공개된 현재 활동 정보가 없습니다.')}</p>}
             </div>
           </div>
 

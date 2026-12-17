@@ -39,6 +39,18 @@ const bookingDateFormatters = {
   ko: new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' }),
 }
 
+/** The CMS stores plain text. Emphasise short lead-ins, preserving the original line breaks. */
+export function concertDescriptionBlocks(text: string) {
+  return text.trim().split(/\r?\n(?:[ \t]*\r?\n)+/).map((paragraph) => {
+    const line = /^([^\r\n]+)\r?\n/.exec(paragraph)
+    const label = line?.[1].trim()
+    if (line && label && label.length <= 32 && /^[\p{L}][\p{L}\p{M} ·&/–-]*$/u.test(label)) {
+      return { label, body: paragraph.slice(line[0].length) }
+    }
+    return { label: null, body: paragraph }
+  })
+}
+
 export function getConcertTitleParts(value: string) {
   const separator = ' · '
   const index = value.indexOf(separator)

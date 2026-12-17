@@ -39,6 +39,8 @@ export const pageCopyDefaults = {
     loading: '갤러리를 불러오는 중입니다', allPhotos: '전체 사진 보기', noCategory: '선택한 분류의 사진이 없습니다', noCategoryHelp: '다른 분류를 선택하거나 전체 사진을 확인해 주세요.',
     noPhotos: '등록된 사진이 없습니다', noVideos: '등록된 영상이 없습니다', noPosters: '등록된 포스터가 없습니다', emptyHelp: '새로운 자료가 등록되면 이곳에서 확인할 수 있습니다.',
     retryHelp: '자료를 다시 불러오려면 위의 다시 시도를 눌러 주세요.', sideTitle: '무대와 연습의 기록', posterTitle: '포스터에 담긴 소식', posterDescription: '포스터를 누르면 원본을 크게 볼 수 있습니다.\n모집 및 공연 안내를 확인해 보세요.',
+    zoomIn: '확대', zoomOut: '축소', zoomFit: '화면에 맞추기', imagePreview: '이미지 미리보기',
+    focusView: '사진만 보기', leaveFocus: '기본 보기로 돌아가기', thumbnails: '미리보기 목록',
     close: '닫기', closeViewer: '확대보기 닫기', relatedConcert: '관련 공연 보기', youtube: 'YouTube에서 보기', previous: '이전', next: '다음',
   },
   join: {

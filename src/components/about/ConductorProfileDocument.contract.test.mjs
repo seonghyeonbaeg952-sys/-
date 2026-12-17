@@ -185,6 +185,15 @@ test('현재 CMS 레거시 구조에서는 description을 약력으로, bio를 �
   )
 })
 
+test('분리된 현직 표시는 경력 목록과 현재 역할을 구분하고 어느 쪽의 이력도 버리지 않는다', () => {
+  for (const current_roles of ['주요 교육 경력\n강사 역임\n현)\n지휘자', '["주요 교육 경력","강사 역임","현)","지휘자"]']) {
+    const markup = render({ current_roles })
+    assert.match(markup, /<p>주요 교육 경력<\/p><ul><li>강사 역임<\/li><\/ul>/)
+    assert.match(markup, /<ul aria-label="현재 주요 역할"><li>지휘자<\/li><\/ul>/)
+    assert.doesNotMatch(markup, /<li>현\)<\/li>/)
+  }
+})
+
 test('반응형 스타일은 동적 높이와 reduced-motion 안전장치를 유지한다', async () => {
   const css = await readFile(
     new URL('src/styles/conductor-profile.css', projectRoot),

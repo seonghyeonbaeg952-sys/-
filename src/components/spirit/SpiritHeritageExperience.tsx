@@ -232,7 +232,7 @@ function LineageMilestone({
   const yearX = useTransform(
     reveal,
     [0, 1],
-    [yearId || index % 2 === 0 ? 62 : -62, 0],
+    [yearId ? 10 : index % 2 === 0 ? 62 : -62, 0],
   )
   const yearScale = useTransform(reveal, [0, 1], [index === 2 ? 0.86 : 0.9, 1])
   const dotScale = useTransform(

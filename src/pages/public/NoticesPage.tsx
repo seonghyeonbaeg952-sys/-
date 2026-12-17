@@ -177,7 +177,7 @@ export function NoticesPage() {
                       {notice.content ? <p lang={workflowTextLanguage(notice.content, english)}>{getNoticeExcerpt(notice.content)}</p> : null}
                     </div>
                     <time className="notices-page__row-date" dateTime={notice.created_at}>{workflowDate(notice.created_at, formatNoticeDate(notice.created_at), english)}</time>
-                    <span aria-hidden="true" className="notices-page__row-arrow">↗</span>
+                    <span aria-hidden="true" className="notices-page__row-arrow">→</span>
                   </Link>
                 </li>
               ))}

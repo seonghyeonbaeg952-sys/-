@@ -13,6 +13,7 @@ import { SeoHead } from '../../components/common/SeoHead'
 import { TransitionLink } from '../../components/common/TransitionLink'
 import { ConcertPoster } from '../../components/concerts/ConcertPoster'
 import {
+  concertDescriptionBlocks,
   formatConcertBookingStart,
   getConcertBooking,
   getConcertDateLabel,
@@ -75,6 +76,11 @@ function ConcertInformation({ concert, now }: { concert: Concert; now: number })
   const status = concert.status === 'cancelled' ? 'cancelled' : isClosed ? 'closed' : isArchived ? 'past' : 'upcoming'
   const statusKey = `concert-detail.status.${status}`
   const statusLabel = { cancelled: '공연 취소', closed: '접수·예매 마감', past: '지난 공연', upcoming: '공연 예정' }[status]
+  const sections = [
+    { id: 'concert-description', title: t('introduction'), present: Boolean(concert.description.trim()) },
+    { id: 'concert-program', title: t('program'), present: concert.program.length > 0 },
+    { id: 'concert-performers', title: t('performers'), present: concert.performers.length > 0 },
+  ].filter(section => section.present)
 
   return (
     <article className={`concert-detail__article${posterUrl ? ' concert-detail__article--with-poster' : ''}`}>
@@ -104,9 +110,26 @@ function ConcertInformation({ concert, now }: { concert: Concert; now: number })
 
       {posterUrl ? <ConcertPoster key={posterUrl} src={posterUrl} title={concert.title} /> : null}
 
-      {concert.description.trim() || concert.program.length || concert.performers.length ? (
+      {sections.length > 0 ? (
         <div className="concert-detail__body">
-          {concert.description.trim() ? <section aria-labelledby="concert-description"><h2 id="concert-description">{<FormattedCopy page="concert-detail" id="concert-detail.introduction" text={t('introduction')}>{t('introduction')}</FormattedCopy>}</h2><p lang={workflowTextLanguage(concert.description, english)}>{concert.description}</p></section> : null}
+          {sections.length > 1 && (
+            <nav className="concert-detail__index" aria-label={concert.title}>
+              {sections.map(section => (
+                <a href={`#${section.id}`} key={section.id}>{section.title} <span aria-hidden="true">↓</span></a>
+              ))}
+            </nav>
+          )}
+          {concert.description.trim() ? (
+            <section aria-labelledby="concert-description">
+              <h2 id="concert-description"><FormattedCopy page="concert-detail" id="concert-detail.introduction" text={t('introduction')}>{t('introduction')}</FormattedCopy></h2>
+              {concertDescriptionBlocks(concert.description).map(({ label, body }, index) => (
+                <p key={index} lang={workflowTextLanguage(body, english)}>
+                  {label && <strong className="concert-detail__lead">{label}</strong>}
+                  {body}
+                </p>
+              ))}
+            </section>
+          ) : null}
           {concert.program.length > 0 ? <section aria-labelledby="concert-program"><h2 id="concert-program">{<FormattedCopy page="concert-detail" id="concert-detail.program" text={t('program')}>{t('program')}</FormattedCopy>}</h2><ul>{concert.program.map((item, index) => <li key={`${index}-${item}`} lang={workflowTextLanguage(item, english)}>{item}</li>)}</ul></section> : null}
           {concert.performers.length > 0 ? (
             <section aria-labelledby="concert-performers">

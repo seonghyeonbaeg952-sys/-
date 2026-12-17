@@ -40,7 +40,8 @@ export function NoticeDetailPage() {
       />
       <div className="notices-page__detail notices-page__shell">
         <nav aria-label={copyText("notice-detail", "notice-detail.fixed.NoticeDetailPage.e282a8fa21", "현재 위치")} className="notices-page__breadcrumb">
-          <Link to={listLocation}>{<FormattedCopy page="notice-detail" id="notice-detail.list" text={t('list')}>{t('list')}</FormattedCopy>}</Link><span aria-hidden="true">/</span><span aria-current="page">{<FormattedCopy page="notice-detail" id="notice-detail.title" text={t('title')}>{t('title')}</FormattedCopy>}</span>
+          <Link to={listLocation}><span aria-hidden="true">←</span> <FormattedCopy page="notice-detail" id="notice-detail.list" text={t('list')}>{t('list')}</FormattedCopy></Link>
+          <span aria-current="page" className="sr-only"><FormattedCopy page="notice-detail" id="notice-detail.title" text={t('title')}>{t('title')}</FormattedCopy></span>
         </nav>
         {noticeData.isLoading ? (
           <div className="notices-page__state"><LoadingState label={t('loading')} /></div>
@@ -62,7 +63,6 @@ export function NoticeDetailPage() {
           <article className="notices-page__article">
             <div className="notices-page__meta">
               <span>{notice.is_important ? <FormattedCopy page="notice-detail" id="notice-detail.fixed.NoticeDetailPage.39b62d01a5" text={copyText("notice-detail", "notice-detail.fixed.NoticeDetailPage.39b62d01a5", "중요 공지")}>{copyText("notice-detail", "notice-detail.fixed.NoticeDetailPage.39b62d01a5", "중요 공지")}</FormattedCopy> : <FormattedCopy page="notice-detail" id={`notice-detail.category.${notice.category}`} text={copyText('notice-detail', `notice-detail.category.${notice.category}`, getNoticeCategoryLabel(notice.category))}>{copyText('notice-detail', `notice-detail.category.${notice.category}`, getNoticeCategoryLabel(notice.category))}</FormattedCopy>}</span>
-              <span aria-hidden="true">·</span>
               <time dateTime={notice.created_at}>{workflowDate(notice.created_at, formatNoticeDate(notice.created_at), english)}</time>
             </div>
             <h1 className="notices-page__detail-title" lang={workflowTextLanguage(notice.title, english)}>{notice.title}</h1>

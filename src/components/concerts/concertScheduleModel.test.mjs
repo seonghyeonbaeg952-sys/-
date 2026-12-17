@@ -26,6 +26,18 @@ after(async () => {
   await vite.close()
 })
 
+test('concert copy keeps body breaks and distinguishes label lines from ordinary prose', () => {
+  assert.deepEqual(concertScheduleModel.concertDescriptionBlocks(
+    '안내입니다.\r\n문장이 이어집니다.\r\n \r\n예매·할인\r\n첫 줄\r\n다음 줄\n\nTickets & Access\nDetails\n\n2026. 12. 21.\n19:30\n\n단독 문단',
+  ), [
+    { label: null, body: '안내입니다.\r\n문장이 이어집니다.' },
+    { label: '예매·할인', body: '첫 줄\r\n다음 줄' },
+    { label: 'Tickets & Access', body: 'Details' },
+    { label: null, body: '2026. 12. 21.\n19:30' },
+    { label: null, body: '단독 문단' },
+  ])
+})
+
 test('concert dates retain a full readable date and weekday, independent of local timezone', () => {
   assert.equal(concertScheduleModel.getConcertDateLabel('2026-09-19'), '2026. 09. 19. (토)')
   assert.equal(concertScheduleModel.getConcertDateLabel('2024-02-29'), '2024. 02. 29. (목)')

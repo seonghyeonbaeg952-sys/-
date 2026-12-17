@@ -26,6 +26,33 @@ export function getGalleryView(data: PublicGalleryData, category: string) {
   }
 }
 
+type Photo = PublicGalleryData['images'][number]
+type PhotoGroup = { start: number; sharedCaption: boolean; photos: Photo[] }
+
+/** Keep adjacent prints with the same caption together, in the viewer's exact order. */
+export function groupPhotoCaptions(photos: readonly Photo[]): PhotoGroup[] {
+  const groups: PhotoGroup[] = []
+  for (let start = 0; start < photos.length;) {
+    const first = photos[start]
+    let end = start + 1
+    while (end < photos.length && first.title.trim() &&
+      photos[end].title.trim() === first.title.trim() &&
+      photos[end].category === first.category &&
+      photos[end].taken_at === first.taken_at) {
+      end++
+    }
+    const sharedCaption = end - start > 1
+    const previous = groups.at(-1)
+    if (!sharedCaption && previous && !previous.sharedCaption) {
+      previous.photos.push(first)
+    } else {
+      groups.push({ start, sharedCaption, photos: photos.slice(start, end) })
+    }
+    start = end
+  }
+  return groups
+}
+
 export function readGalleryLocation(params: URLSearchParams): GalleryLocation {
   const tab = params.get('tab')
   return {

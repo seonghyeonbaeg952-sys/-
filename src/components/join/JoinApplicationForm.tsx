@@ -515,7 +515,26 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
       </header>
 
       <div className="join-application__body join-application__container">
-        <aside className="join-application__sidebar" aria-label={copyText("join", "join.fixed.JoinApplicationForm.c04713a10b", "지원서 구성")}>{<FormattedCopy page="join" id="join.applicant" text={t('applicant')}>{t('applicant')}</FormattedCopy>}<br />{<FormattedCopy page="join" id="join.contact" text={t('contact')}>{t('contact')}</FormattedCopy>}<br />{<FormattedCopy page="join" id="join.content" text={t('content')}>{t('content')}</FormattedCopy>}<br /><FormattedCopy page="join" id="join.attachments" text={t('attachments')}>{t('attachments')}</FormattedCopy></aside>
+        {stage === 'edit' && recruitment?.canApply && (
+          <nav className="join-application__sidebar" aria-label={copyText("join", "join.fixed.JoinApplicationForm.c04713a10b", "지원서 구성")}>
+            {(['applicant', 'contact', 'content', 'attachments'] as const).map(section => (
+              <button
+                key={section}
+                type="button"
+                aria-controls={`join-group-${section}`}
+                onClick={() => {
+                  // Keep the application hash and all unsaved fields intact.
+                  const group = document.getElementById(`join-group-${section}`)
+                  group?.focus({ preventScroll: true })
+                  group?.scrollIntoView({ block: 'start' })
+                }}
+              >
+                <FormattedCopy page="join" id={`join.${section}`} text={t(section)}>{t(section)}</FormattedCopy>
+                <span aria-hidden="true">↓</span>
+              </button>
+            ))}
+          </nav>
+        )}
         <div className="join-application__content">
           {stage === 'success' ? (
             <div className="join-application__state" role="status">
@@ -564,7 +583,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
             <form className="join-application__form" noValidate onSubmit={review}>
               <div className="join-application__honeypot" aria-hidden="true"><label htmlFor="join-v2-website">{translate('웹사이트')}</label><input autoComplete="off" id="join-v2-website" onChange={event => changeValue('website', event.target.value)} tabIndex={-1} value={values.website} /></div>
               {Object.values(errors).some(Boolean) ? <p className="join-application__error" role="alert">{<FormattedCopy page="join" id="join.fixed.JoinApplicationForm.a71c878907" text={copyText("join", "join.fixed.JoinApplicationForm.a71c878907", "입력 내용을 확인해 주세요. 표시된 항목을 수정한 뒤 다시 확인할 수 있습니다.")}>{copyText("join", "join.fixed.JoinApplicationForm.a71c878907", "입력 내용을 확인해 주세요. 표시된 항목을 수정한 뒤 다시 확인할 수 있습니다.")}</FormattedCopy>}</p> : null}
-              <fieldset className="join-application__group">
+              <fieldset className="join-application__group" id="join-group-applicant" tabIndex={-1}>
                 <legend>{<FormattedCopy page="join" id="join.applicant" text={t('applicant')}>{t('applicant')}</FormattedCopy>}</legend>
                 <div className="join-application__field-grid">
                   <ApplicationField id="join-v2-name" label={t('name')} error={errors.applicant_name}><input {...inputState('applicant_name')} autoComplete="name" id="join-v2-name" onChange={event => changeValue('applicant_name', event.target.value)} placeholder={t('namePlaceholder')} required value={values.applicant_name} /></ApplicationField>
@@ -595,7 +614,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
                 />
               </fieldset>
 
-              <fieldset className="join-application__group">
+              <fieldset className="join-application__group" id="join-group-contact" tabIndex={-1}>
                 <legend>{<FormattedCopy page="join" id="join.contact" text={t('contact')}>{t('contact')}</FormattedCopy>}</legend>
                 <div className="join-application__field-grid">
                   <ApplicationField id="join-v2-applicant-phone" label={t('applicantPhone')} error={errors.applicant_phone}><input {...inputState('applicant_phone')} autoComplete="section-applicant tel" id="join-v2-applicant-phone" onChange={event => changeValue('applicant_phone', event.target.value)} placeholder="010-0000-0000" required type="tel" value={values.applicant_phone} /></ApplicationField>
@@ -603,7 +622,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
                 </div>
               </fieldset>
 
-              <fieldset className="join-application__group">
+              <fieldset className="join-application__group" id="join-group-content" tabIndex={-1}>
                 <legend>{<FormattedCopy page="join" id="join.content" text={t('content')}>{t('content')}</FormattedCopy>}</legend>
                 <fieldset className="join-application__parts" aria-describedby={partDescription} aria-invalid={Boolean(errors.desired_parts)}>
                   <legend>{<FormattedCopy page="join" id="join.desiredParts" text={t('desiredParts')}>{t('desiredParts')}</FormattedCopy>} <span aria-hidden="true">*</span><span className="sr-only">{copyText("join", "join.fixed.JoinApplicationForm.82e405d221", " 필수")}</span>{<FormattedCopy page="join" id="join.fixed.JoinApplicationForm.a961ad9606" text={copyText("join", "join.fixed.JoinApplicationForm.a961ad9606", " · 복수 선택 가능")}>{copyText("join", "join.fixed.JoinApplicationForm.a961ad9606", " · 복수 선택 가능")}</FormattedCopy>}</legend>
@@ -616,7 +635,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
                 <ApplicationField id="join-v2-motivation" label={t('motivation')} error={errors.motivation}><textarea {...inputState('motivation')} id="join-v2-motivation" onChange={event => changeValue('motivation', event.target.value)} placeholder={t('motivationPlaceholder')} required rows={4} value={values.motivation} /></ApplicationField>
               </fieldset>
 
-              <fieldset className="join-application__group">
+              <fieldset className="join-application__group" id="join-group-attachments" tabIndex={-1}>
                 <legend><FormattedCopy page="join" id="join.attachments" text={t('attachments')}>{t('attachments')}</FormattedCopy></legend>
                 <div className="join-application__field-grid">
                   <AttachmentField checking={checkingPhoto} error={errors.photo_file} file={values.photo_file} kind="photo" onChange={file => void selectAttachment('photo', file)} />

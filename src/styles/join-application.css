@@ -25,10 +25,42 @@
 .join-application__heading > p { color: var(--application-muted); font-size: 17px; line-height: 1.7; text-wrap: pretty; }
 .join-application__heading .join-application__period { display: grid; gap: 8px; color: var(--application-burgundy); }
 .join-application__body { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 64px; padding-bottom: 64px; }
-.join-application__sidebar { align-self: start; padding-inline-start: 22px; border-inline-start: 2px solid var(--application-burgundy); color: var(--application-muted); font-size: 16px; font-weight: 600; line-height: 2.5; }
+.join-application__sidebar {
+  display: grid;
+  align-self: start;
+  border-block-start: 1px solid var(--application-burgundy);
+}
+.join-application__sidebar button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--application-border);
+  color: var(--application-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.join-application__sidebar button :where([aria-hidden]) { color: var(--application-burgundy); }
+.join-application__sidebar button:is(:hover, :focus-visible) {
+  color: var(--application-burgundy);
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+@media (min-width: 1366px) and (min-height: 650px) and (any-pointer: fine) {
+  .join-application__sidebar { position: sticky; top: 104px; }
+}
+.join-application__content:only-child { grid-column: 1 / -1; max-width: 900px; }
 .join-application__content { display: grid; min-width: 0; align-content: start; justify-items: start; gap: 32px; }
 .join-application__form { display: grid; width: 100%; min-width: 0; gap: 40px; }
-.join-application__group { display: grid; gap: 24px; }
+.join-application__group { display: grid; gap: 24px; scroll-margin-top: 104px; }
+.join-application__group:focus-visible { outline: none; }
+.join-application__group:focus-visible > legend { text-decoration: underline; text-underline-offset: .24em; }
+.join-application__field { scroll-margin-top: 104px; }
+.join-application__form :is(input, select, textarea, button) { scroll-margin-top: 128px; }
 .join-application__group > legend { width: 100%; margin-bottom: 22px; color: var(--application-burgundy); font-family: var(--font-heading-kr); font-size: clamp(22px, 1.85vw, 27px); font-weight: 700; line-height: 1.45; letter-spacing: -.028em; }
 .join-application__group + .join-application__group > legend { border-top: 1px solid var(--application-border); padding-top: 28px; }
 .join-application__field-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
@@ -67,8 +99,24 @@ html[data-sample-language='en'] .join-application__field .sample-date-input sele
 .join-application__religion-consent { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 .join-application__religion .join-application__field { max-width: 420px; }
 .join-application__parts > p { margin-top: 8px; color: var(--application-muted); font-size: 14px; line-height: 22px; }
-.join-application__part-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 24px; margin-top: 16px; }
-.join-application__part-options label { display: flex; min-height: 44px; gap: 12px; align-items: center; font-size: 16px; line-height: 24px; cursor: pointer; }
+.join-application__part-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); gap: 12px; margin-top: 16px; }
+.join-application__part-options label {
+  display: flex;
+  min-height: 52px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--application-border);
+  border-radius: 2px;
+  font-size: 16px;
+  line-height: 24px;
+  cursor: pointer;
+}
+.join-application__part-options label:is(:hover, :focus-within, :has(input:checked)) {
+  color: var(--application-burgundy);
+  border-color: currentColor;
+  background: #f3efe7;
+}
 .join-application input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; accent-color: var(--application-burgundy); }
 .join-application__privacy { display: grid; gap: 12px; padding-top: 24px; border-top: 1px solid var(--application-border); }
 .join-application__privacy label { display: flex; min-height: 44px; gap: 12px; align-items: flex-start; color: var(--application-muted); font-size: 14px; line-height: 24px; cursor: pointer; }
@@ -102,19 +150,25 @@ html[data-sample-language='en'] .join-application__field .sample-date-input sele
 
 @media (max-width: 1365px), (min-height: 551px) and (max-width: 1600px) and (any-pointer: coarse) {
   .join-application__container { width: calc(100% - 64px); }
-  .join-application__body { grid-template-columns: minmax(0,1fr); gap: 0; padding-bottom: 48px; }
-  .join-application__sidebar { display: none; }
+  .join-application__body { grid-template-columns: minmax(0,1fr); gap: 28px; padding-bottom: 48px; }
+  .join-application__heading { margin-bottom: 0; border-bottom: 0; padding-bottom: 24px; }
+  .join-application__sidebar { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; }
+  .join-application__sidebar button { min-height: 48px; font-size: 14px; }
+}
+@media (max-width: 720px) {
+  .join-application__sidebar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media(max-width:600px) {
   .join-application__container { width: calc(100% - 48px); }
-  .join-application__heading { padding-bottom: 24px; margin-bottom: 24px; }
+  .join-application__heading { gap: 10px; padding-block: 28px 20px; }
   .join-application__heading > p { font-size: 16px; line-height: 1.65; }
   .join-application .join-application__primary, .join-application .join-application__secondary { width: 100%; }
   .join-application__body { padding-bottom: 40px; }
   .join-application__form { gap: 32px; }
   .join-application__field-grid { gap: 20px; }
-  .join-application__field-grid,
-  .join-application__part-options { grid-template-columns: minmax(0,1fr); }
+  .join-application__field-grid { grid-template-columns: minmax(0,1fr); }
+  .join-application__part-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .join-application__part-options label { gap: 8px; padding-inline: 10px; font-size: 15px; }
   .join-application__review dl > div { grid-template-columns: minmax(0,1fr); gap: 8px; }
   .join-application__actions { flex-direction: column; }
 }

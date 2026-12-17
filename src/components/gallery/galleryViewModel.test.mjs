@@ -93,3 +93,16 @@ test('untrusted hosts, protocols, credentials, malformed IDs and empty videos do
   }
   assert.equal(model.getGalleryVideoLinks('https://youtu.be/0_FLA_oV9_I?t=-15').embed, 'https://www.youtube-nocookie.com/embed/0_FLA_oV9_I')
 })
+
+test('photo runs share only consecutive matching captions and retain the viewer order', () => {
+  const photos = Object.freeze([
+    row('a'), row('b', { title: ' CMS 제목 ' }),
+    row('c', { category: 'practice' }), row('d', { taken_at: '2026-10-21' }),
+    row('e'), row('f'), row('g', { title: ' ' }), row('h', { title: ' ' }),
+  ])
+  const groups = model.groupPhotoCaptions(photos)
+  assert.deepEqual(groups.map(g => [g.start, g.sharedCaption]), [[0, true], [2, false], [4, true], [6, false]])
+  assert.deepEqual(groups.flatMap(g => g.photos), photos)
+  assert.deepEqual(model.groupPhotoCaptions([]), [])
+  assert.deepEqual(model.groupPhotoCaptions(photos.slice(0, 1))[0].photos, [photos[0]])
+})

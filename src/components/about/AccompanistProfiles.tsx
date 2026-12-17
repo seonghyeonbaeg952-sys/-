@@ -64,9 +64,9 @@ export function AccompanistProfiles({
                         fallbackVariant="profile"
                         height={800}
                         imgClassName="accompanist-profile__portrait-photo"
-                        objectFit="cover"
+                        objectFit="contain"
                         priority={index === 0}
-                        sizes="(min-width: 1180px) 320px, (min-width: 701px) 28vw, 260px"
+                        sizes="(min-width: 1366px) 320px, (min-width: 701px) clamp(200px, 25vw, 288px), (min-width: 500px) 192px, 40vw"
                         src={person.photo_url ?? ''}
                         transform={{ width: 960, quality: 100, resize: 'contain' }}
                         width={640}
@@ -74,9 +74,11 @@ export function AccompanistProfiles({
                     </figure>
 
                     <div className="accompanist-profile__copy">
-                      <p className="accompanist-profile__role"><AccompanistProfileCopy profileId={person.id} kind="role" /></p>
-                      <h2>{name}</h2>
-                      <p className="accompanist-profile__role-en"><AccompanistProfileCopy profileId={person.id} kind="roleEn" /></p>
+                      <div className="accompanist-profile__identity">
+                        <p className="accompanist-profile__role"><AccompanistProfileCopy profileId={person.id} kind="role" /></p>
+                        <h2>{name}</h2>
+                        <p className="accompanist-profile__role-en"><AccompanistProfileCopy profileId={person.id} kind="roleEn" /></p>
+                      </div>
                       <div aria-hidden="true" className="accompanist-profile__copy-divider" />
 
                       {person.description ? (

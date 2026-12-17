@@ -44,7 +44,7 @@
 }
 
 .conductor-profile__identity small,
-.conductor-profile__current > p {
+.conductor-profile__current > div > p:first-child {
   font-weight: 700;
   letter-spacing: .04em;
 }
@@ -94,7 +94,7 @@
 .conductor-profile__performance > img {
   display: block;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   width: 100%;
 }
 
@@ -104,7 +104,13 @@
 
 /* Crop the approved wide concert record toward the choir, without zooming a
    later CMS replacement or overriding its configured focal point. */
+.conductor-profile__performance:has(> img:not([data-site-photo]))[data-performance-crop='choir'] {
+  aspect-ratio: 2.45 / 1;
+  width: 100%;
+}
+
 .conductor-profile__performance[data-performance-crop='choir'] > img:not([data-site-photo]) {
+  object-fit: cover;
   object-position: center bottom;
   transform: scale(1.2);
   transform-origin: center bottom;
@@ -181,14 +187,18 @@ html[data-sample-language='en'] .conductor-profile__identity h2 {
 }
 
 .conductor-profile__current {
-  margin-top: 24px;
-  padding-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 26px clamp(28px, 4vw, 64px);
+  margin-top: 36px;
+  padding-top: 28px;
   border-top: 1px solid var(--conductor-rule);
+  word-break: keep-all;
 }
 
-.conductor-profile__current > p {
+.conductor-profile__current > div > p:first-child {
   color: var(--conductor-burgundy);
-  font-size: 12px;
+  font-size: .9375rem;
   line-height: 1.5;
 }
 
@@ -196,8 +206,8 @@ html[data-sample-language='en'] .conductor-profile__identity h2 {
   color: var(--conductor-muted);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  font-size: 15px;
+  gap: 8px;
+  font-size: 1rem;
   line-height: 1.6;
   list-style: none;
   margin-top: 12px;
@@ -206,6 +216,7 @@ html[data-sample-language='en'] .conductor-profile__identity h2 {
 
 .conductor-profile__current li {
   min-width: 0;
+  text-wrap: balance;
 }
 
 .conductor-profile__visually-hidden {
@@ -225,7 +236,7 @@ html[data-sample-language='en'] .conductor-profile__identity h2 {
 
   .conductor-profile__media {
     grid-template-columns: 220px minmax(0, 1fr);
-    height: 320px;
+    height: clamp(260px, 28vw, 360px);
   }
 
   .conductor-profile__portrait-frame {
@@ -249,48 +260,98 @@ html[data-sample-language='en'] .conductor-profile__identity h2 {
 
 }
 
-@media (max-width: 620px) {
+@media (max-width: 959px) {
+  .conductor-profile__document {
+    display: grid;
+    grid-template-columns: min(42%, 192px) minmax(0, 1fr);
+    gap: 24px clamp(16px, 5vw, 36px);
+    align-items: center;
+  }
+
+  .conductor-profile__media,
+  .conductor-profile__details {
+    display: contents;
+  }
+
+  .conductor-profile__portrait-matte {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .conductor-profile__portrait-frame {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+  }
+
+  .conductor-profile__identity {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .conductor-profile__performance,
+  .conductor-profile__copy,
+  .conductor-profile__current {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
+  .conductor-profile__performance {
+    aspect-ratio: 16 / 9;
+  }
+
+}
+
+/* Keep the same part of the original stage visible at intermediate widths. */
+@media (min-width: 960px) {
+  .conductor-profile__media:has([data-performance-crop='choir'] > img:not([data-site-photo])) {
+    height: auto;
+  }
+
+  .conductor-profile__portrait-frame {
+    position: absolute;
+    height: 88%;
+    max-width: 90%;
+    width: auto;
+    aspect-ratio: 3 / 4;
+  }
+}
+
+@media (max-width: 767px) {
   .conductor-profile__shell {
     padding-bottom: 42px;
     width: calc(100% - 40px);
   }
 
-  .conductor-profile__media {
-    grid-template-columns: 112px minmax(0, 1fr);
-    height: 196px;
+  .conductor-profile__heading {
+    padding-block: 26px 22px;
   }
+}
 
-  .conductor-profile__portrait-frame {
-    height: 128px;
-    width: 96px;
-  }
-
-  .conductor-profile__performance > img {
-    object-position: 50% 50%;
-  }
-
-  .conductor-profile__details {
-    display: block;
-    margin-top: 28px;
-  }
-
-  .conductor-profile__identity {
-    border-bottom: 1px solid var(--conductor-rule);
-    padding-bottom: 24px;
+@media (max-width: 620px) {
+  .conductor-profile__identity > p {
+    font-size: 1rem;
+    text-wrap: balance;
   }
 
   .conductor-profile__identity small {
-    margin-top: 8px;
+    font-size: .75rem;
+    margin-top: 6px;
+    text-wrap: balance;
   }
 
-  .conductor-profile__copy {
-    margin-top: 24px;
+  .conductor-profile__identity h2,
+  html[data-sample-language='en'] .conductor-profile__identity h2 {
+    font-size: clamp(1.625rem, 8vw, 2.125rem);
+    margin-top: 12px;
   }
 
-  .conductor-profile__current ul {
-    color: #67645f;
+  .conductor-profile__identity strong {
+    font-size: 1.25rem;
+    line-height: 1.2;
   }
 
+  .conductor-profile__current ul { font-size: .9375rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
