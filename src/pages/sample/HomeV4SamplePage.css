@@ -2810,8 +2810,17 @@
     align-items: flex-start !important;
     width: 100%;
     max-width: var(--home-stage-measure) !important;
+    min-height: calc(100svh / var(--public-home-density, 1));
     padding-inline: 0 !important;
     padding-top: max(calc(88px / var(--public-home-density, 1)), min(11svh, 136px)) !important;
+  }
+
+  /* The layout is zoomed, but the quick links reserve unscaled viewport space. */
+  .public-shell-home-sample-v4[data-design-candidate='home-v4'] .home-hero-controls {
+    position: absolute;
+    right: 0;
+    bottom: calc((var(--home-v4-guide-rest-height) + 20px) / var(--public-home-density, 1));
+    margin: 0 !important;
   }
 
   .public-shell-home-sample-v4[data-design-candidate='home-v4'] .home-hero-copy .type-hero-title.home-hero-title-en {
@@ -3287,29 +3296,8 @@
   }
 }
 
-/* On wide, short displays keep the four-line lockup intact. The slide
-   controls share the action row instead of colliding with the quick links. */
+/* Keep the four-line lockup compact on short displays. */
 @media (min-width: 1366px) and (max-height: 870px) and (pointer: fine) and (not (any-pointer: coarse)) {
-  .public-shell-home-sample-v4[data-home-viewport='desktop'] .home-hero-copy {
-    display: grid;
-    grid-template-columns: max-content max-content;
-    align-items: end;
-    column-gap: clamp(20px, 2vw, 36px);
-    width: min(100%, 820px);
-    max-width: none;
-  }
-  .public-shell-home-sample-v4[data-home-viewport='desktop'] .home-hero-copy > .reveal-motion {
-    grid-column: 1 / -1;
-  }
-  .public-shell-home-sample-v4[data-home-viewport='desktop'] .home-hero-copy > .reveal-motion:has(.home-hero-cta-row) {
-    grid-column: 1;
-    grid-row: 4;
-  }
-  .public-shell-home-sample-v4[data-home-viewport='desktop'] .home-hero-controls {
-    grid-column: 2;
-    grid-row: 4;
-    align-self: end;
-  }
   .public-shell-home-sample-v4[data-home-viewport='desktop'] .home-hero-copy .bg-gold-warm[aria-hidden] {
     margin-bottom: 16px;
   }

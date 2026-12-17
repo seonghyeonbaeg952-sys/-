@@ -79,5 +79,18 @@ test('home controls preserve physical touch bounds through density and narrow wr
         assert.notEqual(await retry.evaluate(element => getComputedStyle(element).outlineStyle), 'none', 'Retry keyboard focus must remain visible')
       })
     }
+    for (const [width, height] of [[1366, 768], [1536, 825], [1680, 1050], [1900, 900]]) {
+      await t.test(`${width}×${height} controls sit at the bottom right above the quick links`, async () => {
+        await page.setViewportSize({ width, height })
+        const placement = await page.locator('.home-hero-controls').evaluate(bar => {
+          const layout = bar.closest('.home-hero-layout').getBoundingClientRect()
+          const rect = bar.getBoundingClientRect()
+          return { rightGap: layout.right - rect.right, bottomGap: innerHeight - rect.bottom }
+        })
+        const guideHeight = Math.min(176, Math.max(144, height * 0.18))
+        assert.ok(Math.abs(placement.rightGap) <= 1)
+        assert.ok(Math.abs(placement.bottomGap - guideHeight - 20) <= 1)
+      })
+    }
   } finally { await browser?.close(); await vite.close() }
 })
