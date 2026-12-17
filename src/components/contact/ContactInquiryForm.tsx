@@ -2,7 +2,8 @@ import { useSampleLanguage } from '../../features/sample-language/useSampleLangu
 import { SAMPLE_SUBMISSION_MESSAGES } from '../../lib/sampleSubmissionGuard'
 import { FormattedCopy } from '../site-editor/FormattedCopy'
 import { useSiteEditor } from '../site-editor/useSiteEditor'
-import { useRef, useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { hasInquiryEdits } from '../common/publicFormNavigation'
 import { TransitionLink } from '../common/TransitionLink'
 import { createContactMessage, type ContactMessageInput } from '../../lib/publicData'
 import { createIntakeSubmissionTracker } from '../../lib/intakeModel'
@@ -18,7 +19,11 @@ const fields = [
   { name: 'title', label: '제목', required: false, type: 'text', autoComplete: 'off', placeholder: '문의 제목' },
 ] as const
 
-export function ContactInquiryForm({ initialType, hidden = false }: { initialType: ContactMessageInput['type']; hidden?: boolean }) {
+export function ContactInquiryForm({ initialType, hidden = false, onDirtyChange }: {
+  initialType: ContactMessageInput['type']
+  hidden?: boolean
+  onDirtyChange?: (dirty: boolean) => void
+}) {
   const { copy: copyText } = useSiteEditor()
   const t = usePageCopy('contact')
   const { isSample, translate } = useSampleLanguage()
@@ -34,6 +39,9 @@ export function ContactInquiryForm({ initialType, hidden = false }: { initialTyp
   const submittingRef = useRef(false)
   const submission = useRef(createIntakeSubmissionTracker())
   const feedbackRef = useRef<HTMLParagraphElement>(null)
+  // Contact tabs keep this form mounted, even when the preset changes.
+  const dirty = hasInquiryEdits(stored, stored.preset)
+  useLayoutEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
 
   function setValue<K extends keyof ContactFormValues>(name: K, value: ContactFormValues[K]) {
     setStored({ ...values, [name]: value })

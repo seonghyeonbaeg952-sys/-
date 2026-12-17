@@ -4,7 +4,7 @@ import { workflowCopy, workflowDate, workflowTime, workflowTextLanguage } from '
 import { EditableLayout } from '../../components/site-editor/EditableLayout'
 import { FormattedCopy } from '../../components/site-editor/FormattedCopy'
 import { useSiteEditor } from '../../components/site-editor/useSiteEditor'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { ConcertFilterDrawer } from '../../components/concerts/ConcertFilterDrawer'
@@ -150,6 +150,7 @@ function BookingAction({ concert, booking }: { concert: Concert; booking: Return
 }
 
 function FeaturedStage({ concert, today, now }: { concert: Concert | null; today: string; now: number }) {
+  const [params] = useSearchParams()
   const { enabled, language, translate } = useSampleLanguage()
   const english = enabled && language === 'en'
   const { copy: copyText } = useSiteEditor()
@@ -191,6 +192,7 @@ function FeaturedStage({ concert, today, now }: { concert: Concert | null; today
         <TransitionLink
           aria-label={workflowCopy(translate, '{title} 공연 상세 보기', { title: concert.title })}
           className="concerts-page__stage-link"
+          state={{ concertListSearch: params.toString() }}
           to={`/concerts/${concert.id}`}
         >
           <FormattedCopy page="concerts" id="concerts.detail" text={t('detail')}>{t('detail')}</FormattedCopy> <span aria-hidden="true">→</span>
@@ -205,6 +207,7 @@ function ConcertRow({ concert, today, now, showPoster }: { concert: Concert; tod
   const { enabled, language, translate } = useSampleLanguage()
   const english = enabled && language === 'en'
   const { copy: copyText } = useSiteEditor()
+  const [params] = useSearchParams()
   const fullDate = getConcertDateLabel(concert.date)
   const period = getConcertPeriod(concert, today)
   const hasPoster = showPoster && Boolean(getSafeHttpUrl(concert.poster_url))
@@ -217,7 +220,9 @@ function ConcertRow({ concert, today, now, showPoster }: { concert: Concert; tod
     <article className="concerts-page__event" data-has-poster={hasPoster} data-ticket-open={booking?.status === 'open' || undefined}>
       <TransitionLink
         aria-label={workflowCopy(translate, period === 'past' ? '{title} 공연 기록 보기' : '{title} 공연 상세 보기', { title: concert.title })}
+        id={`concert-row-${concert.id}`}
         className="concerts-page__event-link"
+        state={{ concertListSearch: params.toString(), fromConcertRow: true }}
         to={`/concerts/${concert.id}`}
       >
         <time
@@ -262,14 +267,18 @@ export function ConcertsPage() {
   const t = usePageCopy('concerts')
   const concertsData = useConcertsData()
   const [searchParams, setSearchParams] = useSearchParams()
-  const [categoryFilter, setCategoryFilter] = useState('all')
-  const [yearFilter, setYearFilter] = useState('all')
-  const [searchValue, setSearchValue] = useState('')
+  const categoryFilter = searchParams.get('category') || 'all'
+  const yearFilter = searchParams.get('year') || 'all'
+  // Input events must update the visible value synchronously even while the router
+  // is committing the previous location (notably for Hangul composition).
+  const searchInput = useRef<HTMLInputElement>(null)
+  const [searchValue, setSearchValue] = useState(() => searchParams.get('q') ?? '')
   const [isFilterOpen, setIsFilterOpen] = useState(false)
-  const [selectedArchiveYear, setSelectedArchiveYear] = useState('')
+  const selectedArchiveYear = searchParams.get('archive') ?? ''
   const now = useConcertBookingClock(concertsData.data)
   const today = useMemo(() => getSeoulDateString(new Date(now)), [now])
-  const periodFilter = getPeriodFilter(searchParams.get('filter'))
+  const hasFilters = Boolean(searchValue.trim()) || categoryFilter !== 'all' || yearFilter !== 'all'
+  const periodFilter = getPeriodFilter(searchParams.get('filter') ?? (hasFilters ? 'all' : null))
 
   const categories = useMemo(
     () =>
@@ -331,10 +340,16 @@ export function ConcertsPage() {
   )
   const displayedArchiveRows =
     periodFilter === 'upcoming' ? archiveRowsForYear.slice(0, 1) : archiveRowsForYear
-  const showUpcoming = periodFilter !== 'past'
-  const showArchive = periodFilter !== 'upcoming' || displayedArchiveRows.length > 0
   const activeFilterCount = Number(categoryFilter !== 'all') + Number(yearFilter !== 'all')
   const resultCount = filteredSchedule.upcoming.length + filteredSchedule.past.length
+  const emptySearch = hasFilters && (
+    periodFilter === 'past' ? !filteredSchedule.past.length
+      : periodFilter === 'upcoming' ? !filteredSchedule.upcoming.length
+        : !resultCount
+  )
+  const showUpcoming = !emptySearch && periodFilter !== 'past' &&
+    (periodFilter === 'upcoming' || filteredSchedule.upcoming.length > 0 || !resultCount)
+  const showArchive = !emptySearch && (periodFilter === 'past' || displayedArchiveRows.length > 0)
 
   const categoryOptions = useMemo(
     () => [
@@ -370,16 +385,21 @@ export function ConcertsPage() {
     [rawSchedule.past, rawSchedule.upcoming],
   )
 
-  const updatePeriodFilter = (value: PeriodFilter) => {
-    const nextParams = new URLSearchParams(searchParams)
-    nextParams.set('filter', value)
-    setSearchParams(nextParams, { replace: true })
+  function updateFilter(key: 'filter' | 'category' | 'year' | 'archive' | 'q', value: string) {
+    const next = new URLSearchParams(searchParams)
+    if (!value || (value === 'all' && (key === 'year' || key === 'category'))) next.delete(key)
+    else next.set(key, value)
+    if (key !== 'archive') next.delete('archive')
+    setSearchParams(next, { replace: true, preventScrollReset: true })
   }
 
-  const resetFilters = () => {
-    setCategoryFilter('all')
-    setYearFilter('all')
+  const setYearFilter = (value: string) => updateFilter('year', value)
+  const setCategoryFilter = (value: string) => updateFilter('category', value)
+  function resetFilters() {
     setSearchValue('')
+    const next = new URLSearchParams(searchParams)
+    for (const key of ['q', 'category', 'year', 'archive', 'filter']) next.delete(key)
+    setSearchParams(next, { replace: true, preventScrollReset: true })
   }
 
   return (
@@ -434,7 +454,7 @@ export function ConcertsPage() {
                     aria-pressed={periodFilter === value}
                     className={periodFilter === value ? 'is-active' : ''}
                     key={value}
-                    onClick={() => updatePeriodFilter(value)}
+                    onClick={() => updateFilter('filter', value)}
                     type="button"
                   >
                     <span className="concerts-page__period-long">{label}</span>
@@ -453,7 +473,23 @@ export function ConcertsPage() {
                 <label className="concerts-page__search">
                   <span className="sr-only">{copyText("concerts", "concerts.fixed.ConcertsPage.bcadcd5a45", "공연명 또는 장소 검색")}</span>
                   <input
-                    onChange={(event) => setSearchValue(event.target.value)}
+                    ref={searchInput}
+                    enterKeyHint="search"
+                    onKeyDown={event => {
+                      if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
+                      const first = event.currentTarget.closest('.concerts-page')?.querySelector<HTMLElement>(
+                        '.concerts-page__event-link, .concerts-page__no-match button',
+                      )
+                      if (first) {
+                        event.preventDefault()
+                        first.focus({ preventScroll: true })
+                        first.scrollIntoView({ block: 'center' })
+                      }
+                    }}
+                    onChange={event => {
+                      setSearchValue(event.target.value)
+                      updateFilter('q', event.target.value)
+                    }}
                     placeholder={t('search')}
                     type="search"
                     value={searchValue}
@@ -529,6 +565,21 @@ export function ConcertsPage() {
 
         {!concertsData.isLoading && !concertsData.error ? (
           <>
+            {emptySearch && (
+              <div className="concerts-page__state concerts-page__no-match">
+                <p role="status">{t('noResults')}</p>
+                <button
+                  type="button"
+                  className="concerts-page__state-action"
+                  onClick={() => {
+                    resetFilters()
+                    searchInput.current?.focus()
+                  }}
+                >
+                  {t('reset')}
+                </button>
+              </div>
+            )}
             {showUpcoming ? (
               <section
                 aria-labelledby="upcoming-concerts-title"
@@ -580,7 +631,7 @@ export function ConcertsPage() {
                           aria-pressed={activeArchiveYear === year}
                           className={activeArchiveYear === year ? 'is-active' : ''}
                           key={year}
-                          onClick={() => setSelectedArchiveYear(year)}
+                          onClick={() => updateFilter('archive', year)}
                           type="button"
                         >
                           {year}

@@ -23,6 +23,7 @@ import '../../styles/support-pledge.css'
 type SupportPledgeFormProps = {
   settings: SupportSettings
   siteSettings: SiteSettings
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 type MemberType = 'corporate' | 'individual'
@@ -207,13 +208,13 @@ function syncPrintableFormValues(source: HTMLElement, clone: HTMLElement, transl
 export function SupportPledgeForm({
   settings,
   siteSettings,
+  onDirtyChange,
 }: SupportPledgeFormProps) {
   const { enabled, isSample, language, translate } = useSampleLanguage()
   const english = enabled && language === 'en'
   const { copy: copyText } = useSiteEditor()
-  const [values, setValues] = useState<PledgeFormValues>(() =>
-    getInitialValues(settings),
-  )
+  const [initial, setInitial] = useState(() => getInitialValues(settings))
+  const [values, setValues] = useState(initial)
   const [copyStatus, setCopyStatus] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null)
@@ -229,6 +230,26 @@ export function SupportPledgeForm({
   const signatureCanvasRef = useRef<HTMLCanvasElement>(null)
   const isDrawingSignatureRef = useRef(false)
   const lastSignaturePointRef = useRef<SignaturePoint | null>(null)
+
+  // Keep the original date and amount as the baseline even past midnight.
+  const dirty = submitSuccess === null && (Object.keys(initial) as (keyof PledgeFormValues)[]).some(key => {
+    const value = values[key]
+    return key !== 'website' && (typeof value === 'string' ? value.trim() : value) !== initial[key]
+  })
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+    return () => onDirtyChange?.(false)
+  }, [dirty, onDirtyChange])
+
+  function startNewPledge() {
+    const defaults = getInitialValues(settings)
+    submission.current.reset()
+    setInitial(defaults)
+    setValues(defaults)
+    wasSubmittedRef.current = false
+    setSubmitSuccess(null)
+    setSubmitError(null)
+  }
 
   useEffect(() => {
     const returningToEdit = wasReviewingRef.current && !isReviewing
@@ -818,7 +839,7 @@ export function SupportPledgeForm({
               </> : <Button className="support-pledge__button is-primary" type="submit" variant="primary">{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.317302ecaa" text={copyText("contact", "contact.fixed.SupportPledgeForm.317302ecaa", "작성 내용 확인 ")}>{copyText("contact", "contact.fixed.SupportPledgeForm.317302ecaa", "작성 내용 확인 ")}</FormattedCopy>}<span aria-hidden="true">→</span></Button>
             ) : null}
             <Button className="support-pledge__button" onClick={handlePrint} type="button" variant="secondary">{settings.print_button_label}</Button>
-            {submitSuccess ? <Button className="support-pledge__button" onClick={() => { submission.current.reset(); setValues(getInitialValues(settings)); wasSubmittedRef.current = false; setSubmitSuccess(null); setSubmitError(null) }} type="button" variant="secondary">{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.c1d9e990fc" text={copyText("contact", "contact.fixed.SupportPledgeForm.c1d9e990fc", "새 약정서 작성")}>{copyText("contact", "contact.fixed.SupportPledgeForm.c1d9e990fc", "새 약정서 작성")}</FormattedCopy>}</Button> : null}
+            {submitSuccess ? <Button className="support-pledge__button" onClick={startNewPledge} type="button" variant="secondary">{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.c1d9e990fc" text={copyText("contact", "contact.fixed.SupportPledgeForm.c1d9e990fc", "새 약정서 작성")}>{copyText("contact", "contact.fixed.SupportPledgeForm.c1d9e990fc", "새 약정서 작성")}</FormattedCopy>}</Button> : null}
           </div>
         </form>
       </div>

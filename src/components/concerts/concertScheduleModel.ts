@@ -1,3 +1,4 @@
+import { normalizePublicSearch } from '../../utils/publicSearch'
 import type { Concert, ConcertStatus } from '../../types/content'
 
 export type ConcertScheduleItem = Pick<
@@ -157,7 +158,7 @@ export function filterConcerts<T extends ConcertScheduleItem>(
   sourceRows: readonly T[],
   filters: ConcertFilters,
 ) {
-  const normalizedQuery = filters.query.trim().toLocaleLowerCase('ko-KR')
+  const normalizedQuery = normalizePublicSearch(filters.query)
 
   return sourceRows.filter((concert) => {
     if (concert.is_visible === false) {
@@ -168,14 +169,10 @@ export function filterConcerts<T extends ConcertScheduleItem>(
       filters.category === 'all' || concert.category === filters.category
     const matchesYear =
       filters.year === 'all' || normalizeDate(concert.date)?.startsWith(filters.year)
-    const searchableCopy = `${concert.title} ${concert.location}`.toLocaleLowerCase(
-      'ko-KR',
-    )
-
     return (
       matchesCategory &&
       matchesYear &&
-      (!normalizedQuery || searchableCopy.includes(normalizedQuery))
+      (!normalizedQuery || normalizePublicSearch(`${concert.title} ${concert.location}`).includes(normalizedQuery))
     )
   })
 }

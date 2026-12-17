@@ -245,3 +245,11 @@ test('booking starts are formatted in Seoul time in Korean and English', () => {
   assert.match(concertScheduleModel.formatConcertBookingStart(start, false), /오후 8:00 KST$/)
   assert.match(concertScheduleModel.formatConcertBookingStart(start, true), /20:00 KST$/)
 })
+
+test('concert searches tolerate extra spaces, missing spaces and full-width digits', () => {
+  const concert = { title: '제12회 정기연주회', location: '세라믹팔레스홀', is_visible: true }
+  const rows = [concert, { ...concert, is_visible: false }]
+  for (const query of ['제１２회정기연주회', '세라믹 팔레스홀']) {
+    assert.deepEqual(concertScheduleModel.filterConcerts(rows, { query, category: 'all', year: 'all' }), [concert])
+  }
+})

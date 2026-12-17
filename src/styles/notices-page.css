@@ -326,6 +326,8 @@
   line-height: 22px;
 }
 
+.notices-page__breadcrumb .public-copy { margin-inline-start: auto; }
+
 .notices-page__breadcrumb a {
   display: inline-flex;
   min-height: 44px;

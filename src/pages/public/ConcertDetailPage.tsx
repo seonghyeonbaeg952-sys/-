@@ -1,9 +1,10 @@
+import { PublicCopyButton } from '../../components/common/PublicCopyButton'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 import { workflowCopy, workflowDate, workflowTime, workflowTextLanguage, type WorkflowTranslate } from '../../components/common/workflowCopy'
 import { FormattedCopy } from '../../components/site-editor/FormattedCopy'
 import { useSiteEditor } from '../../components/site-editor/useSiteEditor'
-import { useMemo } from 'react'
-import { useParams } from 'react-router'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 
 import { Button } from '../../components/common/Button'
 import { EmptyState } from '../../components/common/EmptyState'
@@ -12,6 +13,7 @@ import { LoadingState } from '../../components/common/LoadingState'
 import { SeoHead } from '../../components/common/SeoHead'
 import { TransitionLink } from '../../components/common/TransitionLink'
 import { ConcertPoster } from '../../components/concerts/ConcertPoster'
+import { concertCalendarFile } from '../../components/concerts/concertCalendar'
 import {
   concertDescriptionBlocks,
   formatConcertBookingStart,
@@ -57,7 +59,44 @@ function buildConcertStructuredData(concert: Concert, translate: WorkflowTransla
   }
 }
 
-function ConcertInformation({ concert, now }: { concert: Concert; now: number }) {
+function CalendarLink({ concert, now }: { concert: Concert; now: number }) {
+  const t = usePageCopy('concert-detail')
+  const [requested, setRequested] = useState(false)
+  const [checkedAt, setCheckedAt] = useState(now)
+  const calendar = useMemo(() => concertCalendarFile(concert, Math.max(now, checkedAt)), [concert, now, checkedAt])
+
+  useEffect(() => {
+    if (!calendar) return
+    const delay = Math.min(2_147_483_647, Math.max(1, calendar.startsAt - Date.now()))
+    const timer = window.setTimeout(() => setCheckedAt(Date.now()), delay)
+    return () => window.clearTimeout(timer)
+  }, [calendar])
+
+  if (!calendar) return null
+  return (
+    <>
+      <a
+        className="concert-detail__utility"
+        download={calendar.filename}
+        href={calendar.href}
+        onClick={() => setRequested(true)}
+        title={t('calendarHint')}
+      >
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+          <rect x="3" y="5" width="18" height="16" rx="2" />
+          <path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5" />
+        </svg>
+        <FormattedCopy page="concert-detail" id="concert-detail.addCalendar" text={t('addCalendar')}>{t('addCalendar')}</FormattedCopy>
+      </a>
+      <span className="concert-detail__calendar-hint" role="status">
+        {requested && <FormattedCopy page="concert-detail" id="concert-detail.calendarHint" text={t('calendarHint')}>{t('calendarHint')}</FormattedCopy>}
+      </span>
+    </>
+  )
+}
+
+function ConcertInformation({ concert, now, listUrl }: { concert: Concert; now: number; listUrl: string }) {
+  const { state, search } = useLocation()
   const { enabled, language, translate } = useSampleLanguage()
   const english = enabled && language === 'en'
   const { copy: copyText } = useSiteEditor()
@@ -96,16 +135,22 @@ function ConcertInformation({ concert, now }: { concert: Concert; now: number })
         <p className="concert-detail__meta">{english ? <><span lang={workflowTextLanguage(concert.time, english)}>{workflowTime(concert.time.trim(), english) || translate('시간 미정')}</span> · <span lang={workflowTextLanguage(concert.location, english)}>{concert.location.trim() || translate('장소 추후 안내')}</span></> : getConcertMetaLine(concert)}</p>
       </div>
 
-      <div className="concert-detail__actions">
-        {booking?.status === 'scheduled' ? (
-          <p className="concert-detail__booking-time">
-            {translate('예매 시작')} <time dateTime={new Date(booking.opensAt).toISOString()}>{formatConcertBookingStart(booking.opensAt, english)}</time>
-          </p>
-        ) : null}
-        {ticketUrl ? <a className="concert-detail__button concert-detail__button--primary" href={ticketUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.ticket" text={t('ticket')}>{t('ticket')}</FormattedCopy>} <span aria-hidden="true">↗</span></a> : null}
-        {applyUrl ? <a className="concert-detail__button concert-detail__button--primary" href={applyUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.apply" text={t('apply')}>{t('apply')}</FormattedCopy>} <span aria-hidden="true">↗</span></a> : null}
-        <TransitionLink className={`concert-detail__button${ticketUrl || applyUrl ? '' : ' concert-detail__button--primary'}`} to="/concerts">{<FormattedCopy page="concert-detail" id="concert-detail.list" text={t('list')}>{t('list')}</FormattedCopy>}</TransitionLink>
-        <TransitionLink className="concert-detail__button" to="/contact#form">{<FormattedCopy page="concert-detail" id="concert-detail.inquiry" text={t('inquiry')}>{t('inquiry')}</FormattedCopy>}</TransitionLink>
+      <div className="concert-detail__controls">
+        <div className="concert-detail__actions">
+          {booking?.status === 'scheduled' ? (
+            <p className="concert-detail__booking-time">
+              {translate('예매 시작')} <time dateTime={new Date(booking.opensAt).toISOString()}>{formatConcertBookingStart(booking.opensAt, english)}</time>
+            </p>
+          ) : null}
+          {ticketUrl ? <a className="concert-detail__button concert-detail__button--primary" href={ticketUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.ticket" text={t('ticket')}>{t('ticket')}</FormattedCopy>} <span aria-hidden="true">↗</span></a> : null}
+          {applyUrl ? <a className="concert-detail__button concert-detail__button--primary" href={applyUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.apply" text={t('apply')}>{t('apply')}</FormattedCopy>} <span aria-hidden="true">↗</span></a> : null}
+          <TransitionLink className={`concert-detail__button${ticketUrl || applyUrl ? '' : ' concert-detail__button--primary'}`} to={listUrl}>{<FormattedCopy page="concert-detail" id="concert-detail.list" text={t('list')}>{t('list')}</FormattedCopy>}</TransitionLink>
+          <TransitionLink className="concert-detail__button" to="/contact#form">{<FormattedCopy page="concert-detail" id="concert-detail.inquiry" text={t('inquiry')}>{t('inquiry')}</FormattedCopy>}</TransitionLink>
+        </div>
+        <div className="concert-detail__utilities">
+          <CalendarLink concert={concert} key={concert.id} now={now} />
+          <PublicCopyButton target={{ type: 'concerts', id: concert.id }} />
+        </div>
       </div>
 
       {posterUrl ? <ConcertPoster key={posterUrl} src={posterUrl} title={concert.title} /> : null}
@@ -115,7 +160,9 @@ function ConcertInformation({ concert, now }: { concert: Concert; now: number })
           {sections.length > 1 && (
             <nav className="concert-detail__index" aria-label={concert.title}>
               {sections.map(section => (
-                <a href={`#${section.id}`} key={section.id}>{section.title} <span aria-hidden="true">↓</span></a>
+                <Link key={section.id} to={{ search, hash: `#${section.id}` }} replace state={state}>
+                  {section.title} <span aria-hidden="true">↓</span>
+                </Link>
               ))}
             </nav>
           )}
@@ -159,6 +206,10 @@ export function ConcertDetailPage() {
   const { copy: copyText } = useSiteEditor()
   const t = usePageCopy('concert-detail')
   const { concertId } = useParams()
+  const { state } = useLocation()
+  const search = typeof state?.concertListSearch === 'string' ? state.concertListSearch : ''
+  const anchor = state?.fromConcertRow && concertId ? `#concert-row-${encodeURIComponent(concertId)}` : ''
+  const listUrl = `/concerts${search ? '?' + search : ''}${anchor}`
   const concertData = useConcertDetailData(concertId)
   const concert = !concertData.error && !concertData.isLoading ? concertData.data : null
   const now = useConcertBookingClock(concert ? [concert] : [])
@@ -179,7 +230,7 @@ export function ConcertDetailPage() {
       />
       <div className="concert-detail__container">
         <nav aria-label={copyText("concert-detail", "concert-detail.fixed.ConcertDetailPage.a631fbd972", "공연 탐색")} className="concert-detail__breadcrumb">
-          <TransitionLink to="/concerts"><span aria-hidden="true">←</span> {<FormattedCopy page="concert-detail" id="concert-detail.back" text={t('back')}>{t('back')}</FormattedCopy>}</TransitionLink>
+          <TransitionLink to={listUrl}><span aria-hidden="true">←</span> {<FormattedCopy page="concert-detail" id="concert-detail.back" text={t('back')}>{t('back')}</FormattedCopy>}</TransitionLink>
         </nav>
         {concertData.isLoading ? <LoadingState label={t('loading')} /> : null}
         {!concertData.isLoading && concertData.error ? (
@@ -188,7 +239,7 @@ export function ConcertDetailPage() {
         {!concertData.isLoading && !concertData.error && !concert ? (
           <EmptyState action={<Button href="/concerts" variant="secondary">{<FormattedCopy page="concert-detail" id="concert-detail.list" text={t('list')}>{t('list')}</FormattedCopy>}</Button>} title={t('missing')} />
         ) : null}
-        {concert ? <ConcertInformation concert={concert} now={now} /> : null}
+        {concert ? <ConcertInformation concert={concert} now={now} listUrl={listUrl} /> : null}
       </div>
     </div>
   )

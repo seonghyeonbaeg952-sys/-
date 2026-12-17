@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import { GalleryImagePanel } from './GalleryImagePanel'
 import '../../styles/gallery-viewer.css'
 
+import { PublicCopyButton } from '../common/PublicCopyButton'
 import { OptimizedImage } from '../common/OptimizedImage'
 import type { GalleryImage, Poster, VideoItem } from '../../types/content'
 import { formatKoreanDate } from '../../utils/formatDate'
@@ -161,6 +162,13 @@ export function GalleryViewer({ item, index, count, thumbnails, onSelect, onClos
               <span className="gallery-viewer__slash"> / </span>
               <span>{String(count).padStart(2, '0')}</span>
             </p>
+          )}
+          {!focusMode && (
+            <PublicCopyButton
+              compact
+              key={item.id}
+              target={{ type: 'gallery', tab: video ? 'videos' : 'category' in item ? 'photos' : 'posters', id: item.id }}
+            />
           )}
           {!video && (
             <button

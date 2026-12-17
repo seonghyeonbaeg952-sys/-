@@ -104,7 +104,7 @@ export function HomeV4SampleHeader({
   const closeMobileMenu = useCallback((restoreFocus = true) => {
     setMobileMenuOpen(false)
     if (restoreFocus) {
-      window.requestAnimationFrame(() => mobileTriggerRef.current?.focus())
+      mobileTriggerRef.current?.focus()
     }
   }, [])
 
@@ -114,6 +114,25 @@ export function HomeV4SampleHeader({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      const header = headerRef.current
+      if (!header || event.defaultPrevented) return
+      if (mobileMenuOpen) {
+        // A portal or a native confirmation dialog owns its own keyboard events.
+        if (!(event.target instanceof Node) || !header.contains(event.target)) return
+        if (event.key === 'Tab') {
+          const controls = Array.from(header.querySelectorAll<HTMLElement>('a[href], button:enabled'))
+            .filter((control) => control.tabIndex >= 0 && !control.closest('[inert]') && control.getClientRects().length)
+          const first = controls[0]
+          const last = controls.at(-1)
+          if (first && last && event.target === (event.shiftKey ? first : last)) {
+            event.preventDefault()
+            const destination = event.shiftKey ? last : first
+            destination.focus()
+          }
+          return
+        }
+        if (header.querySelector('.sample-language-switch__options')) return
+      }
       if (event.key !== 'Escape') {
         return
       }
@@ -174,17 +193,36 @@ export function HomeV4SampleHeader({
       return
     }
 
+    const header = headerRef.current
+    const trigger = mobileTriggerRef.current
+    const menu = header?.querySelector<HTMLElement>(`#${MOBILE_MENU_ID}`)
+    if (!header || !menu) return
     previousBodyOverflowRef.current = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
-    const firstMenuTarget = headerRef.current?.querySelector<HTMLAnchorElement>(
-      `#${MOBILE_MENU_ID} a`,
+    const background = Array.from(header.parentElement?.children ?? []).filter(
+      (node): node is HTMLElement => node instanceof HTMLElement && !node.inert &&
+        node.matches('main, footer, a[href="#main-content"]'),
     )
-    window.requestAnimationFrame(() => firstMenuTarget?.focus())
+    background.forEach((node) => { node.inert = true })
+    const frame = window.requestAnimationFrame(() => {
+      const target = menu.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ?? menu.querySelector('a')
+      if (!target || document.querySelector('dialog[open], [aria-modal="true"]')) return
+      target.focus({ preventScroll: true })
+      const group = target.closest<HTMLElement>('.home-v4-mobile-menu__section')
+      const visibleTarget = group && group.offsetHeight <= menu.clientHeight ? group : target
+      visibleTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    })
 
     return () => {
+      window.cancelAnimationFrame(frame)
+      background.forEach((node) => { node.inert = false })
       document.body.style.overflow = previousBodyOverflowRef.current ?? ''
       previousBodyOverflowRef.current = null
+      // A cancelled departure can leave focus on the body after its link unmounts.
+      if (document.activeElement === document.body && trigger?.isConnected) {
+        trigger.focus({ preventScroll: true })
+      }
     }
   }, [mobileMenuOpen])
 
@@ -247,6 +285,7 @@ export function HomeV4SampleHeader({
           aria-label={copyText("common", "common.fixed.HomeV4SampleHeader.e7dd59dd7c", "서울모테트청소년합창단 홈")}
           className="home-v4-brand"
           href={homeHref}
+          onClick={() => { if (mobileMenuOpen) closeMobileMenu() }}
         >
           <HomeV4SampleImage
             alt={copyText("common", "common.fixed.HomeV4SampleHeader.9bb6e639c7", "서울모테트청소년합창단")}
@@ -365,7 +404,9 @@ export function HomeV4SampleHeader({
 
       {mobileMenuOpen ? (
         <HomeV4SampleMobileMenu
+          currentHash={location.hash}
           currentPathname={currentPathname}
+          currentSearch={location.search}
           id={MOBILE_MENU_ID}
           onNavigate={() => closeMobileMenu(false)}
           routePrefix={routePrefix}

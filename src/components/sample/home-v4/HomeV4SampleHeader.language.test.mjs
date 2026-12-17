@@ -112,6 +112,25 @@ test('mobile titles remain direct links while touch targets independently expand
   assert.match(rows[0][2], /aria-controls="mobile-about"/)
 })
 
+test('mobile menus open the current section and mark one exact destination across filters and anchors', () => {
+  for (const [currentPathname, currentSearch, currentHash, group, currentHref] of [
+    ['/about', '?section=history', '', 'about', '/about?section=history'],
+    ['/notices', '?filter=important&q=test', '', 'concerts', '/notices?filter=important'],
+    ['/notices', '', '', 'concerts', '/notices'],
+    ['/gallery', '?tab=videos&lang=en', '', 'gallery', '/gallery?tab=videos'],
+    ['/join', '?section=contact', '#application', 'join', '/join?section=contact#application'],
+    ['/contact', '', '#support', 'contact', '/contact?section=support'],
+    ['/spirit', '', '#spirit-community', 'spirit', '/spirit#spirit-community'],
+  ]) {
+    const html = render(HomeV4SampleMobileMenu, {
+      id: 'mobile', routePrefix: '', onNavigate() {}, currentPathname, currentSearch, currentHash,
+    }, { enabled: false })
+    assert.ok(html.includes(`aria-controls="mobile-${group}" aria-expanded="true"`), currentPathname)
+    const current = [...html.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g)]
+    assert.deepEqual(hrefs(current.map(([tag]) => tag).join('')), [currentHref])
+  }
+})
+
 test('sample footer localises router links once and leaves admin outside the sample', () => {
   const html = render(Footer)
   const internal = hrefs(html).filter(href => href.startsWith('/'))

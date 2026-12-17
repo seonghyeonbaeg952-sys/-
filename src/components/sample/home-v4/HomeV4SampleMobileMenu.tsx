@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { parsePath } from 'react-router'
 import { useSiteEditor } from '../../site-editor/useSiteEditor'
 import { navigationCopyKey, navigationLabelKey } from '../../../content/siteCopyCommonCatalog'
 import { FormattedCopy } from '../../site-editor/FormattedCopy'
@@ -6,6 +7,8 @@ import { useSampleLanguage } from '../../../features/sample-language/useSampleLa
 
 type HomeV4SampleMobileMenuProps = {
   currentPathname?: string
+  currentSearch?: string
+  currentHash?: string
   id: string
   onNavigate: () => void
   routePrefix?: string
@@ -32,6 +35,7 @@ const mobileMenuSections: MobileMenuSection[] = [
       { href: '/about?section=conductor', label: '지휘자' },
       { href: '/about?section=accompanist', label: '반주자' },
       { href: '/about?section=members', label: '단원 소개' },
+      { href: '/about?section=history', label: '연혁' },
     ],
   },
   {
@@ -92,8 +96,27 @@ const mobileMenuSections: MobileMenuSection[] = [
   },
 ]
 
+function currentMenuDestination(pathname: string, search: string, hash: string) {
+  const route = pathname.split('/')[1]
+  const section = mobileMenuSections.find(({ id }) => id === (route === 'notices' ? 'concerts' : route))
+  const params = new URLSearchParams(search)
+  if (route === 'contact' && !params.has('section') && hash) params.set('section', hash.slice(1))
+  if (route === 'gallery' && !params.has('tab')) params.set('tab', 'photos')
+
+  // Language and search filters do not change the current section.
+  const link = section?.links.find(({ href }) => {
+    const target = parsePath(href)
+    if (target.pathname !== pathname || (!target.search && !target.hash)) return false
+    if (target.hash && !target.search) return target.hash === hash
+    return [...new URLSearchParams(target.search)].every(([key, value]) => params.get(key) === value)
+  })
+  return { section, link: link ?? section?.links.find(({ href }) => href === pathname && pathname !== `/${section.id}`) }
+}
+
 export function HomeV4SampleMobileMenu({
   currentPathname = '/',
+  currentSearch = '',
+  currentHash = '',
   id,
   onNavigate,
   routePrefix = '/sample',
@@ -101,7 +124,8 @@ export function HomeV4SampleMobileMenu({
   const { copy: copyText } = useSiteEditor()
   const { href: sampleHref, enabled, language } = useSampleLanguage()
   const isEnglish = enabled && language === 'en'
-  const [expandedSectionId, setExpandedSectionId] = useState<string>('about')
+  const current = currentMenuDestination(currentPathname, currentSearch, currentHash)
+  const [expandedSectionId, setExpandedSectionId] = useState(current.section?.id ?? 'about')
   const { copy } = useSiteEditor()
   const isHomeActive = currentPathname === '/' || currentPathname === '/home-v4'
 
@@ -130,13 +154,13 @@ export function HomeV4SampleMobileMenu({
           const sectionHref = `/${section.id}`
           const sectionCopyKey = navigationLabelKey(sectionHref, section.label)
           const sectionLabel = copy('common', sectionCopyKey, section.label)
-          const isActive = currentPathname === sectionHref || currentPathname.startsWith(`${sectionHref}/`)
+          const isActive = current.section === section
 
           return (
             <div className="home-v4-mobile-menu__section" key={section.id}>
               <div className={`home-v4-mobile-menu__row${isActive ? ' is-active' : ''}`}>
                 <a
-                  aria-current={isActive ? 'page' : undefined}
+                  aria-current={isActive && (!isExpanded || !current.link) ? 'page' : undefined}
                   className="home-v4-mobile-menu__title"
                   href={sampleHref(`${routePrefix}${sectionHref}`)}
                   onClick={onNavigate}
@@ -162,6 +186,7 @@ export function HomeV4SampleMobileMenu({
               >
                 {section.links.map((link) => (
                   <a
+                    aria-current={isExpanded && current.link === link ? 'page' : undefined}
                     href={sampleHref(`${routePrefix}${link.href}`)}
                     key={link.href}
                     onClick={onNavigate}

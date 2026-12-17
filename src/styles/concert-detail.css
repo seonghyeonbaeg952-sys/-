@@ -12,7 +12,15 @@
 .concert-detail__date { margin-top: 12px; color: var(--concert-burgundy); font-family: var(--font-display-en), var(--font-heading-kr); font-size: clamp(24px,2.2vw,34px); font-weight: 700; font-variant-numeric: lining-nums tabular-nums; line-height: 1.55; }
 .concert-detail__meta { margin: -8px 0 0; font-size: 18px; line-height: 1.65; word-break: keep-all; overflow-wrap: anywhere; }
 .concert-detail__actions { display: flex; flex-wrap: wrap; gap: 12px; }
-.concert-detail__article--with-poster .concert-detail__actions { grid-column: 2; grid-row: 2; }
+.concert-detail__controls { min-width: 0; }
+.concert-detail__article--with-poster .concert-detail__controls { grid-column: 2; grid-row: 2; }
+.concert-detail__utilities { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
+.concert-detail__utilities:not(:empty) { margin-top: 8px; }
+.concert-detail__utility { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; gap: 8px; padding: 0; background: transparent; border: 0; color: var(--concert-burgundy); font: 600 14px/1.6 var(--font-body-kr, var(--font-sans-kr)); cursor: pointer; text-decoration: none; overflow-wrap: anywhere; }
+.concert-detail__utility svg { flex: none; }
+.concert-detail__utility:hover { text-decoration: underline; text-underline-offset: 4px; }
+.concert-detail__calendar-hint { order: 1; flex-basis: 100%; color: var(--concert-muted); font-size: 14px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.concert-detail__calendar-hint:empty { position: absolute; }
 .concert-detail__booking-time { flex-basis: 100%; margin: 0; color: var(--concert-burgundy); font-size: 14px; font-weight: 600; line-height: 1.55; }
 .concert-detail__button { display: inline-flex; min-height: 52px; align-items: center; justify-content: center; gap: 10px; padding: 10px 22px; border: 1px solid var(--concert-border); border-radius: 4px; background: transparent; color: var(--concert-muted); font: 600 14px/24px var(--font-body-kr, var(--font-sans-kr)); text-align: center; text-decoration: none; cursor: pointer; }
 .concert-detail__button--primary { min-width: min(176px, 100%); border-color: var(--concert-burgundy); background: var(--concert-burgundy); color: var(--concert-paper); }
@@ -84,7 +92,7 @@
   .concert-detail__article { display: flex; flex-direction: column; gap: 24px; padding-top: 28px; }
   .concert-detail__summary h1 { font-size: 32px; line-height: 1.44; }
   .concert-detail__meta { font-size: 17px; }
-  .concert-poster, .concert-detail__summary, .concert-detail__actions, .concert-detail__body { width: 100%; }
+  .concert-poster, .concert-detail__summary, .concert-detail__controls, .concert-detail__body { width: 100%; }
   .concert-detail__body p, .concert-detail__body ul { font-size: 16px; }
   .concert-detail__body { gap: 28px; }
   .concert-detail__index { gap: 0 16px; }

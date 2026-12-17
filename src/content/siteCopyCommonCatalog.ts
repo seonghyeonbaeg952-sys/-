@@ -41,6 +41,18 @@ const navigationDefinitions = publicNavigation.flatMap(item => [
   label: `${item.label} ${suffix === 'label' ? '메뉴 이름' : '설명'}`, defaultValue: item[suffix]!,
 }] : []))
 
+const workflowFields = [
+  ['common.formLeave.title', '작성 중 이동', '확인 제목', '작성을 중단할까요?'],
+  ['common.formLeave.message', '작성 중 이동', '확인 안내', '이 페이지를 나가면 아직 제출하지 않은 내용이 사라집니다.'],
+  ['common.formLeave.stay', '작성 중 이동', '취소 버튼', '계속 작성하기'],
+  ['common.formLeave.leave', '작성 중 이동', '나가기 버튼', '페이지 나가기'],
+  ['common.quickCopy.link', '공유', '링크 복사', '링크 복사'],
+  ['common.quickCopy.address', '공유', '주소 복사', '주소 복사'],
+  ['common.quickCopy.copied', '공유', '복사 성공', '복사 완료'],
+  ['common.quickCopy.help', '공유', '직접 복사 안내', '자동으로 복사할 수 없습니다. 아래 내용을 선택해 직접 복사해 주세요.'],
+  ['common.quickCopy.close', '공유', '복사 창 닫기', '닫기'],
+] as const
+
 const fixed = [
   ['common.skip', '접근성', '본문 바로가기', '본문으로 바로가기'],
   ['common.header.apply', '메뉴', '입단신청 버튼', '입단신청'],
@@ -65,11 +77,13 @@ export const commonCopyDefinitions: SiteCopyDefinition[] = [
   { key: 'common.languageContentRetry', page: 'common', section: '영문 샘플 안내', label: '영문 자료 재시도 버튼', defaultValue: 'Retry' },
   { key: 'common.languageContentRetrying', page: 'common', section: '영문 샘플 안내', label: '영문 자료 재시도 중', defaultValue: 'Retrying…' },
   ...new Map(navigationDefinitions.map(field => [field.key, field])).values(),
-  ...fixed.map(([key, section, label, defaultValue]) => ({ key, page: 'common' as const, section, label, defaultValue })),
+  ...[...fixed, ...workflowFields].map(([key, section, label, defaultValue]) => ({ key, page: 'common' as const, section, label, defaultValue })),
   ...variantDefinitions, ...megaGroupDefinitions,
 ]
 
 const catalogueOnlyKeys = new Set([
+  // Dialog prompts and clipboard notifications are plain strings, including their accessible labels.
+  ...workflowFields.map(([key]) => key),
   'common.skip', 'common.header.open', 'common.header.close',
   // Sample feedback controls are editable ordinary copy, like native menu
   // labels; they are not character-formatting leaves on the original site.

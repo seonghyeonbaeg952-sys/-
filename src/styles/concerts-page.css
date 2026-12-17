@@ -1371,3 +1371,15 @@
     transform: none;
   }
 }
+
+.concerts-page__no-match {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  justify-content: center;
+  align-items: center;
+}
+.concerts-page__no-match .concerts-page__state-action {
+  min-height: 44px;
+  margin: 0;
+}

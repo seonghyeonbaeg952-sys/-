@@ -1,3 +1,4 @@
+import { PublicCopyButton } from '../../components/common/PublicCopyButton'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 import { workflowCopy, workflowDate, workflowTextLanguage } from '../../components/common/workflowCopy'
 import { FormattedCopy } from '../../components/site-editor/FormattedCopy'
@@ -42,6 +43,9 @@ export function NoticeDetailPage() {
         <nav aria-label={copyText("notice-detail", "notice-detail.fixed.NoticeDetailPage.e282a8fa21", "현재 위치")} className="notices-page__breadcrumb">
           <Link to={listLocation}><span aria-hidden="true">←</span> <FormattedCopy page="notice-detail" id="notice-detail.list" text={t('list')}>{t('list')}</FormattedCopy></Link>
           <span aria-current="page" className="sr-only"><FormattedCopy page="notice-detail" id="notice-detail.title" text={t('title')}>{t('title')}</FormattedCopy></span>
+          {notice && !noticeData.isLoading && !noticeData.error && (
+            <PublicCopyButton target={{ type: 'notices', id: notice.id }} />
+          )}
         </nav>
         {noticeData.isLoading ? (
           <div className="notices-page__state"><LoadingState label={t('loading')} /></div>

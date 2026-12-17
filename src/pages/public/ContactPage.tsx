@@ -1,10 +1,12 @@
+import { PublicCopyButton } from '../../components/common/PublicCopyButton'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 import { routeLanguageHref } from '../../features/sample-language/sampleLanguageModel'
 import { workflowCopy } from '../../components/common/workflowCopy'
 import { EditableLayout } from '../../components/site-editor/EditableLayout'
 import { FormattedCopy } from '../../components/site-editor/FormattedCopy'
 import { useSiteEditor } from '../../components/site-editor/useSiteEditor'
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { PublicFormGuard } from '../../components/common/PublicFormGuard'
 import { Navigate, useLocation, useSearchParams } from 'react-router'
 import { TransitionLink } from '../../components/common/TransitionLink'
 import { ContactInquiryForm } from '../../components/contact/ContactInquiryForm'
@@ -49,6 +51,8 @@ function ContactContent() {
   const { copy: copyText } = useSiteEditor()
   const t = usePageCopy('contact')
   const contactData = useContactData()
+  const [inquiryDirty, setInquiryDirty] = useState(false)
+  const [pledgeDirty, setPledgeDirty] = useState(false)
   const [params] = useSearchParams()
   const route = useLocation()
   const activeSection = getContactSection(params.get('section'))
@@ -83,6 +87,7 @@ function ContactContent() {
 
   return (
     <div className="contact-atelier">
+      <PublicFormGuard draft={pledgeDirty ? 'pledge' : inquiryDirty ? 'inquiry' : null} />
       <SeoHead title={title} path="/contact" description={copyText("contact", "contact.fixed.ContactPage.eccca7b73b", "서울모테트청소년합창단 후원, 공연, 입단과 일반 문의를 공식 채널로 접수합니다.")} />
       <header className="contact-atelier__intro contact-atelier__shell">
         {activeSection !== 'all' ? <TransitionLink className="contact-atelier__back" to="/contact">{<FormattedCopy page="contact" id="contact.back" text={t('back')}>{t('back')}</FormattedCopy>}</TransitionLink> : null}
@@ -125,11 +130,11 @@ function ContactContent() {
       ) : null}
 
       {ready && activeSection === 'support' ? (
-        supportSettings ? <div className="contact-atelier__shell"><SupportPledgeForm settings={supportSettings} siteSettings={siteSettings} /><p className="contact-atelier__support-note"><TransitionLink className="contact-atelier__action" to="/contact?section=inquiry&type=support#form">{<FormattedCopy page="contact" id="contact.fixed.ContactPage.cb4a92fb56" text={copyText("contact", "contact.fixed.ContactPage.cb4a92fb56", "후원에 대해 문의하기 ")}>{copyText("contact", "contact.fixed.ContactPage.cb4a92fb56", "후원에 대해 문의하기 ")}</FormattedCopy>}<span aria-hidden="true">→</span></TransitionLink></p></div>
+        supportSettings ? <div className="contact-atelier__shell"><SupportPledgeForm settings={supportSettings} siteSettings={siteSettings} onDirtyChange={setPledgeDirty} /><p className="contact-atelier__support-note"><TransitionLink className="contact-atelier__action" to="/contact?section=inquiry&type=support#form">{<FormattedCopy page="contact" id="contact.fixed.ContactPage.cb4a92fb56" text={copyText("contact", "contact.fixed.ContactPage.cb4a92fb56", "후원에 대해 문의하기 ")}>{copyText("contact", "contact.fixed.ContactPage.cb4a92fb56", "후원에 대해 문의하기 ")}</FormattedCopy>}<span aria-hidden="true">→</span></TransitionLink></p></div>
           : <section className="contact-atelier__state contact-atelier__shell"><h2>{<FormattedCopy page="contact" id="contact.fixed.ContactPage.5a0e526131" text={copyText("contact", "contact.fixed.ContactPage.5a0e526131", "후원 약정 접수를 준비하고 있습니다.")}>{copyText("contact", "contact.fixed.ContactPage.5a0e526131", "후원 약정 접수를 준비하고 있습니다.")}</FormattedCopy>}</h2><p>{<FormattedCopy page="contact" id="contact.fixed.ContactPage.a043c327a1" text={copyText("contact", "contact.fixed.ContactPage.a043c327a1", "운영 설정이 확인되기 전에는 온라인 약정서를 표시하지 않습니다. 아래 문의 양식으로 연락해 주세요.")}>{copyText("contact", "contact.fixed.ContactPage.a043c327a1", "운영 설정이 확인되기 전에는 온라인 약정서를 표시하지 않습니다. 아래 문의 양식으로 연락해 주세요.")}</FormattedCopy>}</p></section>
       ) : null}
 
-      <ContactInquiryForm initialType={initialType} hidden={!ready || !showInquiry} />
+      <ContactInquiryForm initialType={initialType} hidden={!ready || !showInquiry} onDirtyChange={setInquiryDirty} />
 
       {ready && (showAll || activeSection === 'sponsors') ? (
         <section id="contact-sponsors" className="contact-atelier__sponsors contact-atelier__shell">
@@ -146,6 +151,7 @@ function ContactContent() {
                 <h2 id="contact-location-title">{address || <FormattedCopy page="contact" id="contact.fixed.ContactPage.85e1cf0fe2" text={copyText("contact", "contact.fixed.ContactPage.85e1cf0fe2", "장소 정보를 준비하고 있습니다.")}>{copyText("contact", "contact.fixed.ContactPage.85e1cf0fe2", "장소 정보를 준비하고 있습니다.")}</FormattedCopy>}</h2>
                 {location?.transit_info ? <p>{location.transit_info}</p> : null}
                 {location?.parking_info ? <p>{location.parking_info}</p> : null}
+                {address?.trim() && <PublicCopyButton address={address.trim()} />}
                 <div className="contact-atelier__map-actions">{maps.buttons.map(action => <a key={action.provider} className="contact-atelier__action" href={action.href} target="_blank" rel="noopener noreferrer">{translate(action.label)} <span aria-hidden="true">↗</span></a>)}</div>
               </div>
               <dl className="contact-atelier__contacts">

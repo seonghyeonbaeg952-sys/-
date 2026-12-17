@@ -19,6 +19,7 @@ export const pageCopyDefaults = {
     downloadError: '파일을 다운로드하지 못했습니다. 다시 눌러 주세요.',
   },
   concerts: {
+    noResults: '조건에 맞는 공연이 없습니다.',
     title: '공연 일정과 지난 기록을\n한눈에 확인합니다.', description: '공연 날짜, 시간, 장소와 신청·예매 여부를 확인하세요.',
     schedule: '공연 일정', notices: '공지사항', find: '공연 찾기', search: '공연명·장소 검색', reset: '초기화',
     dateFilter: '날짜 선택', categoryFilter: '공연 유형', emptyStage: '새로운 공연 소식을 준비하고 있습니다.', detail: '공연 상세',
@@ -28,6 +29,7 @@ export const pageCopyDefaults = {
     filterTitle: '공연 필터', close: '닫기', filterDate: '날짜', showResults: '개 공연 보기',
   },
   'concert-detail': {
+    addCalendar: '캘린더에 추가', calendarHint: '일정 파일(.ics)을 열어 캘린더에 저장하세요.',
     ticket: '예매하기', apply: '신청하기', list: '공연 목록으로', inquiry: '공연 문의', introduction: '공연 소개',
     program: '프로그램', performers: '출연', back: '공연·소식', loading: '공연 상세를 불러오는 중입니다', retry: '다시 불러오기', missing: '공연 정보를 찾을 수 없습니다',
   },

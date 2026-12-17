@@ -23,7 +23,9 @@ const { AdminConcertsPage } = await import(await loadModule('./AdminConcertsPage
   'react/jsx-runtime': pathToFileURL(require.resolve('react/jsx-runtime')).href,
   '../../components/admin/AdminCrudListPage': dataModule('export function AdminCrudListPage() { return null }'),
   '../../components/admin/AdminImagePreview': dataModule('export function AdminImagePreview() { return null }'),
-  '../../components/concerts/concertScheduleModel': await loadModule('../../components/concerts/concertScheduleModel.ts'),
+  '../../components/concerts/concertScheduleModel': await loadModule('../../components/concerts/concertScheduleModel.ts', {
+    '../../utils/publicSearch': await loadModule('../../utils/publicSearch.ts'),
+  }),
   '../../lib/joinRecruitment': await loadModule('../../lib/joinRecruitment.ts'),
 }))
 

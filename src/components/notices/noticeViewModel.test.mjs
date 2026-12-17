@@ -16,7 +16,10 @@ async function moduleUrl(path, imports = {}) {
   return `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`
 }
 const dateUrl = await moduleUrl('../../utils/formatDate.ts')
-const model = await import(await moduleUrl('./noticeViewModel.ts', { '../../utils/formatDate': dateUrl }))
+const model = await import(await moduleUrl('./noticeViewModel.ts', {
+  '../../utils/formatDate': dateUrl,
+  '../../utils/publicSearch': await moduleUrl('../../utils/publicSearch.ts'),
+}))
 
 const loadModel = () => model
 const notice = (id, overrides = {}) => ({
@@ -76,4 +79,11 @@ test('date presentation is compact without changing the source timestamp', async
   assert.equal(formatNoticeDate('2026-06-27T03:00:00Z'), '2026.06.27')
   assert.equal(formatNoticeDate(''), '')
   assert.equal(formatNoticeDate('not-a-date'), 'not-a-date')
+})
+
+test('notice searches tolerate spaces in Korean titles and line breaks in text', () => {
+  const items = [notice('n', { title: '홈페이지 안내', content: '합창단\n입단지원서' })]
+  for (const query of ['홈페이지안내', '합창단 입단 지원서']) {
+    assert.deepEqual(model.filterNotices(items, { query, category: 'all', importantOnly: false }), items)
+  }
 })

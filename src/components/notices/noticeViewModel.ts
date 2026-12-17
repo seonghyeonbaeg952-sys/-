@@ -1,3 +1,4 @@
+import { normalizePublicSearch } from '../../utils/publicSearch'
 import type { Notice, NoticeCategory } from '../../types/content'
 import { formatShortDate } from '../../utils/formatDate'
 
@@ -24,14 +25,14 @@ export function filterNotices(
   notices: readonly Notice[],
   filters: { category: 'all' | NoticeCategory; importantOnly: boolean; query: string },
 ): Notice[] {
-  const query = filters.query.trim().toLowerCase()
+  const query = normalizePublicSearch(filters.query)
 
   // Keep the CMS query's important-first / newest-first order; never mutate it.
   return notices.filter((notice) =>
     notice.is_visible
     && (!filters.importantOnly || notice.is_important)
     && (filters.category === 'all' || notice.category === filters.category)
-    && (!query || notice.title.toLowerCase().includes(query) || notice.content.toLowerCase().includes(query)),
+    && (!query || normalizePublicSearch(notice.title).includes(query) || normalizePublicSearch(notice.content).includes(query)),
   )
 }
 

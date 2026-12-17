@@ -1,3 +1,5 @@
+import { PublicFormGuard } from '../common/PublicFormGuard'
+import { hasApplicationEdits } from '../common/publicFormNavigation'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 import { SAMPLE_SUBMISSION_MESSAGES } from '../../lib/sampleSubmissionGuard'
 import { SampleDateInput } from '../../features/sample-language/SampleDateInput'
@@ -507,6 +509,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
 
   return (
     <section className="join-application" id="application" aria-labelledby="join-application-title">
+      <PublicFormGuard draft={stage !== 'success' && (checkingPhoto || hasApplicationEdits(values)) ? 'application' : null} />
       <header className="join-application__heading join-application__container">
         <p className="join-application__eyebrow">{<FormattedCopy page="join" id="join.fixed.JoinApplicationForm.9bb6e639c7" text={copyText("join", "join.fixed.JoinApplicationForm.9bb6e639c7", "서울모테트청소년합창단")}>{copyText("join", "join.fixed.JoinApplicationForm.9bb6e639c7", "서울모테트청소년합창단")}</FormattedCopy>}</p>
         <h1 id="join-application-title">{<FormattedCopy page="join" id="join.applicationTitle" text={t('applicationTitle')}>{t('applicationTitle')}</FormattedCopy>}</h1>

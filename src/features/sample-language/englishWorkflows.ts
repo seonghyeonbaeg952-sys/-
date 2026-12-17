@@ -3,6 +3,17 @@ import type { TranslationEntry } from './types'
 // Reviewed display copy only. Live records, form values and submission payloads
 // keep their original values. Source whitespace is significant for copy lookup.
 export const englishWorkflows: readonly TranslationEntry[] = [
+  { source: '작성을 중단할까요?', target: 'Stop filling out the form?', key: 'common.formLeave.title' },
+  { source: '이 페이지를 나가면 아직 제출하지 않은 내용이 사라집니다.', target: 'If you leave this page, your unsubmitted changes will be lost.', key: 'common.formLeave.message' },
+  { source: '계속 작성하기', target: 'Keep editing', key: 'common.formLeave.stay' },
+  { source: '페이지 나가기', target: 'Leave page', key: 'common.formLeave.leave' },
+  { source: '링크 복사', target: 'Copy link', key: 'common.quickCopy.link' },
+  { source: '주소 복사', target: 'Copy address', key: 'common.quickCopy.address' },
+  { source: '복사 완료', target: 'Copied', key: 'common.quickCopy.copied' },
+  { source: '자동으로 복사할 수 없습니다. 아래 내용을 선택해 직접 복사해 주세요.', target: 'Could not copy automatically. Select the text below and copy it manually.', key: 'common.quickCopy.help' },
+  { source: '조건에 맞는 공연이 없습니다.', target: 'No concerts match your search.', key: 'concerts.noResults' },
+  { source: '캘린더에 추가', target: 'Add to calendar', key: 'concert-detail.addCalendar' },
+  { source: '일정 파일(.ics)을 열어 캘린더에 저장하세요.', target: 'Open the .ics file to save this event to your calendar.', key: 'concert-detail.calendarHint' },
   { source: '샘플 화면입니다. 입단지원서는 접수되지 않습니다.', target: 'This is a sample. No application is submitted.' },
   { source: '샘플 화면입니다. 문의는 접수되지 않습니다.', target: 'This is a sample. No enquiry is submitted.' },
   { source: '샘플 화면입니다. 후원약정은 접수되지 않습니다.', target: 'This is a sample. No pledge is submitted.' },
