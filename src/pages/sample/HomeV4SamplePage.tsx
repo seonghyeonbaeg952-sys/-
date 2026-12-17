@@ -510,7 +510,7 @@ function HomeV4Experience({ mode }: HomeV4ExperienceProps) {
       >
         <SiteCopy page="common" id="common.skip" fallback="본문으로 바로가기" />
       </a>
-      <HomeV4SampleHeader mode={mode} overFilm={overFilm} transparentAtTop={viewport === 'desktop'} />
+      <HomeV4SampleHeader mode={mode} overFilm={overFilm} transparentAtTop={viewport !== 'tablet'} />
       <main id="main-content" tabIndex={-1}>
         <HomeRoute
           aboutPresentation="collective-portrait"

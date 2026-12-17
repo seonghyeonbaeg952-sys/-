@@ -124,12 +124,20 @@ export function ResponsiveJoinInvitation({
   const tablet = viewport === 'tablet'
   const publicInfo = joinInfo?.is_visible ? joinInfo : null
   const target = contentLines(publicInfo?.target).join(' · ')
-  const cmsSteps = contentLines(publicInfo?.audition_process).map((step) => step.replace(/^\d+[.)]\s*/, ''))
+  const processLines = contentLines(publicInfo?.audition_process)
+  const stepNumber = /^\d+[.)]\s*/
+  const singleNote = processLines.length === 1 && !stepNumber.test(processLines[0])
+  const cmsSteps = processLines.map((step) => step.replace(stepNumber, ''))
   const baseSteps = cmsSteps.length ? cmsSteps : fallbackSteps.map((step) => step.title)
   const deviceCopy = documents.home?.deviceCopy[device] ?? {}
-  const lastEditedStep = [0, 1, 2, 3].filter(index => Object.hasOwn(deviceCopy, `home.content.join.steps.${index}.title`)
-    || Object.hasOwn(documents.home?.copy ?? {}, `home.content.join.steps.${index}.title`)).at(-1) ?? -1
-  const steps = Array.from({ length: Math.max(baseSteps.length, lastEditedStep + 1) }, (_, index) => baseSteps[index] ?? fallbackSteps[index]?.title ?? '')
+  // A scheduling note can coexist with a complete set of localized home
+  // titles. Count those defaults only when there is no explicit CMS list.
+  const lastHomeStep = fallbackSteps.findLastIndex((_, index) => {
+    const key = `home.content.join.steps.${index}.title`
+    return Object.hasOwn(deviceCopy, key) || Object.hasOwn(documents.home?.copy ?? {}, key)
+      || (singleNote && Boolean(copyText('home', key, '').trim()))
+  })
+  const steps = Array.from({ length: Math.max(baseSteps.length, lastHomeStep + 1) }, (_, index) => baseSteps[index] ?? fallbackSteps[index]?.title ?? '')
   const title = tablet ? content.title : content.responsiveMobileTitle || content.title
   const description = tablet ? tabletDescription : content.responsiveMobileDescription || content.description
   const descriptionDivider = content.description.indexOf(',')

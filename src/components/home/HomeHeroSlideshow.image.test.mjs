@@ -229,6 +229,17 @@ test('hero playback and image selection survive language changes without resetti
     assert.equal(await page.getByRole('tab', { name: 'Show hero image 2', exact: true }).getAttribute('aria-selected'), 'true')
     await page.locator('.home-hero-arrow-group button').last().click()
     assert.equal(await page.getByRole('tab', { name: 'Show hero image 1', exact: true }).getAttribute('aria-selected'), 'true')
+    const tabs = page.locator('.home-hero-dots [role="tab"]')
+    await tabs.first().focus()
+    for (const [key, expected] of [['ArrowLeft', 1], ['ArrowRight', 0], ['End', 1], ['Home', 0]]) {
+      await page.keyboard.press(key)
+      const target = tabs.nth(expected)
+      assert.equal(await target.getAttribute('aria-selected'), 'true')
+      assert.equal(await target.evaluate(tab => tab === document.activeElement), true)
+      assert.equal(await target.evaluate(tab => document.getElementById(tab.getAttribute('aria-controls'))?.getAttribute('aria-hidden')), 'false')
+      assert.equal(await page.locator('.home-hero-dots [tabindex="0"]').count(), 1)
+    }
+    assert.equal(await page.locator('.home-hero-autoplay-progress').getAttribute('data-paused'), 'true')
     assert.deepEqual(errors, [])
   } finally {
     await browser?.close()

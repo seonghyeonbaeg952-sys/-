@@ -2,7 +2,7 @@ import { useSiteEditor } from '../site-editor/useSiteEditor'
 import { SiteImage } from '../../features/site-photos/SiteImage'
 import { HomeCopy } from './HomeCopy'
 import { SiteCopy } from '../site-editor/SiteCopy'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 
 import { HOME_DESKTOP_HERO_IMAGE_SIZES, HOME_DESKTOP_HERO_IMAGE_TRANSFORM, HOME_HERO_REFERENCE_COPY } from '../../constants/homeHeroReference'
 import type { HeroSlide } from '../../types/content'
@@ -279,6 +279,7 @@ export function HomeHeroSlideshow({
     previousIndex: 0,
     waiting: false,
   })
+  const carouselId = useId()
   const [isUserPaused, setIsUserPaused] = useState(false)
   const [failedImageIds, setFailedImageIds] = useState<Set<string>>(() => new Set())
   const isDocumentVisible = useDocumentVisibility()
@@ -375,6 +376,9 @@ export function HomeHeroSlideshow({
         return (
           <div
             aria-hidden={!isActive}
+            id={hasMultipleSlides ? `${carouselId}-slide-${index}` : undefined}
+            role={hasMultipleSlides ? 'tabpanel' : undefined}
+            aria-label={hasMultipleSlides ? slide.image_alt || slide.title : undefined}
             className={[
               'home-hero-slide absolute inset-0 motion-reduce:transition-none',
               isOnScreen ? 'home-hero-slide-active' : '',
@@ -477,20 +481,45 @@ export function HomeHeroSlideshow({
           </Reveal>
 
             {hasMultipleSlides ? (
-              <div className="home-hero-controls" aria-label={copyText("home", "home.fixed.HomeHeroSlideshow.cb6feb0499", "Hero 슬라이드 선택")}>
-                <p className="sr-only" aria-live="polite">{copyText("home", "home.fixed.HomeHeroSlideshow.34abf64188", "현재 슬라이드 ")}{safeActiveIndex + 1} / {renderedSlides.length}
+              <div className="home-hero-controls">
+                <p className="sr-only" aria-live={isAutoplayPaused ? 'polite' : 'off'}>{copyText("home", "home.fixed.HomeHeroSlideshow.34abf64188", "현재 슬라이드 ")}{safeActiveIndex + 1} / {renderedSlides.length}
                 </p>
-                <div className="home-hero-dots" role="tablist">
+                <div
+                  aria-label={copyText("home", "home.fixed.HomeHeroSlideshow.cb6feb0499", "Hero 슬라이드 선택")}
+                  className="home-hero-dots"
+                  role="tablist"
+                >
                   {renderedSlides.map((slide, index) => (
                     <button
                       aria-label={language === 'en' ? `Show hero image ${index + 1}` : `${index + 1}번째 Hero 이미지 보기`}
+                      aria-controls={`${carouselId}-slide-${index}`}
                       aria-selected={index === safeActiveIndex}
+                      tabIndex={index === safeActiveIndex ? 0 : -1}
                       className={[
                         'home-hero-dot',
                         index === safeActiveIndex ? 'home-hero-dot-active' : '',
                       ].join(' ')}
                       key={slide.id}
                       onClick={() => goToSlide(index)}
+                      onFocus={event => {
+                        if (event.currentTarget.matches(':focus-visible')) setIsUserPaused(true)
+                      }}
+                      onKeyDown={event => {
+                        const count = renderedSlides.length
+                        let next: number
+                        switch (event.key) {
+                          case 'ArrowLeft': next = (index + count - 1) % count; break
+                          case 'ArrowRight': next = (index + 1) % count; break
+                          case 'Home': next = 0; break
+                          case 'End': next = count - 1; break
+                          default: return
+                        }
+                        event.preventDefault()
+                        setIsUserPaused(true)
+                        goToSlide(next)
+                        document.getElementById(`${carouselId}-tab-${next}`)?.focus({ preventScroll: true })
+                      }}
+                      id={`${carouselId}-tab-${index}`}
                       role="tab"
                       type="button"
                     />

@@ -18,6 +18,8 @@ after(() => vite.close())
 function renderAt(Component, props, width) {
   const previous = globalThis.window
   globalThis.window = {
+    innerWidth: width,
+    innerHeight: 900,
     location: { pathname: '/' },
     matchMedia: (query) => ({ matches: query.includes('1024') ? width >= 1024 : query.includes('768') ? width >= 768 : false }),
   }
@@ -98,7 +100,7 @@ test('responsive Join does not expose a hidden recruitment record', () => {
 })
 
 test('desktop About and Join keep legacy markup and ignore responsive-only CMS fields', () => {
-  const about = renderAt(AboutPreview, { presentation: 'collective-portrait', summary: '데스크톱 소개문', responsiveContent: responsiveAbout }, 1024)
+  const about = renderAt(AboutPreview, { presentation: 'collective-portrait', summary: '데스크톱 소개문', responsiveContent: responsiveAbout }, 1440)
   assert.match(about, /data-about-presentation="collective-portrait"/)
   assert.match(about, /데스크톱 소개문/)
   assert.doesNotMatch(about, /CMS 모바일 소개문|CMS 태블릿 소개문|responsive-collective-portrait/)

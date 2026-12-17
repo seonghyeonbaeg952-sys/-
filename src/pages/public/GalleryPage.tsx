@@ -31,8 +31,9 @@ const tabs = [
 ]
 type OpenMedia = (id: string, trigger: HTMLButtonElement) => void
 
-function MediaFigure({ item, poster = false, lead = false, priority = false, onOpen }: {
+function MediaFigure({ item, photoNumber, poster = false, lead = false, priority = false, onOpen }: {
   item: GalleryImage | Poster
+  photoNumber?: string
   poster?: boolean
   lead?: boolean
   priority?: boolean
@@ -42,10 +43,11 @@ function MediaFigure({ item, poster = false, lead = false, priority = false, onO
   const english = enabled && language === 'en'
   const { copy: copyText } = useSiteEditor()
   const date = 'taken_at' in item ? item.taken_at : 'concert_date' in item ? item.concert_date : undefined
+  const label = workflowCopy(translate, poster ? '{title} 포스터 크게 보기' : '{title} 사진 크게 보기', { title: item.title })
   return (
     <article className={['gallery-journal__figure', lead ? 'gallery-journal__figure--lead' : '', poster ? 'gallery-journal__figure--poster' : ''].join(' ')}>
       <button
-        aria-label={workflowCopy(translate, poster ? '{title} 포스터 크게 보기' : '{title} 사진 크게 보기', { title: item.title })}
+        aria-label={photoNumber ? `${label} · ${photoNumber}` : label}
         className="gallery-journal__media-button"
         onClick={event => onOpen(item.id, event.currentTarget)}
         type="button"
@@ -61,7 +63,10 @@ function MediaFigure({ item, poster = false, lead = false, priority = false, onO
           src={item.image_url}
           transform={{ quality: 84, resize: 'contain', width: lead ? 1600 : 980, widths: [420, 760, 980, 1600] }}
         />
-        <span className="gallery-journal__category">{'category' in item ? <FormattedCopy page="gallery" id={`gallery.category.${item.category.trim() || 'archive'}`} text={copyText('gallery', `gallery.category.${item.category.trim() || 'archive'}`, getGalleryCategoryLabel(item.category))}>{copyText('gallery', `gallery.category.${item.category.trim() || 'archive'}`, getGalleryCategoryLabel(item.category))}</FormattedCopy> : <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.6386eae70b" text={copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}>{copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}</FormattedCopy>}</span>
+        <span className="gallery-journal__category">
+          {photoNumber && <span className="gallery-journal__number">{photoNumber}</span>}
+          {'category' in item ? <FormattedCopy page="gallery" id={`gallery.category.${item.category.trim() || 'archive'}`} text={copyText('gallery', `gallery.category.${item.category.trim() || 'archive'}`, getGalleryCategoryLabel(item.category))}>{copyText('gallery', `gallery.category.${item.category.trim() || 'archive'}`, getGalleryCategoryLabel(item.category))}</FormattedCopy> : <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.6386eae70b" text={copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}>{copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}</FormattedCopy>}
+        </span>
         <h2 className="gallery-journal__media-title" lang={workflowTextLanguage(item.title, english)}>{item.title}</h2>
         {date ? <span className="gallery-journal__date">{workflowDate(date, formatKoreanDate(date), english, true)}</span> : null}
         <span className="gallery-journal__media-action">
@@ -118,6 +123,17 @@ export function GalleryPage() {
   const navigate = useNavigate()
   const { tab, category, mediaId } = readGalleryLocation(searchParams)
   const view = useMemo(() => getGalleryView(galleryData.data, category), [galleryData.data, category])
+  const photoNumbers = useMemo(() => {
+    // Use the viewer's position in the filtered list, including both featured photos.
+    const counts = new Map<string, number>()
+    for (const { title } of view.images) {
+      const key = title.trim()
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    return view.images.map(({ title }, index) =>
+      counts.get(title.trim()) === 1 ? undefined : String(index + 1).padStart(2, '0'),
+    )
+  }, [view.images])
   const openedFromList = useRef<string | null>(null)
   const items = tab === 'photos' ? view.images : tab === 'videos' ? view.videos : view.posters
   const selectedItem = items.find(item => item.id === mediaId)
@@ -217,16 +233,18 @@ export function GalleryPage() {
 
           {tab === 'photos' && featuredPhotos.length > 0 ? (
             <div className="gallery-journal__photo-lead" data-single={featuredPhotos.length === 1 || undefined}>
-              <MediaFigure item={featuredPhotos[0]} lead onOpen={openMedia} priority />
+              <MediaFigure item={featuredPhotos[0]} photoNumber={photoNumbers[0]} lead onOpen={openMedia} priority />
               {featuredPhotos[1] ? <div className="gallery-journal__photo-side">
                 <p className="gallery-journal__side-title">{<FormattedCopy page="gallery" id="gallery.sideTitle" text={t('sideTitle')}>{t('sideTitle')}</FormattedCopy>}</p>
-                <MediaFigure item={featuredPhotos[1]} onOpen={openMedia} priority />
+                <MediaFigure item={featuredPhotos[1]} photoNumber={photoNumbers[1]} onOpen={openMedia} priority />
               </div> : null}
             </div>
           ) : null}
           {tab === 'photos' && remainingPhotos.length > 0 ? (
             <div className="gallery-journal__photo-grid" data-separated={featuredPhotos.length > 0 || undefined}>
-              {remainingPhotos.map(item => <MediaFigure item={item} key={item.id} onOpen={openMedia} />)}
+              {remainingPhotos.map((item, index) => (
+                <MediaFigure item={item} photoNumber={photoNumbers[featuredPhotos.length + index]} key={item.id} onOpen={openMedia} />
+              ))}
             </div>
           ) : null}
           {tab === 'videos' && view.videos.length > 0 ? (

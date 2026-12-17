@@ -15,6 +15,10 @@ const [
   sharedHeaderCssSource,
   publicLayoutSource,
   appSource,
+  navigationSource,
+  spiritSource,
+  homeSource,
+  filmSource,
 ] =
   await Promise.all([
     read('./HomeV4SamplePage.tsx'),
@@ -26,10 +30,16 @@ const [
     read('../../components/sample/home-v4/HomeV4SampleHeader.css'),
     read('../../components/layout/PublicLayout.tsx'),
     read('../../App.tsx'),
+    read('../../constants/navigation.ts'),
+    read('../../components/spirit/SpiritHeritageExperience.tsx'),
+    read('../public/HomePage.tsx'),
+    read('../../components/home/HomeSpiritScoreBook.tsx'),
   ])
 
 test('V4 can serve production home while preserving an isolated sample mode', () => {
-  assert.match(pageSource, /<HomeV4SampleHeader mode=\{mode\} \/>/)
+  assert.match(pageSource, /<HomeV4SampleHeader mode=\{mode\} overFilm=\{overFilm\} transparentAtTop=\{viewport !== 'tablet'\} \/>/)
+  assert.match(pageSource, /<HomeV4Experience mode="production" \/>/)
+  assert.match(pageSource, /<HomeV4Experience mode="sample" \/>/)
   assert.match(
     pageSource,
     /<HomeRoute[\s\S]*aboutPresentation="collective-portrait"[\s\S]*joinOpenScorePresentation="figma-open-score"[\s\S]*\/>/,
@@ -51,7 +61,7 @@ test('V4 can serve production home while preserving an isolated sample mode', ()
   )
   assert.match(
     cssSource,
-    /@media \(min-width: 1366px\) and \(pointer: fine\) \{[\s\S]*\.home-flow-body \{[\s\S]*--home-hero-handoff-start: clamp\(184px, 15vw, 208px\);[\s\S]*\.home-flow-body::before \{[\s\S]*background: var\(--home-v4-panel-ivory\) !important;/,
+    /@media \(min-width: 1366px\) and \(min-aspect-ratio: 151\/100\) and \(pointer: fine\) and \(not \(any-pointer: coarse\)\) \{\s*[^{}]*\.home-flow-body \{[\s\S]*--home-hero-handoff-start: clamp\(184px, 15vw, 208px\);[\s\S]*\.home-flow-body::before \{[\s\S]*background: var\(--home-v4-panel-ivory\) !important;/,
   )
 })
 
@@ -71,15 +81,30 @@ test('desktop mega menu supports hover, pinned click, Escape, and focus return',
   assert.match(headerSource, /headerRef\.current\?\.contains/)
   assert.match(
     headerSource,
-    /desktopTriggerRef\.current\?\.focus\(\)/,
+    /const trigger = desktopTriggerRef\.current[\s\S]*if \(!trigger\?\.isConnected\) return\s*restoringDesktopFocusRef\.current = true\s*trigger\.focus\(\{ preventScroll: true \}\)\s*restoringDesktopFocusRef\.current = false/,
   )
+  assert.match(headerSource, /onFocus=\{[\s\S]*!desktopMenuPinned && !restoringDesktopFocusRef\.current[\s\S]*openDesktopMenu\(item\.href\)/)
+  assert.match(headerSource, /onMouseEnter=\{\(event\) => \{\s*if \(!desktopMenuPinned\)/)
+  assert.match(headerSource, /onClick=\{\(event\) => \{\s*desktopTriggerRef\.current = event\.currentTarget\s*toggleDesktopMenu\(item\.href\)/)
+  assert.match(headerSource, /if \(mobileMenuOpen\) \{\s*closeMobileMenu\(\)\s*\} else \{\s*closeDesktopMenu\(\)/)
   assert.match(headerSource, /aria-controls=\{DESKTOP_MENU_ID\}/)
   assert.match(headerSource, /aria-expanded=\{isOpen\}/)
 })
 
+test('home and category links navigate independently of the submenu buttons', () => {
+  assert.match(headerSource, /const homeHref = sampleHref\(mode === 'sample' \? '\/sample\/home-v4' : '\/'\)/)
+  assert.match(headerSource, /className="home-v4-brand"\s*href=\{homeHref\}/)
+  assert.match(headerSource, /aria-current=\{isHomeActive \? 'page' : undefined\}[^>]*href=\{homeHref\}/)
+  assert.match(headerSource, /href=\{sampleHref\(`\$\{routePrefix\}\$\{item\.href\}`\)\}[\s\S]*?<\/a>\s*<button\s*aria-controls=\{DESKTOP_MENU_ID\}/)
+  assert.match(mobileMenuSource, /href=\{sampleHref\(routePrefix \? `\$\{routePrefix\}\/home-v4` : '\/'\)\}/)
+  assert.match(mobileMenuSource, /href=\{sampleHref\(`\$\{routePrefix\}\$\{sectionHref\}`\)\}\s*onClick=\{onNavigate\}[\s\S]*?<\/a>\s*<button\s*aria-controls=\{accordionId\}/)
+})
+
 test('V4 header preserves the production header density and pill CTA contract', () => {
   assert.match(headerSource, /home-v4-sample-header__bar max-w-content/)
-  assert.match(headerSource, /window\.matchMedia\('\(min-width: 1366px\) and \(pointer: fine\)'\)/)
+  const compactQuery = headerSource.match(/const COMPACT_MENU_QUERY = '([^']+)'/)?.[1]
+  assert.ok(compactQuery && sharedHeaderCssSource.replace(/\s+/g, ' ').includes(`@media ${compactQuery} {`))
+  assert.match(headerSource, /window\.matchMedia\(COMPACT_MENU_QUERY\)/)
   assert.match(headerSource, /className="home-v4-sample-header__cta"/)
   assert.match(
     headerSource,
@@ -119,6 +144,10 @@ test('mobile menu fills the viewport and lets every section expand into vertical
   assert.match(mobileMenuSource, /isExpanded \? '−' : '\+'/)
   assert.match(mobileMenuSource, /aria-controls=\{accordionId\}/)
   assert.match(mobileMenuSource, /aria-expanded=\{isExpanded\}/)
+  assert.match(mobileMenuSource, /id=\{accordionId\}\s*inert=\{!isExpanded\}/)
+  assert.match(mobileMenuSource, /onClick=\{\(\) => toggleSection\(section\.id\)\}/)
+  assert.match(headerSource, /mobileTriggerRef\.current\?\.focus\(\)/)
+  assert.match(headerSource, /onNavigate=\{\(\) => closeMobileMenu\(false\)\}/)
   assert.match(mobileMenuSource, /label: '공연·소식'/)
   assert.match(mobileMenuSource, /label: '갤러리'/)
   assert.match(mobileMenuSource, /label: '입단 안내'/)
@@ -141,7 +170,7 @@ test('every public navigation category can open three editorial groups', () => {
   assert.match(megaMenuSource, /label: '활동과 기록'/)
   assert.match(
     megaMenuSource,
-    /'\/spirit': \['합창단 정신', '핵심 가치', '교육 방향'\]/,
+    /'\/spirit': \['합창단 정신', '이어 온 정신', '함께하기'\]/,
   )
   assert.match(
     megaMenuSource,
@@ -166,14 +195,30 @@ test('every public navigation category can open three editorial groups', () => {
   assert.doesNotMatch(megaMenuSource, /role="dialog"/)
 })
 
-test('Spirit mega-menu choices deep-link to distinct Spirit sections', () => {
-  assert.match(megaMenuSource, /href: '\/spirit#spirit-overview'/)
-  assert.match(megaMenuSource, /href: '\/spirit#spirit-faith'/)
-  assert.match(megaMenuSource, /href: '\/spirit#spirit-values'/)
-  assert.match(megaMenuSource, /href: '\/spirit#spirit-education'/)
-  assert.match(megaMenuSource, /href: '\/spirit#spirit-community'/)
-  assert.match(mobileMenuSource, /id: 'spirit'/)
-  assert.match(mobileMenuSource, /href: '\/spirit#spirit-education'/)
+test('both Spirit menus link to distinct sections on the public Spirit page', () => {
+  const desktop = megaMenuSource.slice(megaMenuSource.indexOf('const spiritMenuGroups'), megaMenuSource.indexOf('const contextualGroupLabels'))
+  const mobile = mobileMenuSource.slice(mobileMenuSource.indexOf("id: 'spirit'"), mobileMenuSource.indexOf("id: 'concerts'"))
+  for (const section of ['overview', 'lineage', 'community', 'join']) {
+    const id = `spirit-${section}`
+    assert.ok(desktop.includes(`href: '/spirit#${id}'`), `desktop ${id}`)
+    assert.ok(mobile.includes(`href: '/spirit#${id}'`), `mobile ${id}`)
+    assert.ok(spiritSource.includes(`id="${id}"`), `missing target ${id}`)
+  }
+})
+
+test('mobile and desktop links preserve the selected tab, section, filter and application anchor', () => {
+  for (const href of [
+    '/about?section=conductor', '/about?section=accompanist', '/about?section=members',
+    '/concerts?filter=upcoming', '/concerts?filter=past',
+    '/gallery?tab=photos', '/gallery?tab=videos', '/gallery?tab=posters',
+    '/join?section=contact#application', '/contact?section=support',
+  ]) {
+    const desktop = href.startsWith('/about') ? megaMenuSource : navigationSource
+    assert.ok(desktop.includes(`href: '${href}'`), `desktop ${href}`)
+    assert.ok(mobileMenuSource.includes(`href: '${href}'`), `mobile ${href}`)
+  }
+  assert.match(megaMenuSource, /href=\{sampleHref\(toRouteHref\(link\.href, routePrefix\)\)\}/)
+  assert.match(mobileMenuSource, /href=\{sampleHref\(`\$\{routePrefix\}\$\{link\.href\}`\)\}/)
 })
 
 test('the promoted V4 header and mega menu are shared by every production public route', () => {
@@ -187,7 +232,7 @@ test('the promoted V4 header and mega menu are shared by every production public
   assert.match(headerSource, /useLocation\(\)/)
   assert.match(headerSource, /currentPathname\.startsWith/)
   assert.match(sharedHeaderCssSource, /\.home-v4-mega-menu \{[\s\S]*position: absolute;/)
-  assert.match(sharedHeaderCssSource, /@media \(max-width: 1365px\), \(pointer: coarse\)/)
+  assert.match(sharedHeaderCssSource, /@media \(max-width: 1365px\), \(any-pointer: coarse\),\s*\(min-width: 1366px\) and \(max-width: 1600px\) and \(max-aspect-ratio: 3\/2\) \{[\s\S]*\.home-v4-desktop-nav,\s*\.home-v4-mega-menu \{\s*display: none;\s*\}\s*\.home-v4-mobile-trigger \{\s*display: grid;/)
   assert.match(sharedHeaderCssSource, /prefers-reduced-motion: reduce/)
 })
 
@@ -229,10 +274,16 @@ test('V4 shell does not override the production wave track box model', () => {
   )
 })
 
-test('V4 finale wave settles the spirit panel before synchronized archive travel', () => {
+test('the production page shows gallery, full-screen choir film and support in order', () => {
+  assert.match(pageSource, /<HomeRoute[\s\S]*performancePresentation="figma-template-carousel"\s*spiritPresentation="chorus-orbit"/)
+  assert.match(homeSource, /performancePresentation === 'figma-template-carousel'\s*\? \(\s*<HomeGallery[\s\S]*?<HomeFlowSampleHold[^>]*variant="full"[^>]*>\s*<HomeSpiritScoreBook[\s\S]*?presentation=\{spiritPresentation\}[\s\S]*?tone="finale"[\s\S]*?performancePresentation !== 'figma-template-carousel' && \(\s*<GalleryPreview[\s\S]*?<SupportLetterFold/)
+  assert.match(filmSource, /if \(presentation === 'chorus-orbit'\) \{\s*return <HomeSpiritChorusOrbit/)
+})
+
+test('desktop film sits under the transparent header until the support section approaches', () => {
   assert.match(
     cssSource,
-    /@media \(min-width: 1366px\) and \(pointer: fine\) \{[\s\S]*home-flow-sample-chunk--stage[\s\S]*home-flow-sample-chunk--finale[\s\S]*data-v4-hold-state='fixed'[\s\S]*@supports \(animation-timeline: view\(\)\)/,
+    /@media \(min-width: 1366px\) and \(min-aspect-ratio: 151\/100\) and \(pointer: fine\) and \(not \(any-pointer: coarse\)\) and \(prefers-reduced-motion: no-preference\) \{[\s\S]*home-flow-sample-chunk--stage[\s\S]*home-flow-sample-chunk--finale[\s\S]*data-v4-hold-state='fixed'[\s\S]*@supports \(animation-timeline: view\(\)\)/,
   )
   assert.match(pageSource, /data-v4-hold-state/)
   assert.match(pageSource, /sampleHeader\.getBoundingClientRect\(\)\.bottom/)
@@ -241,7 +292,11 @@ test('V4 finale wave settles the spirit panel before synchronized archive travel
   assert.match(pageSource, /window\.setTimeout\(update, 240\)/)
   assert.match(pageSource, /window\.addEventListener\('scroll', queueUpdate/)
   assert.match(pageSource, /const syncRestoredScroll = \(\) => \{[\s\S]*update\(\)/)
-  assert.match(pageSource, /const fixedStart = trackTop - safeHeaderOffset/)
+  assert.match(pageSource, /const fixedStart = trackTop - 1\s*const fixedEnd = finaleTop - safeHeaderOffset/)
+  assert.match(pageSource, /setOverFilm\(holdState === 'fixed' && window\.scrollY < fixedEnd - 48\)/)
+  assert.match(headerSource, /transparentAtTop && \(!isScrolled \|\| overFilm\) && !desktopMenuOpen && !mobileMenuOpen/)
+  assert.match(pageSource, /if \(reducedMotionQuery\.matches\) \{\s*fullTrack\.removeAttribute\('data-v4-hold-state'\)/)
+  assert.match(pageSource, /window\.removeEventListener\('pageshow', syncRestoredScroll\)/)
   assert.doesNotMatch(pageSource, /fixedBeforeWave/)
   assert.match(
     cssSource,
@@ -249,11 +304,11 @@ test('V4 finale wave settles the spirit panel before synchronized archive travel
   )
   assert.match(
     cssSource,
-    /home-flow-sample-chunk--finale \{[\s\S]*margin-top: calc\([\s\S]*clamp\(100px, 13vh, 140px\)/,
+    /home-flow-sample-chunk--finale \{[\s\S]*margin-top: calc\([\s\S]*clamp\(48px, 7vh, 88px\)/,
   )
   assert.match(
     cssSource,
-    /home-flow-sample-hold-track--full\[data-v4-hold-state='fixed'\][\s\S]*position: fixed;[\s\S]*top: var\(--sample-header-offset, 58px\);/,
+    /home-flow-sample-hold-track--full\[data-v4-hold-state='fixed'\]\s*\.home-flow-sample-hold \{\s*position: fixed;\s*top: 0;/,
   )
   assert.match(
     cssSource,
@@ -288,7 +343,7 @@ test('V4 keeps the Figma-height Join panel eligible for the first wave hold', ()
 test('V4 mobile disables both wave transitions and returns panels to normal flow', () => {
   assert.match(
     cssSource,
-    /@media \(max-width: 1365px\), \(pointer: coarse\) \{[\s\S]*timeline-scope: none;[\s\S]*:is\(\.home-flow-sample-chunk--stage, \.home-flow-sample-chunk--finale\)[\s\S]*margin-top: 0;[\s\S]*view-timeline-name: none;/,
+    /@media \(max-width: 1365px\), \(any-pointer: coarse\),\s*\(min-width: 1366px\) and \(max-width: 1600px\) and \(max-aspect-ratio: 3\/2\) \{[\s\S]*timeline-scope: none;[\s\S]*:is\(\.home-flow-sample-chunk--stage, \.home-flow-sample-chunk--finale\)[\s\S]*margin-top: 0;[\s\S]*view-timeline-name: none;/,
   )
   assert.match(
     cssSource,

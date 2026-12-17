@@ -393,6 +393,7 @@
 
   .home-v4-mobile-trigger {
     display: grid;
+    margin-inline-start: auto;
     place-content: center;
     gap: 6px;
     width: 44px;

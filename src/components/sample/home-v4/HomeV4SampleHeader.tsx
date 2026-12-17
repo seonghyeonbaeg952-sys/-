@@ -13,6 +13,8 @@ import './HomeV4SampleHeader.css'
 
 const DESKTOP_MENU_ID = 'home-v4-desktop-mega-menu'
 const MOBILE_MENU_ID = 'home-v4-mobile-menu'
+// Keep the navigation state in sync with the header's CSS, including tablet rotation.
+const COMPACT_MENU_QUERY = '(max-width: 1365px), (any-pointer: coarse), (min-width: 1366px) and (max-width: 1600px) and (max-aspect-ratio: 3/2)'
 
 type HomeV4SampleHeaderProps = {
   mode?: 'production' | 'sample'
@@ -187,25 +189,18 @@ export function HomeV4SampleHeader({
   }, [mobileMenuOpen])
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(min-width: 1366px) and (pointer: fine)')
-    const handleViewportChange = () => {
-      if (mediaQuery.matches && mobileMenuOpen) {
-        closeMobileMenu(false)
-      }
-
-      if (!mediaQuery.matches && desktopMenuOpen) {
-        closeDesktopMenu(false)
-      }
+    const mediaQuery = window.matchMedia(COMPACT_MENU_QUERY)
+    let compact = mediaQuery.matches
+    const handleViewportChange = (event: MediaQueryListEvent) => {
+      if (compact === event.matches) return
+      compact = event.matches
+      if (compact) closeDesktopMenu(false)
+      else closeMobileMenu(false)
     }
 
     mediaQuery.addEventListener('change', handleViewportChange)
     return () => mediaQuery.removeEventListener('change', handleViewportChange)
-  }, [
-    closeDesktopMenu,
-    closeMobileMenu,
-    desktopMenuOpen,
-    mobileMenuOpen,
-  ])
+  }, [closeDesktopMenu, closeMobileMenu])
 
   const toggleDesktopMenu = (href: string) => {
     cancelDesktopClose()

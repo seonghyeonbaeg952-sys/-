@@ -1436,9 +1436,10 @@
   background:
     linear-gradient(
       90deg,
-      rgb(11 16 25 / 0.76) 0%,
-      rgb(11 16 25 / 0.62) 26%,
-      rgb(11 16 25 / 0.18) 60%,
+      rgb(11 16 25 / 0.8) 0%,
+      rgb(11 16 25 / 0.69) 24%,
+      rgb(11 16 25 / 0.55) 34%,
+      rgb(11 16 25 / 0.11) 58%,
       rgb(11 16 25 / 0.05) 100%
     ),
     linear-gradient(0deg, rgb(7 17 31 / 0.22) 0%, transparent 42%) !important;
@@ -1500,15 +1501,27 @@
   --home-hero-touch-target: calc(44px / var(--public-home-density, 1));
   flex-wrap: wrap;
   max-width: 100%;
-  opacity: 0.58;
   transform: none;
 }
 
-/* One continuous strip leaves the orchestra visible between the controls and quick links. */
+/* Translucency belongs to the backing, keeping glyphs clear over every photograph. */
 .home-hero-copy .home-hero-controls {
-  background: #100f14;
+  background: rgb(12 18 26 / .82);
+  opacity: 1;
   border-radius: 3px;
   gap: 0;
+  transition: background-color 180ms ease;
+}
+
+.home-hero-copy .home-hero-controls:is(:hover, :focus-within) {
+  background: rgb(12 18 26 / .94);
+}
+
+.home-hero-controls .home-hero-arrow-group::before {
+  content: '';
+  height: 18px;
+  width: 1px;
+  background: rgb(255 250 242 / .32);
 }
 
 .home-hero-controls :is(.home-hero-dots, .home-hero-arrow-group) {
@@ -2080,7 +2093,7 @@
         rgb(7 17 31 / 0.62) 58%,
         rgb(7 17 31 / 0.2) 100%
       ),
-      linear-gradient(0deg, rgb(7 17 31 / 0.34) 0%, transparent 44%) !important;
+      linear-gradient(0deg, rgb(7 17 31 / .38), rgb(7 17 31 / .24) 40%, transparent 64%) !important;
   }
 
   .home-hero-layout {
@@ -2112,7 +2125,6 @@
 
   .home-hero-controls {
     max-width: 100%;
-    opacity: 0.52;
     transform: none;
   }
 

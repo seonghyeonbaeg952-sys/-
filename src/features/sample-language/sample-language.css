@@ -108,7 +108,6 @@ html[data-sample-language='en'] .sample-date-input__clear { grid-column: 1 / -1;
 html[data-sample-language='en'] .sample-date-input__clear:focus-visible { outline: 2px solid var(--color-gold-warm, #ad8741); outline-offset: 2px; }
 @media (max-width: 767px) {
   html[data-sample-language] .home-v4-sample-header__bar { column-gap: 6px; }
-  html[data-sample-language] .sample-language-switch { margin-left: auto; }
   html[data-sample-language='en'] .home-v4-brand__mobile-name { max-width: 114px; }
   html[data-sample-language='en'] .public-shell .join-open-score__cta { min-width: 0; }
 }

@@ -231,6 +231,20 @@ test('Escape from a pinned desktop flyout restores its opener once without reope
     await page.waitForFunction(element => document.activeElement === element, await opener.elementHandle(), { timeout: 5000 })
     assert.equal(await page.locator('#home-v4-desktop-mega-menu').count(), 0, 'One Escape must close the flyout without reopening it from restored focus')
     assert.equal(await opener.getAttribute('aria-expanded'), 'false')
+
+    // At a fixed width the header switches layout when the height crosses the 3:2 ratio.
+    await opener.press('Enter')
+    await page.setViewportSize({ width: 1440, height: 1024 })
+    const mobile = page.locator('.home-v4-mobile-trigger')
+    await mobile.waitFor({ state: 'visible' })
+    await page.waitForFunction(() => !document.querySelector('#home-v4-desktop-mega-menu'))
+    const initialOverflow = await page.evaluate(() => document.body.style.overflow)
+    await mobile.click()
+    await page.waitForFunction(() => document.body.style.overflow === 'hidden')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await opener.waitFor({ state: 'visible' })
+    await page.waitForFunction(value => document.body.style.overflow === value, initialOverflow)
+    assert.equal(await mobile.getAttribute('aria-expanded'), 'false')
   } finally {
     await browser?.close()
     await server.close()
