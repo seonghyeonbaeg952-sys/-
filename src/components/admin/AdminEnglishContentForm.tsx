@@ -1,3 +1,4 @@
+import { noticeArticleText, publicNoticeArticle } from '../../lib/noticeArticle'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard'
 import { ENGLISH_CONTENT_FIELDS, validateEnglishContent, type EnglishContentFields, type EnglishContentRecord, type SampleContentResource } from '../../features/sample-language/sampleContentModel'
@@ -9,12 +10,12 @@ import { AdminRecordForm, type AdminFieldConfig } from './AdminRecordForm'
 import { OptimizedImage } from '../common/OptimizedImage'
 import { getEnglishChanges, getEnglishInputProgress, getEnglishTextStats, recommendedEnglishCharacters } from '../../features/sample-language/sampleContentGuidance'
 
-type Props = { resource: SampleContentResource; row: CmsRecord; onClose: () => void; onEditBase?: () => void }
+type Props = { resource: SampleContentResource; row: CmsRecord; onClose: () => void }
 function asFields(payload: CmsMutationPayload): EnglishContentFields {
   return Object.fromEntries(Object.entries(payload).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && Boolean(entry[1].trim())).map(([key, value]) => [key, value.trim()]))
 }
 
-export function AdminEnglishContentForm({ resource, row, onClose, onEditBase }: Props) {
+export function AdminEnglishContentForm({ resource, row, onClose }: Props) {
   const [record, setRecord] = useState<EnglishContentRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -53,14 +54,12 @@ export function AdminEnglishContentForm({ resource, row, onClose, onEditBase }: 
     if (dirty && !window.confirm('저장하지 않은 영문 입력이 있습니다. 편집을 종료할까요?')) return
     onClose()
   }
-  const editBase = () => {
-    if (lock.current) return
-    if (dirty && !window.confirm('저장하지 않은 영문 입력이 있습니다. 단원 기본정보로 이동할까요?')) return
-    onEditBase?.()
-  }
   const save = async (payload: CmsMutationPayload) => {
     if (!record || lock.current) return false
-    const draft = asFields(payload)
+    // Preserve translations from earlier layouts that are no longer editable.
+    const retained = Object.entries(record.draft).filter(([key]) =>
+      !ENGLISH_CONTENT_FIELDS[resource].some(field => field.name === key))
+    const draft = { ...Object.fromEntries(retained), ...asFields(payload) }
     const validation = validateEnglishContent(resource, draft)
     if (validation) { setError(validation); return false }
     lock.current = true
@@ -84,6 +83,8 @@ export function AdminEnglishContentForm({ resource, row, onClose, onEditBase }: 
     } finally { lock.current = false; setBusy(false) }
   }
   const initialData = useMemo(() => record ? { id: row.id, ...record.draft } : null, [record, row.id])
+  const article = resource === 'notices' && typeof row.content === 'string' ? publicNoticeArticle(row.content) : null
+  const original = article ? { ...row, content: [article.summary, noticeArticleText(article)].filter(Boolean).join('\n\n') } : row
   const progress = record ? getEnglishInputProgress(resource, row, record.draft) : null
   const changes = record ? getEnglishChanges(resource, record.draft, record.published) : []
   const changed = changes.length > 0
@@ -95,10 +96,6 @@ export function AdminEnglishContentForm({ resource, row, onClose, onEditBase }: 
       </div>
     ) : null}>
       <p className="mb-5 text-sm leading-6 text-text-muted">한국어와 English를 각각 작성할 수 있습니다. 날짜·분류·연결된 공연·공개 여부는 한국어 항목에서 함께 관리합니다. 게시한 영어 버전은 공개 홈페이지와 /sample/의 English 화면에 표시됩니다.</p>
-      {resource === 'members' && onEditBase ? <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-button border border-line-default bg-bg-ivory p-4">
-        <p className="max-w-xl text-sm leading-6 text-text-muted">영문 이름은 공개 설명과 별개로 단원 기본정보에서 입력합니다. 기존 이름 공개 방식이 영문 이름에도 적용됩니다.</p>
-        <Button onClick={editBase} variant="secondary">영문 이름 입력하기</Button>
-      </div> : null}
       {error ? <div className="mb-4 rounded-button bg-state-error/10 p-4 text-sm text-state-error" role="alert"><p>{error}</p>{!record ? <Button onClick={() => { setLoading(true); setError(null); setReload(value => value + 1) }} variant="secondary">다시 불러오기</Button> : null}</div> : null}
       {feedback ? <p className="mb-4 rounded-button bg-state-success/10 p-4 text-sm text-state-success" role="status">{feedback}</p> : null}
       {progress ? <p className="mb-5 rounded-button border border-line-default bg-bg-ivory px-4 py-3 text-sm text-navy-deep" role="status">저장된 영어 문구 {progress.completed}/{progress.total}{progress.missingLabels.length ? ` · 원본 사용: ${progress.missingLabels.join(', ')}` : ''}</p> : null}
@@ -114,7 +111,7 @@ export function AdminEnglishContentForm({ resource, row, onClose, onEditBase }: 
       <details className="mb-5 rounded-button border border-line-default p-4" open>
         <summary className="cursor-pointer font-semibold">한국어 원본 확인</summary>
         <dl className="mt-3 grid gap-3 text-sm">
-          {ENGLISH_CONTENT_FIELDS[resource].filter(field => field.type !== 'image').map(field => <div key={field.name}><dt className="font-semibold">{field.label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-text-muted">{typeof row[field.name] === 'string' && row[field.name] ? String(row[field.name]) : '원본 없음'}</dd></div>)}
+          {ENGLISH_CONTENT_FIELDS[resource].filter(field => field.type !== 'image').map(field => <div key={field.name}><dt className="font-semibold">{field.label}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-text-muted">{typeof original[field.name] === 'string' && original[field.name] ? String(original[field.name]) : '원본 없음'}</dd></div>)}
         </dl>
       </details>
       {loading ? <p role="status">영문 초안을 불러오는 중입니다.</p> : record ? (

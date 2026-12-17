@@ -60,14 +60,13 @@ const joinInfoFields = [
   { name: 'preparation', label: '준비 사항', type: 'textarea', rows: 4 },
   { name: 'rehearsal_time', label: '연습 시간', type: 'text' },
   { name: 'rehearsal_location', label: '연습 장소', type: 'text' },
-  { name: 'application_url', label: '입단 신청 URL', type: 'url' },
   { name: 'is_visible', label: '공개 여부', type: 'switch' },
 ] satisfies Array<AdminFieldConfig<JoinInfoRow>>
 
 const faqFields = [
   { name: 'question', label: '질문', type: 'text', required: true },
   { name: 'answer', label: '답변', type: 'textarea', rows: 5 },
-  { name: 'category', label: '카테고리', type: 'text' },
+  { name: 'category', label: '카테고리 (관리 목록용)', type: 'text' },
   { name: 'display_order', label: '표시 순서', type: 'number' },
   { name: 'is_visible', label: '공개 여부', type: 'switch' },
 ] satisfies Array<AdminFieldConfig<FaqRow>>

@@ -14,6 +14,10 @@ test('the Spirit tour photographs retain editable slots without replacing home b
   assert.equal(getSitePhotoAsset('/images/home-v6/community-rehearsal.jpg')?.key, 'spirit-community')
   assert.equal(getSitePhotoAsset('/images/home-v6/hero-performance.jpg')?.key, 'spirit-performance')
 })
+test('the unused concert paper is absent from both the photo inventory and asset lookup', () => {
+  assert.equal(SITE_PHOTO_ASSETS.some(asset => asset.key === 'concert-section-paper'), false)
+  assert.equal(getSitePhotoAsset('/images/sample/performance/performance-section-paper.webp'), undefined)
+})
 test('optimized paper and frame assets retain their CMS slots and original source aliases', () => {
   assert.equal(getSitePhotoAsset('/images/textures/home-score-paper-background.webp')?.key, 'score-paper')
   assert.equal(getSitePhotoAsset('/images/textures/home-score-paper-background.png')?.key, 'score-paper')

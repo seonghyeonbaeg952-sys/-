@@ -16,6 +16,7 @@ import type { SupportPledgeInput } from '../../lib/publicData'
 import { createIntakeSubmissionTracker } from '../../lib/intakeModel'
 import type { SiteSettings, SupportSettings } from '../../types/content'
 import { Button } from '../common/Button'
+import { useFormErrorFocus } from '../common/useFormErrorFocus'
 import { useSiteEditor } from '../site-editor/useSiteEditor'
 import { formatSupportAmount } from './contactFormModel'
 import '../../styles/support-pledge.css'
@@ -50,6 +51,8 @@ type SignaturePoint = {
   x: number
   y: number
 }
+
+type PledgeErrors = Partial<Record<keyof PledgeFormValues, string>>
 
 const fieldClassName =
   'support-pledge__input'
@@ -217,6 +220,8 @@ export function SupportPledgeForm({
   const [values, setValues] = useState(initial)
   const [copyStatus, setCopyStatus] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<PledgeErrors>({})
+  const focusFirstError = useFormErrorFocus()
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isReviewing, setIsReviewing] = useState(false)
@@ -246,6 +251,7 @@ export function SupportPledgeForm({
     submission.current.reset()
     setInitial(defaults)
     setValues(defaults)
+    setFieldErrors({})
     wasSubmittedRef.current = false
     setSubmitSuccess(null)
     setSubmitError(null)
@@ -347,6 +353,8 @@ export function SupportPledgeForm({
     value: PledgeFormValues[TKey],
   ) => {
     setValues((current) => ({ ...current, [key]: value }))
+    const errorKey = key === 'customAmount' ? 'amount' : key
+    if (fieldErrors[errorKey]) setFieldErrors(current => ({ ...current, [errorKey]: undefined }))
     setSubmitError(null)
     setSubmitSuccess(null)
     setIsReviewing(false)
@@ -354,6 +362,7 @@ export function SupportPledgeForm({
   }
 
   const setMemberType = (memberType: MemberType) => {
+    if (fieldErrors.amount) setFieldErrors(current => ({ ...current, amount: undefined }))
     const nextAmounts =
       memberType === 'individual'
         ? settings.individual_amounts
@@ -558,17 +567,30 @@ export function SupportPledgeForm({
     if (!settings.enable_online_submission) {
       return '현재 온라인 제출은 닫혀 있습니다. 약정서를 인쇄해 제출해 주세요.'
     }
-    if (!values.name.trim() || !values.phone.trim() || !values.email.trim()) {
-      return '이름, 핸드폰, E-mail을 입력해 주세요.'
+    const form = printAreaRef.current
+    const errors: PledgeErrors = {}
+    if (!Number.isFinite(selectedAmount) || selectedAmount <= 0 || !Number.isSafeInteger(selectedAmount) || form?.querySelector('#support-custom-amount:invalid')) {
+      errors.amount = '후원금 금액을 선택하거나 기타 금액을 입력해 주세요.'
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
-      return 'E-mail 주소를 확인해 주세요.'
+    if (!values.name.trim()) errors.name = '이름을 입력해 주세요.'
+    if (!values.phone.trim()) errors.phone = '핸드폰 번호를 입력해 주세요.'
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()) || form?.querySelector('#support-email:invalid')) {
+      errors.email = 'E-mail 주소를 확인해 주세요.'
     }
-    if (!Number.isFinite(selectedAmount) || selectedAmount <= 0 || !Number.isSafeInteger(selectedAmount)) {
-      return '후원금 금액을 선택하거나 기타 금액을 입력해 주세요.'
-    }
-    if (!values.privacyAgreed) return '개인정보 수집 및 이용에 동의해 주세요.'
-    return null
+    if (!values.privacyAgreed) errors.privacyAgreed = '개인정보 수집 및 이용에 동의해 주세요.'
+    setFieldErrors(errors)
+    const first = Object.values(errors)[0]
+    if (first && form) focusFirstError(form)
+    return first ?? null
+  }
+
+  const errorProps = (key: keyof PledgeErrors) => ({
+    'aria-invalid': Boolean(fieldErrors[key]),
+    'aria-describedby': fieldErrors[key] ? `pledge-error-${key}` : undefined,
+  })
+  const inlineError = (key: keyof PledgeErrors) => {
+    const error = fieldErrors[key]
+    return error ? <p className="support-print-hidden support-pledge__field-error" id={`pledge-error-${key}`}>{translate(error)}</p> : null
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -667,7 +689,18 @@ export function SupportPledgeForm({
           <a className="support-pledge__back" href="/contact">{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.4637af5f7d" text={copyText("contact", "contact.fixed.SupportPledgeForm.4637af5f7d", "후원·문의로 돌아가기 ")}>{copyText("contact", "contact.fixed.SupportPledgeForm.4637af5f7d", "후원·문의로 돌아가기 ")}</FormattedCopy>}<span aria-hidden="true">←</span></a>
         </aside>
 
-        <form className="support-pledge-print-area support-pledge__form" aria-describedby={submitError ? 'support-pledge-error' : undefined} onSubmit={handleSubmit} ref={printAreaRef}>
+        <form className="support-pledge-print-area support-pledge__form" aria-describedby={submitError ? 'support-pledge-error' : undefined} onSubmit={handleSubmit} ref={printAreaRef}
+          onInvalid={event => {
+            // Native constraints still prevent submission. Replace transient
+            // browser bubbles only for controls with our own inline feedback.
+            if (!(event.target instanceof HTMLInputElement) ||
+                !event.target.matches('#support-custom-amount, #support-name, #support-phone, #support-email, #support-privacy')) return
+            event.preventDefault()
+            if (event.currentTarget.querySelector('input:invalid, select:invalid') === event.target) {
+              setSubmitError(validatePledge())
+            }
+          }}
+        >
           <div aria-hidden="true" className="support-print-hidden hidden">
             <label htmlFor="support-pledge-website">{translate('웹사이트')}</label>
             <input autoComplete="off" id="support-pledge-website" onChange={(event) => setValue('website', event.target.value)} tabIndex={-1} value={values.website} />
@@ -697,7 +730,8 @@ export function SupportPledgeForm({
                 <button className={`support-pledge__option${values.memberType === 'individual' ? ' is-selected' : ''}`} aria-pressed={values.memberType === 'individual'} onClick={() => setMemberType('individual')} type="button">{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.5c44fdce11" text={copyText("contact", "contact.fixed.SupportPledgeForm.5c44fdce11", "개인회원")}>{copyText("contact", "contact.fixed.SupportPledgeForm.5c44fdce11", "개인회원")}</FormattedCopy>}</button>
                 <button className={`support-pledge__option${values.memberType === 'corporate' ? ' is-selected' : ''}`} aria-pressed={values.memberType === 'corporate'} onClick={() => setMemberType('corporate')} type="button">{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.b4e56985cb" text={copyText("contact", "contact.fixed.SupportPledgeForm.b4e56985cb", "기업회원")}>{copyText("contact", "contact.fixed.SupportPledgeForm.b4e56985cb", "기업회원")}</FormattedCopy>}</button>
               </div>
-              <div className="support-print-amount-controls support-pledge__amount-options" role="group" aria-label={copyText("contact", "contact.fixed.SupportPledgeForm.add9ff2579", "매월 후원 금액")}>
+              <div className="support-print-amount-controls support-pledge__amount-options" role="group" aria-label={copyText("contact", "contact.fixed.SupportPledgeForm.add9ff2579", "매월 후원 금액")}
+                {...(values.amount !== 'custom' && fieldErrors.amount ? { ...errorProps('amount'), tabIndex: -1 } : {})}>
                 {amountOptions.map((amount) => (
                   <label className={`support-pledge__option${values.amount === String(amount) ? ' is-selected' : ''}`} key={amount}>
                     <input checked={values.amount === String(amount)} className="sr-only" name="support-amount" onChange={() => { setValue('amount', String(amount)); setValue('customAmount', '') }} type="radio" value={amount} />
@@ -712,9 +746,10 @@ export function SupportPledgeForm({
               {values.amount === 'custom' ? (
                 <div className="support-print-amount-controls support-pledge__custom-amount">
                   <FieldLabel htmlFor="support-custom-amount">기타 금액 (원)</FieldLabel>
-                  <input className={fieldClassName} id="support-custom-amount" inputMode="numeric" onChange={(event) => setValue('customAmount', event.target.value)} min="1" step="1" type="number" required value={values.customAmount} />
+                  <input {...errorProps('amount')} className={fieldClassName} id="support-custom-amount" inputMode="numeric" onChange={(event) => setValue('customAmount', event.target.value)} min="1" step="1" type="number" required value={values.customAmount} />
                 </div>
               ) : null}
+              {inlineError('amount')}
             </fieldset>
 
             <fieldset className="support-pledge__fieldset" disabled={isSubmitting}>
@@ -723,15 +758,18 @@ export function SupportPledgeForm({
               <div className="support-pledge__fields support-print-donor-grid">
                 <div>
                   <FieldLabel htmlFor="support-name">이름 (필수)</FieldLabel>
-                  <input autoComplete="name" className={fieldClassName} id="support-name" onChange={(event) => setValue('name', event.target.value)} required value={values.name} />
+                  <input {...errorProps('name')} autoComplete="name" className={fieldClassName} id="support-name" onChange={(event) => setValue('name', event.target.value)} required value={values.name} />
+                  {inlineError('name')}
                 </div>
                 <div>
                   <FieldLabel htmlFor="support-phone">핸드폰 (필수)</FieldLabel>
-                  <input autoComplete="tel" className={fieldClassName} id="support-phone" inputMode="tel" type="tel" onChange={(event) => setValue('phone', event.target.value)} required value={values.phone} />
+                  <input {...errorProps('phone')} autoComplete="tel" className={fieldClassName} id="support-phone" inputMode="tel" type="tel" onChange={(event) => setValue('phone', event.target.value)} required value={values.phone} />
+                  {inlineError('phone')}
                 </div>
                 <div className="support-pledge__wide">
                   <FieldLabel htmlFor="support-email">E-mail (필수)</FieldLabel>
-                  <input autoComplete="email" className={fieldClassName} id="support-email" inputMode="email" onChange={(event) => setValue('email', event.target.value)} required type="email" value={values.email} />
+                  <input {...errorProps('email')} autoComplete="email" className={fieldClassName} id="support-email" inputMode="email" onChange={(event) => setValue('email', event.target.value)} required type="email" value={values.email} />
+                  {inlineError('email')}
                 </div>
                 <div>
                   <FieldLabel htmlFor="support-gender">성별</FieldLabel>
@@ -798,9 +836,10 @@ export function SupportPledgeForm({
               <p className="support-pledge__copy">{settings.privacy_notice}</p>
               <p className="support-pledge__copy">{settings.print_note}</p>
               <label className="support-pledge__consent">
-                <input checked={values.privacyAgreed} onChange={(event) => setValue('privacyAgreed', event.target.checked)} required type="checkbox" />
+                <input {...errorProps('privacyAgreed')} id="support-privacy" checked={values.privacyAgreed} onChange={(event) => setValue('privacyAgreed', event.target.checked)} required type="checkbox" />
                 <span>{translate('개인정보 수집 및 이용에 동의합니다.')}</span>
               </label>
+              {inlineError('privacyAgreed')}
             </div>
           </div>
 

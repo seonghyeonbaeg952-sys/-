@@ -69,7 +69,7 @@ export function PerformanceNewsPreview({
   notices,
   noticeButtonLabel = '공지사항 보기',
   noticePanelButtonLabel = '전체 보기',
-  noticePanelTitle = '프로그램 노트',
+  noticePanelTitle = '공지사항',
   presentation = 'default',
   programNoteLabel = 'PROGRAM NOTE',
   responsiveCardEyebrow = 'NEXT CONCERT',

@@ -150,12 +150,6 @@ export function AdminAccountPage() {
             </Button>
           </div>
         </form>
-
-        {/* TODO: 현재 비밀번호 재확인이 필요해지면 Supabase 공식 re-auth 흐름을 이 위치에 추가합니다. */}
-        <p className="mt-5 text-xs leading-5 text-text-muted">
-          현재 비밀번호 재확인이 필요한 정책은 이후 Supabase 공식 re-auth 흐름으로
-          확장합니다.
-        </p>
       </Card>
     </div>
   )

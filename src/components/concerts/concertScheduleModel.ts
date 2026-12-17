@@ -168,13 +168,35 @@ export function filterConcerts<T extends ConcertScheduleItem>(
     const matchesCategory =
       filters.category === 'all' || concert.category === filters.category
     const matchesYear =
-      filters.year === 'all' || normalizeDate(concert.date)?.startsWith(filters.year)
+      filters.year === 'all' || normalizeDate(concert.date)?.slice(0, 4) === filters.year
     return (
       matchesCategory &&
       matchesYear &&
       (!normalizedQuery || normalizePublicSearch(`${concert.title} ${concert.location}`).includes(normalizedQuery))
     )
   })
+}
+
+/** Only the initial landing view previews a past concert alongside upcoming dates. */
+export function concertResults<T extends ConcertScheduleItem>(
+  schedule: ConcertSchedule<T>,
+  options: { period: string | null; hasFilters: boolean; archiveYear: string },
+) {
+  const { upcoming, past } = schedule
+  const archiveYear = (item: T) => normalizeDate(item.date)?.slice(0, 4) ?? ''
+  const archiveYears = Array.from(new Set(past.map(archiveYear).filter(Boolean)))
+  const preview = !options.period && !options.hasFilters && !options.archiveYear
+  const period = preview || options.period === 'upcoming' ? 'upcoming' : options.period === 'past' ? 'past' : 'all'
+  const activeArchiveYear = period !== 'upcoming' && archiveYears.includes(options.archiveYear)
+    ? options.archiveYear : ''
+  const displayedArchiveRows = preview ? past.slice(0, 1)
+    : period === 'upcoming' ? []
+      : activeArchiveYear ? past.filter(item => archiveYear(item) === activeArchiveYear) : past
+  const resultCount = (period === 'past' ? 0 : upcoming.length) + displayedArchiveRows.length
+  return {
+    period, preview, archiveYears, activeArchiveYear, displayedArchiveRows, resultCount,
+    totalCount: upcoming.length + past.length,
+  }
 }
 
 export function getConcertMetaLine(

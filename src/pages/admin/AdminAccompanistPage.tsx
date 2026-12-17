@@ -6,7 +6,7 @@ import type { PersonProfileRow } from '../../types/cms'
 
 const fields = [
   { name: 'name', label: '이름', type: 'text', required: true },
-  { name: 'role', label: '역할', type: 'text' },
+  { name: 'role', label: '역할 (관리 목록용)', type: 'text' },
   {
     name: 'photo_url',
     label: '프로필 사진',

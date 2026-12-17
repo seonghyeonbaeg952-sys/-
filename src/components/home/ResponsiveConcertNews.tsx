@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { ConcertBookingLink } from './ConcertBookingLink'
 import { HomeCopy } from './HomeCopy'
+import { useHomeNoticeTitle } from './useHomeNoticeTitle'
 import { getConcertTitleParts } from '../concerts/concertScheduleModel'
 
 import type { Concert, Notice } from '../../types/content'
@@ -77,6 +78,7 @@ export function ResponsiveConcertNews({
   const english = enabled && language === 'en'
   const headingId = useId()
   const noticesHeadingId = useId()
+  const noticesTitle = useHomeNoticeTitle(noticePanelTitle)
   const date = concert ? getTicketDate(concert.date, english) : null
   const eventTitle = getConcertTitleParts(concert?.title ?? '')
 
@@ -152,7 +154,7 @@ export function ResponsiveConcertNews({
             <p className="responsive-concerts__notice-eyebrow"><HomeCopy sourceKey="home.concertProgram.responsiveNoticeEyebrow" text={programNoteLabel} /></p>
           ) : null}
           <div className="responsive-concerts__notice-heading">
-            <h3 id={noticesHeadingId}><HomeCopy sourceKey="home.concertProgram.noticePanelTitle" text={noticePanelTitle} /></h3>
+            <h3 id={noticesHeadingId}><HomeCopy sourceKey="home.concertProgram.noticePanelTitle" text={noticesTitle} /></h3>
             <Button className="responsive-concerts__all-notices" href="/notices" showArrow={false} size="sm" variant="ghost">
               <HomeCopy sourceKey="home.concertProgram.noticePanelCtaLabel" text={noticePanelButtonLabel} />
               <span aria-hidden="true" className="btn-arrow responsive-concerts__notice-arrow--mobile">→</span>

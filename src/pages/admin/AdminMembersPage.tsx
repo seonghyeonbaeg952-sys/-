@@ -60,7 +60,6 @@ const fields = [
     options: statusOptions,
     required: true,
   },
-  { name: 'description', label: '짧은 소개', type: 'textarea', rows: 3 },
   {
     name: 'name_display_type',
     label: '이름 공개 방식',

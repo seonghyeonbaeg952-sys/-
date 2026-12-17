@@ -9,7 +9,7 @@ const { outputText } = ts.transpileModule(source, {
 })
 const {
   createNoticeAttachmentPath, getNoticeAttachmentName, getNoticeAttachmentPaths,
-  getNoticeExternalUrl, getNoticeAttachmentError, readNoticeAttachmentType,
+  getNoticeExternalUrl, getNoticeImageUrl, getNoticeAttachmentError, readNoticeAttachmentType,
   noticeAttachmentMaxBytes,
 } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
 
@@ -28,6 +28,20 @@ test('attachment paths retain readable Korean filenames without storing unsafe k
   assert.equal(getNoticeAttachmentName(createNoticeAttachmentPath('a/..\\b.png')), 'a-..-b.png')
   assert.deepEqual(getNoticeAttachmentPaths([path, path, '../file.pdf', 'javascript:bogus', null]), [path])
   assert.deepEqual(getNoticeAttachmentPaths(Array.from({ length: 6 }, (_, index) => createNoticeAttachmentPath(`첨부${index}.pdf`))).length, 5)
+})
+
+test('links and images reject controls before trimming and after URL decoding', () => {
+  for (const value of ['\thttps://example.org/', 'https://example.org/\n', 'https://example.org/\u007f',
+    'https://example.org/\u0080', 'https://example.org/%0A', 'https://example.org/%00', 'https://example.org/\u202e',
+    'https://example.org/%E2%80%AE', 'https:///example.org', 'https://example.org/%', 'blob:old']) {
+    assert.equal(getNoticeExternalUrl(value), null)
+    assert.equal(getNoticeImageUrl(value), null)
+  }
+  assert.equal(getNoticeImageUrl(' HTTP://EXAMPLE.ORG/logo.png '), 'http://example.org/logo.png')
+  assert.equal(getNoticeImageUrl('/images/공연/포스터%201.jpg?v=3'), '/images/공연/포스터%201.jpg?v=3')
+  for (const value of ['/images/', '/images//a', '/images/../a', '/images/%2E%2e/a', '/images/a%5Cb', '/images/x%0D.jpg', '/images/x\u007f.jpg', '/other/logo.jpg']) {
+    assert.equal(getNoticeImageUrl(value), null)
+  }
 })
 
 test('attachment validation checks the document signature and upload limit', async () => {

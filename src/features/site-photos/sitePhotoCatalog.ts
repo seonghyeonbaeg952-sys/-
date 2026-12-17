@@ -46,7 +46,6 @@ export const SITE_PHOTO_ASSETS: readonly SitePhotoAsset[] = [
   background('responsive-concert-paper', '모바일·태블릿 · 공연 종이', '/images/home/responsive-concert-paper.png'),
   background('brochure-stage', '브로슈어 · 건축 프레임 배경', '/images/sample/performance/architecture-rear-base.webp', '/images/sample/performance/architecture-rear-base.png'),
   background('brochure-paper', '브로슈어 · 내지 종이 질감', '/images/sample/performance/template-paper-micrograin.png'),
-  background('concert-section-paper', '홈 공연 · 종이 바탕', '/images/sample/performance/performance-section-paper.webp'),
   { key: 'score-staff', title: '악보책 · 오선 장식', category: 'decoration', sources: ['/images/effects/home-score-m-staff.png'], usages: home, description: '사진이 아닌 장식 이미지입니다. 투명 배경을 유지해 주세요.' },
   { key: 'learning-journey', title: '소개 · 배움의 여정 도형', category: 'decoration', sources: ['/images/about/learning-journey-curve.svg'], usages: about, description: '배움의 여정에 사용하는 장식 이미지입니다. 투명 배경의 가로형 이미지로 교체해 주세요.' },
   { key: 'about-join-boundary', title: '홈 · 소개와 입단 사이 도형', category: 'decoration', sources: ['/images/sample/about-join-boundary.svg'], usages: home, description: '섹션 연결 장식입니다. 기존 가로 비율과 투명 배경을 유지해 주세요.' },

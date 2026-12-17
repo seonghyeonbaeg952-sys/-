@@ -21,13 +21,19 @@ test('content inventory includes unassigned image slots and retains visibility w
   assert.equal(items[0].target.field, 'poster_url')
   assert.throws(() => content.contentPhotoItems('join_applications', [{ id: 'private', photo_file_path: 'private.jpg' }]))
 })
-test('conductor activity photographs retain their original line index for independent replacement', () => {
+test('only the public conductor activity photo is editable and its replacement preserves all other lines', async () => {
   has('contentPhotoItems')
-  const items = content.contentPhotoItems('conductor', [{ id: 'person-a', name: '지휘자', photo_url: 'https://example.com/profile.jpg', activity_images: '\nhttps://example.com/stage.jpg | 무대 | 설명', is_visible: true }])
+  const previous = '\nhttps://example.com/stage.jpg | 무대 | 설명\nhttps://example.com/archive.jpg | 기록 | 보관'
+  const items = content.contentPhotoItems('conductor', [{ id: 'person-a', name: '지휘자', photo_url: 'https://example.com/profile.jpg', activity_images: previous, is_visible: true }])
   assert.equal(items.length, 2)
   assert.equal(items[1].src, 'https://example.com/stage.jpg')
   assert.equal(items[1].target.index, 1)
   assert.equal(items[1].alt, '무대')
+  const { buildContentPhotoPayload } = await import(model)
+  assert.equal(buildContentPhotoPayload(items[1].target, 'https://example.com/new.jpg').activity_images, previous.replace('stage.jpg', 'new.jpg'))
+  const blank = content.contentPhotoItems('conductor', [{ id: 'person-b', activity_images: '  \n' }])
+  assert.equal(blank[1].src, '')
+  assert.equal(blank[1].target.index, 0)
 })
 test('video photos use YouTube artwork until a custom thumbnail is provided', () => {
   has('contentPhotoItems')

@@ -5,6 +5,7 @@ import { getColorSampleHref } from '../../utils/colorSamplePath'
 import { formatShortDate } from '../../utils/formatDate'
 import { Button } from '../common/Button'
 import { EmptyState } from '../common/EmptyState'
+import { useHomeNoticeTitle } from './useHomeNoticeTitle'
 
 type NoticeProgramNotesProps = {
   emptyDescription?: string
@@ -30,9 +31,10 @@ export function NoticeProgramNotes({
   emptyTitle = '등록된 공지사항이 없습니다',
   notices,
   panelButtonLabel = '전체 보기',
-  panelTitle = '프로그램 노트',
+  panelTitle,
 }: NoticeProgramNotesProps) {
   const { copy: copyText } = useSiteEditor()
+  const heading = useHomeNoticeTitle(panelTitle)
   if (notices.length === 0) {
     return (
       <aside className="notice-program-notes">
@@ -54,7 +56,7 @@ export function NoticeProgramNotes({
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="type-eyebrow text-gold-ink">{copyText("home", "home.fixed.NoticeProgramNotes.dfb14fbb9e", "NOTICE")}</p>
-          <h3 className="type-card-title mt-3 text-navy-deep">{panelTitle}</h3>
+          <h3 className="type-card-title mt-3 text-navy-deep">{heading}</h3>
         </div>
         <Button href="/notices" size="sm" variant="secondary">
           {panelButtonLabel}

@@ -127,3 +127,22 @@ test('English dates expose English segments; original and Korean sample keep nat
   assert.match(render('ko'), /type="date"/)
   assert.equal(renderToStaticMarkup(createElement(SampleDateInput, props)), '<input class="support-pledge__input" id="birth" type="date" value="2000-02-29"/>')
 })
+
+test('a translated notice replaces the original excerpt and article only when it has a new body', () => {
+  const notice = { id: a, content: '본문', summary: '요약', article: { blocks: [] }, is_visible: true }
+  const translatedBody = applyEnglishContent(notice, [translated('notices', a, { content: 'New text' })], 'notice:' + a)
+  assert.equal(translatedBody.content, 'New text')
+  assert.equal(translatedBody.article, undefined)
+  assert.equal(translatedBody.summary, undefined)
+  assert.equal(applyEnglishContent([notice], [translated('notices', a, { title: 'New title' })], 'notices')[0].article, notice.article)
+})
+
+test('English editing lists only connected fields while legacy translations still load', () => {
+  assert.deepEqual(ENGLISH_CONTENT_FIELDS.hero_slides.map(field => field.name), ['title', 'image_alt', 'image_url'])
+  assert.equal(ENGLISH_CONTENT_FIELDS.members.length, 0)
+  assert.ok(!ENGLISH_CONTENT_FIELDS.conductor.some(field => field.name === 'philosophy_body'))
+  assert.ok(!ENGLISH_CONTENT_FIELDS.accompanist.some(field => field.name === 'role'))
+  const heroSlides = [{ id: a, is_visible: true, image_alt: '원본' }]
+  const result = applyEnglishContent({ heroSlides }, [translated('hero_slides', a, { subtitle: 'Legacy', image_alt: 'Concert' })], 'home')
+  assert.equal(result.heroSlides[0].image_alt, 'Concert')
+})

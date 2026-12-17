@@ -8,7 +8,7 @@ const image = (name: string, label: string): EnglishContentField => ({ name, lab
 
 /** Only translated display copy and optional English media belong here.
  * Visibility, IDs, dates, category/filter keys and links are shared metadata. */
-export const ENGLISH_CONTENT_FIELDS = {
+const storedEnglishFields = {
   notices: [text('title', '제목'), body('content', '내용'), image('cover_image_url', '대표 이미지')],
   gallery: [text('title', '제목'), body('description', '설명'), image('image_url', '갤러리 이미지')],
   concerts: [text('title', '제목'), text('location', '공연 장소'), body('description', '소개'), body('program', '프로그램'), body('performers', '출연진'), image('poster_url', '포스터')],
@@ -28,6 +28,16 @@ export const ENGLISH_CONTENT_FIELDS = {
   join_info: [text('title', '제목'), body('description', '설명'), body('target', '지원 대상'), body('parts', '모집 파트'), body('audition_process', '오디션 절차'), body('preparation', '준비 사항'), text('rehearsal_time', '연습 시간'), text('rehearsal_location', '연습 장소')],
   support_settings: [text('title', '약정서 제목'), text('subtitle', '약정 문구'), body('description', '상단 설명'), body('message', '후원 취지 안내문'), body('bank_note', '계좌 안내 문구'), body('form_note', '작성 안내 문구'), body('privacy_notice', '개인정보 안내 문구'), body('print_note', '인쇄 안내 문구'), text('submit_button_label', '제출 버튼 문구'), text('print_button_label', '인쇄 버튼 문구'), body('success_message', '저장 성공 문구'), text('organization_name', '하단 단체명'), body('footer_note', '하단 안내 문구')],
 } satisfies Partial<Record<CmsTableName, EnglishContentField[]>>
+
+// Keep reading existing published translations, but only offer fields consumed by the current site.
+export const ENGLISH_CONTENT_FIELDS = {
+  ...storedEnglishFields,
+  hero_slides: storedEnglishFields.hero_slides.filter(field => ['title', 'image_alt', 'image_url'].includes(field.name)),
+  conductor: storedEnglishFields.conductor.filter(field =>
+    ['name', 'role', 'description', 'bio', 'profile_image_alt', 'profile_summary', 'current_roles'].includes(field.name)),
+  accompanist: storedEnglishFields.accompanist.filter(field => field.name !== 'role'),
+  members: [] as EnglishContentField[],
+}
 
 export type SampleContentResource = keyof typeof ENGLISH_CONTENT_FIELDS
 export type EnglishContentFields = Record<string, string>
@@ -50,7 +60,7 @@ export function validateEnglishContent(resource: SampleContentResource, fields: 
   if (!isSampleContentResource(resource) || !fields || typeof fields !== 'object' || Array.isArray(fields)) return '영문 콘텐츠를 확인해 주세요.'
   if (JSON.stringify(fields).length > 100000) return '영문 콘텐츠는 총 100,000자 이내로 작성해 주세요.'
   for (const [key, value] of Object.entries(fields)) {
-    const config = ENGLISH_CONTENT_FIELDS[resource].find(field => field.name === key)
+    const config = storedEnglishFields[resource].find(field => field.name === key)
     if (!config || typeof value !== 'string' || value.length > 10000 || /<[^>]*>/.test(value)) return '허용된 문구와 이미지 항목만 일반 텍스트로 작성해 주세요.'
     if (value && (config.type === 'image' || config.type === 'url') && !/^(?:https?:\/\/[^\s<>]+|\/(?!\/)[^\s<>]*)$/.test(value)) return `${config.label} 주소를 확인해 주세요.`
     if (value && config.type === 'url' && !isYouTubeUrl(value)) return '영문 영상은 YouTube 또는 youtu.be 주소를 입력해 주세요.'
@@ -102,6 +112,10 @@ export function applyEnglishContent<T>(source: T, translations: readonly Publish
             result.thumbnail_fallback_urls = []
           }
         } else result[key] = content
+      }
+      if (resource === 'notices' && fields.content?.trim()) {
+        delete result.article
+        delete result.summary
       }
       if (resource === 'gallery' && fields.title?.trim()) result.image_alt = fields.title
       if (resource === 'videos' && fields.thumbnail_url?.trim()) { result.thumbnail_url = fields.thumbnail_url; result.thumbnail_fallback_urls = [] }

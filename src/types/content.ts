@@ -252,6 +252,8 @@ export interface Concert {
 }
 
 export interface Notice {
+  summary?: string
+  article?: import('../lib/noticeArticle').NoticeArticleData
   id: string
   title: string
   category: NoticeCategory

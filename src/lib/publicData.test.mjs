@@ -7,6 +7,7 @@ const concertFixtureKey = '__smyc_public_concert_fixture__'
 const vite = await createServer({
   appType: 'custom',
   configFile: false,
+  envDir: false,
   logLevel: 'silent',
   root: process.cwd(),
   server: { middlewareMode: true },
@@ -146,6 +147,136 @@ test('does not hide unrelated concert read errors by falling back to the legacy 
   }
 })
 
+const noticeArticle = (importantUntil = '') => 'SMYC_NOTICE_V1:' + JSON.stringify({
+  summary: '  행사 요약  ', importantUntil,
+  blocks: [
+    { type: 'heading', text: '음악회' },
+    { type: 'paragraph', text: '방문 **안내**' },
+    { type: 'image', url: 'https://example.org/cover.jpg', alt: '공연장', caption: '무대 전경' },
+    { type: 'link', text: '프로그램 보기', url: 'https://example.org/program' },
+    { type: 'link', text: '제외할 링크', url: 'javascript:void(0)' },
+  ],
+})
+
+function noticeRow(id, date, overrides = {}) {
+  return {
+    id, title: id, category: 'concert', created_at: date, updated_at: date,
+    content: '원문 그대로', is_visible: true, is_important: false, ...overrides,
+  }
+}
+
+// Model Supabase's projection and filtering; fixtures arrive in the requested server order.
+function stubNoticeQueries(rows, extendedError = null) {
+  const calls = []
+  globalThis[concertFixtureKey] = {
+    from(table) {
+      assert.equal(table, 'notices')
+      const call = { filters: [], order: [] }
+      calls.push(call)
+      const query = {
+        select(columns) { call.columns = columns.split(','); return query },
+        eq(key, value) { call.filters.push([key, value]); return query },
+        order(key, options) { call.order.push([key, options.ascending]); return query },
+        limit(value) { call.limit = value; return query },
+        maybeSingle() { call.single = true; return query },
+        then(resolve, reject) {
+          const filtered = rows.filter(row => call.filters.every(([key, value]) => row[key] === value))
+          const projected = filtered.slice(0, call.limit).map(row =>
+            Object.fromEntries(call.columns.map(key => [key, row[key]])),
+          )
+          const result = extendedError && call.columns.includes('attachments')
+            ? failure(extendedError)
+            : success(call.single ? projected[0] ?? null : projected)
+          return Promise.resolve(result).then(resolve, reject)
+        },
+      }
+      return query
+    },
+  }
+  return calls
+}
+
+test('expired notices lose priority and the home page recovers the missing third public result', async () => {
+  const rows = [
+    noticeRow('hidden', '2026-11-01', { is_visible: false, is_important: true }),
+    noticeRow('expired', '2024-02-01', { is_important: true, content: noticeArticle('2001-01-01') }),
+    noticeRow('active', '2024-01-01', { is_important: true, content: noticeArticle(publicData.getSeoulDateString()) }),
+    noticeRow('latest', '2026-01-01'),
+    noticeRow('next', '2025-01-01'),
+  ]
+  const calls = stubNoticeQueries(rows)
+  const list = await publicData.getPublicNotices()
+  const home = await publicData.getPublicNotices({ limit: 3 })
+  assert.deepEqual(list.data.map(row => row.id), ['active', 'latest', 'next', 'expired'])
+  assert.deepEqual(list.data.map(row => row.is_important), [true, false, false, false])
+  assert.deepEqual(home.data.map(row => row.id), ['active', 'latest', 'next'])
+  assert.deepEqual(calls.map(call => call.limit), [undefined, 3, undefined])
+  for (const call of calls) {
+    assert.deepEqual(call.filters, [['is_visible', true]])
+    assert.deepEqual(call.order, [['is_important', false], ['created_at', false]])
+  }
+  const normal = stubNoticeQueries(rows.filter(row => row.id !== 'expired'))
+  const fresh = await publicData.getPublicNotices({ limit: 3 })
+  assert.deepEqual(fresh.data.map(row => row.id), ['active', 'latest', 'next'])
+  assert.equal(normal.length, 1)
+})
+
+test('public notices preserve legacy text and expose safe article text, summary and resources on both routes', async () => {
+  const path = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/YWJj.pdf'
+  const article = noticeRow('story', '2026-01-02', {
+    content: noticeArticle(), external_url: 'https://example.org/more', attachments: [path, path, 'bad'],
+  })
+  stubNoticeQueries([article, noticeRow('plain', '2026-01-01')])
+  const list = await publicData.getPublicNotices()
+  const detail = await publicData.getPublicNoticeById('story')
+  assert.deepEqual(detail.data, list.data[0])
+  assert.equal(detail.data.summary, '행사 요약')
+  assert.equal(detail.data.content, '음악회\n\n방문 안내\n\n무대 전경\n\n프로그램 보기')
+  assert.deepEqual(detail.data.article.blocks.map(block => block.type), ['heading', 'paragraph', 'image', 'link'])
+  assert.deepEqual(detail.data.attachments, [path])
+  assert.equal(detail.data.external_url, article.external_url)
+  assert.equal(list.data[1].content, '원문 그대로')
+  assert.equal(list.data[1].article, undefined)
+})
+
+test('missing attachment fields retry the same public list and detail constraints on legacy schemas', async () => {
+  for (const error of [
+    { code: '42703', message: 'column notices.external_url does not exist' },
+    { code: 'PGRST204', message: "Could not find the 'attachments' column of 'notices' in the schema cache" },
+  ]) {
+    const calls = stubNoticeQueries([
+      noticeRow('hidden', '2026-02-02', { is_visible: false }),
+      noticeRow('show', '2026-01-01', { external_url: 'https://example.org' }),
+    ], error)
+    const list = await publicData.getPublicNotices()
+    const detail = await publicData.getPublicNoticeById('hidden')
+    assert.deepEqual(list.data.map(row => row.id), ['show'])
+    assert.equal(list.data[0].external_url, undefined)
+    assert.deepEqual(detail, success(null))
+    assert.equal(calls.length, 4)
+    assert.deepEqual(calls[1].filters, [['is_visible', true]])
+    assert.deepEqual(calls[3].filters, [['id', 'hidden'], ['is_visible', true]])
+    for (const i of [0, 2]) {
+      assert.deepEqual(calls[i], { ...calls[i + 1], columns: [...calls[i + 1].columns, 'external_url', 'attachments'] })
+    }
+  }
+})
+
+test('permission failures and unrelated missing notice columns are never masked by a retry', async () => {
+  for (const error of [
+    { code: '42501', message: 'permission denied for column attachments' },
+    { code: '42703', message: 'column notices.content does not exist' },
+  ]) {
+    const calls = stubNoticeQueries([], error)
+    const list = await publicData.getPublicNotices()
+    const detail = await publicData.getPublicNoticeById('story')
+    assert.ok(list.error && detail.error)
+    assert.equal(list.data, null)
+    assert.equal(detail.data, null)
+    assert.equal(calls.length, 2)
+  }
+})
+
 function createConcert({
   date,
   id,
@@ -179,6 +310,133 @@ function success(data) {
 function failure(error) {
   return { data: null, error }
 }
+
+// Simulate an over-complete transport response so we test both the request
+// projection and what components actually receive. No live tables are queried.
+function stubPublicReads(rows, queryError = () => null, memberError = null) {
+  const calls = []
+  function from(table) {
+    const call = { table, filters: [] }
+    calls.push(call)
+    const query = {
+      select(columns) { call.fields = columns.split(','); return query },
+      eq(...filter) { call.filters.push(filter); return query },
+      order() { return query },
+      limit() { return query },
+      maybeSingle() { call.single = true; return query },
+      then(resolve, reject) {
+        const error = queryError(call)
+        const records = rows[table] ?? []
+        return Promise.resolve(error ? failure(error) : success(call.single ? records[0] ?? null : records))
+          .then(resolve, reject)
+      },
+    }
+    return query
+  }
+  globalThis[concertFixtureKey] = {
+    from,
+    rpc(name) {
+      if (name === 'get_public_members') return memberError ? failure(memberError) : success([])
+      assert.equal(name, 'get_public_sponsors')
+      return from(name)
+    },
+  }
+  return calls
+}
+
+test('public settings, copy, directions and profiles exclude editor metadata, private notes and obsolete contacts', async () => {
+  const visible = { id: 'example', is_visible: true, internal_notes: 'PRIVATE' }
+  const calls = stubPublicReads({
+    site_settings: [{ ...visible, site_title: '예시', email: 'choir@example.org', home_about_title: 'PRIVATE' }],
+    site_texts: [{ key: 'sample', value: '공개', is_active: true, updated_by: 'PRIVATE', description: 'PRIVATE' }],
+    locations: [{ ...visible, address: '예시 주소', phone: 'PRIVATE', email: 'PRIVATE', fax: 'PRIVATE' }],
+    support_settings: [{ ...visible, contact_phone: '공식 전화', enable_online_submission: true }],
+    conductor: [{ ...visible, profile_summary: '공개 프로필', message: 'PRIVATE', hero_quote: 'PRIVATE' }],
+    accompanist: [{ ...visible, role: 'PRIVATE', message: '공개 인사말' }, { is_visible: false, name: 'PRIVATE' }],
+    get_public_sponsors: [{ ...visible, name: '공개 명칭' }, { is_visible: false, name: 'PRIVATE' }],
+  })
+  const [about, contact] = await Promise.all([publicData.getPublicAboutData(), publicData.getPublicContactData()])
+  assert.equal(about.error, null)
+  assert.equal(contact.error, null)
+  assert.equal(about.data.conductor.profile_summary, '공개 프로필')
+  assert.equal(about.data.accompanists[0].message, '공개 인사말')
+  assert.equal(contact.data.location.address, '예시 주소')
+  assert.equal(contact.data.siteSettings.email, 'choir@example.org')
+  assert.equal(contact.data.supportSettings.contact_phone, '공식 전화')
+  assert.equal(contact.data.siteTexts[0].value, '공개')
+  assert.equal(contact.data.sponsors[0].name, '공개 명칭')
+  assert.doesNotMatch(JSON.stringify([about, contact]), /PRIVATE/)
+  const excluded = {
+    conductor: ['hero_quote', 'message'], accompanist: ['role'], locations: ['phone', 'fax', 'email'],
+    site_texts: ['label', 'description', 'updated_by'], site_settings: ['home_about_title'],
+  }
+  for (const { table, fields, filters } of calls) {
+    assert.deepEqual(filters, [[table === 'site_texts' ? 'is_active' : 'is_visible', true]])
+    for (const key of ['*', 'internal_notes', ...(excluded[table] ?? [])]) assert.ok(!fields.includes(key), table + '.' + key)
+  }
+})
+
+test('legacy public reads remove only missing optional fields and retain visibility filters', async () => {
+  const missing = { locations: 'image_caption', site_texts: 'default_value', support_settings: 'enable_online_submission' }
+  const calls = stubPublicReads({
+    support_settings: [{ is_visible: true }], locations: [{ is_visible: true, image_url: '/images/map.jpg' }],
+  }, ({ table, fields }) => {
+    const key = missing[table]
+    if (!key || !fields.includes(key)) return null
+    return table === 'site_texts'
+      ? { code: 'PGRST204', message: "Could not find the 'default_value' column of 'site_texts' in the schema cache" }
+      : { code: '42703', message: 'column ' + table + '.' + key + ' does not exist' }
+  })
+  const result = await publicData.getPublicContactData()
+  assert.equal(result.error, null)
+  assert.equal(result.data.supportSettings.enable_online_submission, false)
+  assert.equal(result.data.location.image_url, '/images/map.jpg')
+  for (const [table, key] of Object.entries(missing)) {
+    const [first, retry, ...extra] = calls.filter(call => call.table === table)
+    assert.deepEqual(extra, [])
+    assert.deepEqual(retry, { ...first, fields: first.fields.filter(field => field !== key) })
+  }
+})
+
+test('profile access errors do not weaken public field or row restrictions', async () => {
+  for (const error of [
+    { code: '42501', message: 'permission denied for column profile_summary' },
+    { code: '42703', message: 'column conductor.is_visible does not exist' },
+  ]) {
+    const calls = stubPublicReads({}, call => call.table === 'conductor' ? error : null)
+    const result = await publicData.getPublicAboutData()
+    assert.ok(result.error)
+    assert.equal(calls.filter(call => call.table === 'conductor').length, 1)
+  }
+})
+
+test('only a missing roster RPC allows the non-identifying legacy roster query', async () => {
+  const rows = { members: [{ id: 'one', part: 'alto', name: 'PRIVATE', name_en: 'PRIVATE', photo_url: 'PRIVATE' }] }
+  const calls = stubPublicReads(rows, undefined, { code: 'PGRST202', message: 'get_public_members does not exist' })
+  const result = await publicData.getPublicAboutData()
+  const legacy = calls.find(call => call.table === 'members')
+  assert.deepEqual(legacy.fields, ['id', 'part', 'group_type', 'display_order'])
+  assert.deepEqual(legacy.filters, [['is_visible', true]])
+  assert.equal(result.data.members[0].display_name, null)
+  assert.equal(result.data.members[0].display_name_en, null)
+  assert.doesNotMatch(JSON.stringify(result.data.members), /PRIVATE/)
+  const denied = stubPublicReads(rows, undefined, { code: '42501', message: 'permission denied for get_public_members' })
+  assert.ok((await publicData.getPublicAboutData()).error)
+  assert.ok(!denied.some(call => call.table === 'members'))
+})
+
+test('notice covers and popup images use the same URL checks on the public routes', async () => {
+  for (const [source, expected] of [
+    ['/images/notices/spring.jpg', '/images/notices/spring.jpg'],
+    [' https://example.org/popup.jpg ', 'https://example.org/popup.jpg'],
+    ['data:text/plain,test', ''], ['//example.org/popup.jpg', ''], ['not-a-url', ''], [null, ''],
+  ]) {
+    const row = { ...noticeRow('notice', '2026-12-01'), image_url: source, cover_image_url: source }
+    stubPublicReads({ popup_notices: [row], notices: [row] })
+    assert.equal((await publicData.getPublicPopupNotices()).data[0].image_url, expected)
+    assert.equal((await publicData.getPublicNoticeById('notice')).data.cover_image_url, expected)
+  }
+})
 
 function createHomeFallback(overrides = {}) {
   return {
@@ -355,4 +613,42 @@ test('public staff roles allow only approved classifications for non-accompanist
     { staff_role: 'playing_coach', group_type: 'university' },
     { staff_role: null },
   ]) assert.equal('staff_role' in publicData.mapPublicMember({ ...row, ...override }), false)
+})
+
+test('the public join guide receives the configured dates and falls back only for missing date columns', async () => {
+  for (const code of [null, '42703', 'PGRST204', '42501']) {
+    const calls = []
+    const dates = { recruitment_starts_at: '2026-11-01T01:00:00Z', recruitment_ends_at: '2027-01-01T07:00:00Z' }
+    globalThis[concertFixtureKey] = { from(table) {
+      let period
+      const query = {
+        select(columns) {
+          if (table === 'join_info') {
+            calls.push(columns)
+            period = Object.keys(dates).every(key => columns.split(',').includes(key))
+            assert.ok(!columns.includes('application_url'))
+          }
+          return query
+        },
+        eq(key, value) { assert.deepEqual([key, value], ['is_visible', true]); return query },
+        limit() { return query },
+        order() { return { data: [], error: null } },
+        maybeSingle() {
+          if (period && code) return { data: null, error: { code, message: 'join_info.recruitment_starts_at' } }
+          return { data: { id: 'guide', is_visible: true, ...(period ? dates : {}) }, error: null }
+        },
+      }
+      return query
+    } }
+    const { data, error } = await publicData.getPublicJoinData()
+    if (code === '42501') {
+      assert.ok(error)
+      assert.equal(calls.length, 1)
+    } else {
+      assert.equal(error, null)
+      assert.equal(data.joinInfo.id, 'guide')
+      assert.equal(calls.length, code ? 2 : 1)
+      assert.equal(data.joinInfo.recruitment_ends_at, code ? undefined : dates.recruitment_ends_at)
+    }
+  }
 })

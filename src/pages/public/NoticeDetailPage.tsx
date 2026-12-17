@@ -4,15 +4,17 @@ import { workflowCopy, workflowDate, workflowTextLanguage } from '../../componen
 import { FormattedCopy } from '../../components/site-editor/FormattedCopy'
 import { useSiteEditor } from '../../components/site-editor/useSiteEditor'
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 
 import { ErrorState } from '../../components/common/ErrorState'
 import { LoadingState } from '../../components/common/LoadingState'
 import { SeoHead } from '../../components/common/SeoHead'
 import { OptimizedImage } from '../../components/common/OptimizedImage'
 import { formatNoticeDate, getNoticeCategoryLabel } from '../../components/notices/noticeViewModel'
+import { NoticeArticle } from '../../components/notices/NoticeArticle'
 import { NoticeResources } from '../../components/notices/NoticeResources'
 import { useNoticeDetailData } from '../../hooks/usePublicData'
+import { noticeArticleText } from '../../lib/noticeArticle'
 import { usePageCopy } from '../../components/site-editor/usePageCopy'
 import '../../styles/notices-page.css'
 
@@ -26,13 +28,20 @@ export function NoticeDetailPage() {
   const noticeData = useNoticeDetailData(noticeId)
   const [failedImage, setFailedImage] = useState('')
   const notice = noticeData.data?.is_visible ? noticeData.data : null
+  // A translated or independently edited plain body supersedes stale blocks.
+  const article = notice?.article && noticeArticleText(notice.article) === notice.content ? notice.article : null
   const listSearch = searchParams.toString()
-  const listLocation = { pathname: '/notices', search: listSearch ? `?${listSearch}` : '' }
+  const { state } = useLocation()
+  const listLocation = {
+    pathname: '/notices',
+    search: listSearch ? `?${listSearch}` : '',
+    hash: state?.fromNoticeList && noticeId ? `#notice-row-${encodeURIComponent(noticeId)}` : '',
+  }
 
   return (
     <div className="notices-page">
       <SeoHead
-        description={notice?.content || translate('서울모테트청소년합창단 공지 상세')}
+        description={article?.summary || notice?.content || translate('서울모테트청소년합창단 공지 상세')}
         image={notice?.cover_image_url}
         noIndex={!noticeData.isLoading && !notice}
         path={noticeId ? `/notices/${encodeURIComponent(noticeId)}` : '/notices'}
@@ -87,7 +96,11 @@ export function NoticeDetailPage() {
                 transform={{ quality: 85, resize: 'contain', width: 1280, widths: [640, 960, 1280] }}
               />
             ) : null}
-            {notice.content || (!notice.external_url && !notice.attachments?.length) ? (
+            {article ? (
+              <div lang={workflowTextLanguage(notice.content, english)}>
+                <NoticeArticle article={article} />
+              </div>
+            ) : notice.content || (!notice.external_url && !notice.attachments?.length) ? (
               <div className="notices-page__body" lang={workflowTextLanguage(notice.content, english)}>{notice.content || <FormattedCopy page="notice-detail" id="notice-detail.bodyEmpty" text={t('bodyEmpty')}>{t('bodyEmpty')}</FormattedCopy>}</div>
             ) : null}
             <NoticeResources key={notice.id} notice={notice} />

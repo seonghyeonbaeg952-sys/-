@@ -30,19 +30,18 @@ export function contentPhotoItems(table: PhotoTable, rows: ContentRow[]): Conten
     const name = string(row[source.nameField]).trim() || source.title
     const item = (src: string, alt: string, index?: number): ContentPhotoItem => ({
       key: `${table}:${row.id}:${source.field}${index === undefined ? '' : `:${index}`}`,
-      title: `${name}${index === undefined ? '' : ` · 활동사진 ${index + 1}`}`, sourceTitle: source.title, src, alt,
+      title: index === undefined ? name : `${name} · 활동사진`, sourceTitle: source.title, src, alt,
       visible: row.is_visible !== false, folder: source.folder, manager: source.manager,
       href: table === 'concerts' || table === 'notices' ? `${source.href}/${row.id}` : source.href,
       target: { table, field: source.field, altField: source.altField, id: row.id, index, previous, previousAlt: source.altField ? typeof row[source.altField] === 'string' ? row[source.altField] as string : null : undefined },
     })
     if (source.field === 'activity_images') {
       const lines = (previous || '').split('\n')
-      const entries = lines.flatMap((line, index) => {
-        if (!line.trim()) return []
-        const [src, alt] = line.split('|').map(value => value.trim())
-        return [item(src, alt || name, index)]
-      })
-      return entries.length ? entries : [item('', name, 0)]
+      // The profile displays the first nonblank line. Keep the full original for edits.
+      const index = lines.findIndex(line => line.trim().length > 0)
+      if (index < 0) return [item('', name, 0)]
+      const [src, alt] = lines[index].split('|').map(value => value.trim())
+      return [item(src, alt || name, index)]
     }
     const automaticVideo = table === 'videos' && /^[a-zA-Z0-9_-]{11}$/.test(string(row.youtube_id)) ? `https://img.youtube.com/vi/${row.youtube_id}/hqdefault.jpg` : ''
     return [item(previous || automaticVideo, string(source.altField ? row[source.altField] : '') || name)]

@@ -26,6 +26,38 @@ after(async () => {
   await vite.close()
 })
 
+test('only the landing view previews a past concert and each explicit period counts its own rows', () => {
+  const model = concertScheduleModel
+  const schedule = model.buildConcertSchedule([
+    { id: 'upcoming', date: '2030-02-01' }, { id: 'latest', date: '2025-02-01' },
+    { id: 'first', date: '2024-02-01' }, { id: 'second', date: '2024-01-01' },
+    { id: 'hidden', date: '2024-03-01', is_visible: false },
+  ], '2026-12-01')
+  const results = (period, archiveYear = '', hasFilters = false) =>
+    model.concertResults(schedule, { period, hasFilters, archiveYear })
+  assert.deepEqual(results(null).displayedArchiveRows.map(row => row.id), ['latest'])
+  assert.equal(results(null).resultCount, 2)
+  assert.equal(results('upcoming').resultCount, 1)
+  assert.deepEqual(results('upcoming', '2025').displayedArchiveRows, [])
+  assert.equal(results('all').resultCount, 4)
+  assert.equal(results(null, '', true).resultCount, 4)
+  assert.equal(results('past').resultCount, 3)
+  assert.equal(results('past', '2024').totalCount, 4)
+  assert.deepEqual(results('past', '2024').displayedArchiveRows.map(row => row.id), ['first', 'second'])
+  assert.equal(results('past', '1999').resultCount, 3)
+})
+
+test('a matching search in the other period does not inflate the selected count', () => {
+  const model = concertScheduleModel
+  const rows = [{ id: 'concert', title: '정기 연주회', date: '2030-01-01', location: '서울', category: 'regular' }]
+  const filters = { query: '정기연주회', year: '2030', category: 'regular' }
+  const schedule = model.buildConcertSchedule(model.filterConcerts(rows, filters), '2026-12-01')
+  const result = model.concertResults(schedule, { period: 'past', hasFilters: true, archiveYear: '' })
+  assert.equal(result.resultCount, 0)
+  assert.equal(result.totalCount, 1)
+  assert.deepEqual(model.filterConcerts(rows, { ...filters, year: '20' }), [])
+})
+
 test('concert copy keeps body breaks and distinguishes label lines from ordinary prose', () => {
   assert.deepEqual(concertScheduleModel.concertDescriptionBlocks(
     '안내입니다.\r\n문장이 이어집니다.\r\n \r\n예매·할인\r\n첫 줄\r\n다음 줄\n\nTickets & Access\nDetails\n\n2026. 12. 21.\n19:30\n\n단독 문단',

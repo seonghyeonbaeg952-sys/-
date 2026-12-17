@@ -1,12 +1,15 @@
+import { createHash } from 'node:crypto'
 import { defineConfig, type Connect } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import deployment from './vercel.json'
+import deployment from './vercel.json' with { type: 'json' }
 
 // Exercise the deployment policy locally too; keep one canonical definition.
 const securityHeaders = Object.fromEntries(deployment.headers.filter(rule => rule.source === '/(.*)').flatMap(rule =>
   rule.headers.map(({ key, value }) => [key, value])))
 const localHeaders = { ...securityHeaders, 'X-Robots-Tag': 'noindex' }
+// Only the dev server injects the React Refresh preamble. Preview uses the deployment CSP.
+const refreshHash = createHash('sha256').update(react.preambleCode.replace('__BASE__', '/')).digest('base64')
 
 const fontHeaderRules = deployment.headers.flatMap(rule => {
   const link = rule.headers.find(({ key }) => key === 'Link')
@@ -58,7 +61,11 @@ export default defineConfig({
   }],
   preview: { headers: localHeaders },
   server: {
-    headers: localHeaders,
+    headers: {
+      ...localHeaders,
+      'Content-Security-Policy': securityHeaders['Content-Security-Policy']
+        .replace("script-src 'self'", `script-src 'self' 'sha256-${refreshHash}'`),
+    },
     host: '127.0.0.1',
     port: 5175,
     strictPort: true,

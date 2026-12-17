@@ -7,6 +7,7 @@ import type { CmsMutationPayload, CmsRecord, CmsValue } from '../../types/cms'
 import { Button } from '../common/Button'
 import { AdminFormField } from './AdminFormField'
 import { ImageUploader, type ImageUploadState } from './ImageUploader'
+import { StagedImageField, type StagedImageHandle } from './StagedImageField'
 import { AdminSelect, type AdminSelectOption } from './AdminSelect'
 import { AdminSwitch } from './AdminSwitch'
 import { AdminTextarea } from './AdminTextarea'
@@ -26,6 +27,9 @@ export type AdminFieldType =
   | 'url'
 
 type CustomFieldProps = {
+  values: Readonly<FormValues>
+  error?: string
+  onChangeFields: (changes: CmsMutationPayload) => void
   disabled: boolean
   id: string
   value: CmsValue | undefined
@@ -58,6 +62,7 @@ export type AdminFieldConfig<TRow extends CmsRecord> = {
   section?: string
   type: AdminFieldType
   uploadCommitHint?: string
+  uploadOnSave?: boolean
   getTextFeedback?: (value: string) => { count: string; warning?: string }
 }
 
@@ -158,6 +163,12 @@ export function AdminRecordForm<TRow extends CmsRecord>({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [uploadStates, setUploadStates] = useState<Record<string, ImageUploadState>>({})
   const uploadStatesRef = useRef<Record<string, ImageUploadState>>({})
+  const stagedImages = useRef<Record<string, StagedImageHandle | null>>({})
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const submitLock = useRef(false)
   const valuesRef = useRef(values)
   const busy = disabled || isSubmitting
@@ -261,6 +272,13 @@ export function AdminRecordForm<TRow extends CmsRecord>({
     )
 
     try {
+      for (const field of fields) {
+        if (field.type !== 'image' || !field.uploadOnSave) continue
+        const handle = stagedImages.current[field.name]
+        if (handle) payload[field.name] = await handle.prepare()
+        if (!mounted.current) return
+        if (String(payload[field.name]).startsWith('blob:')) throw new Error('사진 업로드를 완료하지 못했습니다.')
+      }
       const didSave = await onSubmit(payload)
       if (didSave) setSavedValues(snapshot)
     } catch {
@@ -288,6 +306,13 @@ export function AdminRecordForm<TRow extends CmsRecord>({
     if (field.type === 'custom') {
       return <div className={field.fullWidth ? 'md:col-span-2' : undefined} key={field.name}>
         <CustomField
+          values={values}
+          error={errors[field.name]}
+          onChangeFields={(changes) => {
+            for (const [name, next] of Object.entries(changes)) {
+              if (next !== undefined && fields.some(item => item.name === name && !item.readOnly)) setValue(name, next)
+            }
+          }}
           disabled={Boolean(commonProps.disabled)}
           id={fieldId}
           onChange={next => setValue(field.name, next)}
@@ -309,6 +334,23 @@ export function AdminRecordForm<TRow extends CmsRecord>({
           />
           {textFeedback ? <div className="mt-2 text-xs leading-5"><p className="text-text-muted">{textFeedback.count}</p>{textFeedback.warning ? <p className="text-state-error" role="status">{textFeedback.warning}</p> : null}</div> : null}
         </div>
+      )
+    }
+
+    if (field.type === 'image' && field.uploadOnSave) {
+      const original = initialValues[field.name]
+      return (
+        <StagedImageField
+          key={field.name}
+          id={fieldId}
+          ref={handle => { stagedImages.current[field.name] = handle }}
+          label={field.label}
+          folder={field.folder ?? 'notices'}
+          disabled={commonProps.disabled}
+          original={typeof original === 'string' ? original : ''}
+          value={typeof value === 'string' ? value : ''}
+          onChange={next => setValue(field.name, next)}
+        />
       )
     }
 
@@ -449,7 +491,7 @@ export function AdminRecordForm<TRow extends CmsRecord>({
       <div
         className={
           stickyActions
-            ? 'sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t border-line-default bg-bg-warm-white/95 px-4 py-4 shadow-[0_-12px_24px_rgb(16_35_63/0.06)] backdrop-blur sm:-mx-5 sm:flex-row sm:justify-end sm:px-5'
+            ? 'admin-record-actions sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t border-line-default bg-bg-warm-white px-4 py-4 shadow-[0_-12px_24px_rgb(16_35_63/0.06)] sm:-mx-5 sm:flex-row sm:justify-end sm:px-5'
             : 'flex flex-col gap-3 border-t border-line-default pt-5 sm:flex-row sm:justify-end'
         }
       >

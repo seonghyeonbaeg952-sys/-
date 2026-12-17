@@ -1,6 +1,7 @@
 import { FormattedCopy } from '../../site-editor/FormattedCopy'
 import { useSiteEditor } from '../../site-editor/useSiteEditor'
 import { HomeCopy } from '../../home/HomeCopy'
+import { useHomeNoticeTitle } from '../../home/useHomeNoticeTitle'
 import type { Notice } from '../../../types/content'
 import { getColorSampleHref } from '../../../utils/colorSamplePath'
 import { formatShortDate } from '../../../utils/formatDate'
@@ -30,20 +31,22 @@ export function HomeV4ProgramNoticeStrip({
   emptyTitle = '등록된 공지사항이 없습니다',
   notices,
   panelButtonLabel = '전체 보기',
-  panelTitle = '프로그램 노트',
+  panelTitle,
 }: HomeV4ProgramNoticeStripProps) {
   const { copy: copyText } = useSiteEditor()
+  const heading = useHomeNoticeTitle(panelTitle)
+  const accessibleTitle = useHomeNoticeTitle(copyText("home", "home.fixed.HomeV4ProgramNoticeStrip.0fc2f8b46a", "공지사항"))
   const visibleNotices = notices.filter(notice => notice.is_visible).slice(0, 3)
 
   return (
     <aside
-      aria-label={copyText("home", "home.fixed.HomeV4ProgramNoticeStrip.0fc2f8b46a", "프로그램 노트")}
+      aria-label={accessibleTitle}
       className="home-v4-program-note"
       data-empty={visibleNotices.length === 0 ? 'true' : undefined}
     >
       <div className="home-v4-program-note__heading">
         <p>{copyText("home", "home.fixed.HomeV4ProgramNoticeStrip.dfb14fbb9e", "NOTICE")}</p>
-        <h3><HomeCopy sourceKey="home.concertProgram.noticePanelTitle" text={panelTitle} /></h3>
+        <h3><HomeCopy sourceKey="home.concertProgram.noticePanelTitle" text={heading} /></h3>
       </div>
 
       <TransitionLink

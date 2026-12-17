@@ -118,8 +118,8 @@ export function AdminDashboardPage() {
       value: summary.upcomingConcerts,
     },
     {
-      title: '공개 중요 공지',
-      description: '현재 공개 중인 중요 공지',
+      title: '중요 표시한 공개 공지',
+      description: '고정 기간이 끝난 공지도 포함',
       href: '/admin/notices',
       value: summary.importantNotices,
     },

@@ -17,10 +17,52 @@ dist-ssr
 /design-assets/
 /prototypes/
 /figma-performance-static-note-check.png
+# Local secrets and service credentials
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.local
+.npmrc
+.pypirc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.kdbx
+id_rsa
+id_ed25519
+*.service-account.json
+service-account*.json
+service_account*.json
+
+# Browser profiles, auth state and local QA output
+/.codex-artifacts/
+/tmp/
+/playwright-report/
+/test-results/
+**/.auth/
+**/user-data-dir/
+**/browser-profile*/
+**/chrome-profile*/
+**/edge-profile*/
+**/playwright-profile*/
+**/profile-*/Default/
+**/Default/Network/
+**/Local State
+**/Login Data*
+**/Cookies
+**/Cookies-journal
+**/Web Data*
+**/History
+**/History-journal
+**/storageState*.json
+**/storage-state*.json
+*.har
+*.sqlite
+*.sqlite3
+*.db
+*.dump
 
 # Editor directories and files
 .vscode/*

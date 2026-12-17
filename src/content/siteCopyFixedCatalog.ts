@@ -592,18 +592,11 @@ export const fixedCopyDefinitions: SiteCopyDefinition[] = [
     "defaultValue": "공연 템플릿을 준비하고 있습니다."
   },
   {
-    "key": "home.fixed.HomeV4ProgramNoticeStrip.f34c03131f",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "SEOUL MOTET YOUTH CHOIR",
-    "defaultValue": "SEOUL MOTET YOUTH CHOIR"
-  },
-  {
     "key": "home.fixed.HomeV4ProgramNoticeStrip.0fc2f8b46a",
     "page": "home",
     "section": "홈 고정 안내",
-    "label": "프로그램 노트",
-    "defaultValue": "프로그램 노트"
+    "label": "공지사항",
+    "defaultValue": "공지사항"
   },
   {
     "key": "home.fixed.HomeV4ProgramNoticeStrip.dfb14fbb9e",
@@ -723,20 +716,6 @@ export const fixedCopyDefinitions: SiteCopyDefinition[] = [
     "section": "소개 보조 문구",
     "label": "기본 소개 정보로 표시 중입니다",
     "defaultValue": "기본 소개 정보로 표시 중입니다"
-  },
-  {
-    "key": "about.fixed.AboutPage.ec4ecc14f8",
-    "page": "about",
-    "section": "소개 보조 문구",
-    "label": "LOCATION",
-    "defaultValue": "LOCATION"
-  },
-  {
-    "key": "about.fixed.AboutPage.46d7c6aaf1",
-    "page": "about",
-    "section": "소개 보조 문구",
-    "label": "오시는 길",
-    "defaultValue": "오시는 길"
   },
   {
     "key": "common.fixed.MapPreview.ec4ecc14f8",

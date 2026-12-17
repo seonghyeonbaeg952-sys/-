@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 // Explicit regression inventory. Archived visual-prototype contracts are not
 // included through a broad glob; their status is tracked separately.
 const tests = [
+  'scripts/check-repository.test.mjs',
   'src/styles/publicRefinement.browser.test.mjs',
   'src/styles/homeControlTargets.browser.test.mjs',
   'src/styles/memberRosterColumns.browser.test.mjs',
@@ -36,6 +37,10 @@ const tests = [
   'src/hooks/useUnsavedChangesGuard.test.mjs',
   'src/components/admin/AdminSingleRecordSection.test.mjs',
   'src/components/admin/AdminRecordForm.test.mjs',
+  'src/components/admin/adminMenuSearch.test.mjs',
+  'src/components/admin/StagedImageField.test.mjs',
+  'src/pages/admin/AdminHelpPage.test.mjs',
+  'src/pages/admin/AdminManagementFields.test.mjs',
   'src/components/admin/AdminRecordForm.safety.test.mjs',
   'src/components/admin/AdminRouteLoading.test.mjs',
   'src/components/layout/publicPageReadiness.test.mjs',
@@ -70,6 +75,10 @@ const tests = [
   'src/components/about/MembersArchive.contract.test.mjs',
   'src/components/gallery/galleryViewModel.test.mjs',
   'src/lib/noticeResources.test.mjs',
+  'src/lib/noticeArticle.test.mjs',
+  'src/components/notices/noticeViewModel.test.mjs',
+  'src/components/home/ResponsiveConcertNews.test.mjs',
+  'src/components/sample/home-v4/HomeV4ProgramNoticeStrip.contract.test.mjs',
   'src/components/join/joinApplicationModel.test.mjs',
   'src/lib/joinApplications.test.mjs',
   'src/lib/joinRecruitment.test.mjs',
@@ -93,6 +102,7 @@ const tests = [
   'src/components/contact/SupportPledgeForm.test.mjs',
   'src/lib/homeContent.contract.test.mjs',
   'src/lib/vercelDeployment.contract.test.mjs',
+  'src/lib/deploymentHeaders.test.mjs',
   'src/features/site-photos/sitePhotoModel.test.mjs',
   'src/features/site-photos/sitePhotoApi.test.mjs',
   'src/features/site-photos/sitePhotoContent.test.mjs',

@@ -87,3 +87,53 @@ test('notice searches tolerate spaces in Korean titles and line breaks in text',
     assert.deepEqual(model.filterNotices(items, { query, category: 'all', importantOnly: false }), items)
   }
 })
+
+test('the excerpt includes a late hit and keeps original spacing and full-width digits', () => {
+  const text = '앞'.repeat(200) + '제１２회\n 정기연주회' + '뒤'.repeat(140)
+  const hit = model.getNoticePreview(text, '제12회정기연주회', true)
+  assert.equal(hit.match, '제１２회 정기연주회')
+  assert.equal(hit.before, '…' + '앞'.repeat(38))
+  assert.ok(hit.after.endsWith('…'))
+  assert.equal((hit.before + hit.match + hit.after).length, 112)
+})
+
+test('notice previews preserve untrusted text as text and handle a nonmatching title', () => {
+  const text = '봄 <b>Festival</b> 2026'
+  assert.deepEqual(model.getNoticePreview(text, 'FESTIVAL'), { before: '봄 <b>', match: 'Festival', after: '</b> 2026' })
+  assert.deepEqual(model.getNoticePreview(text, '겨울'), { before: text, match: '', after: '' })
+  assert.equal(model.getNoticePreview(text, ' ').before, text)
+  assert.equal(model.getNoticePreview('가'.repeat(150) + '안내', '안내', true).before.length, 109)
+})
+
+test('manual summaries are searchable but never mask a matching passage in the article', () => {
+  const story = notice('story', { summary: '   모집 요약  ', content: '자세한 입단 안내' })
+  assert.deepEqual(model.filterNotices([story], { query: '모집요약', category: 'all', importantOnly: false }), [story])
+  assert.equal(model.noticePreviewText(story, ''), '모집 요약')
+  assert.equal(model.noticePreviewText(story, '모집요약'), '모집 요약')
+  assert.equal(model.noticePreviewText(story, '입단안내'), '자세한 입단 안내')
+  assert.equal(model.noticePreviewText({ ...story, summary: ' ' }, ''), story.content)
+  assert.equal(model.getNoticeExcerpt('가'.repeat(109) + '🎵끝'), '가'.repeat(109) + '🎵…')
+  assert.equal(model.getNoticeExcerpt('a'.repeat(105) + ' enquiries'), 'a'.repeat(105) + '…')
+})
+
+test('latest ordering handles offsets, invalid dates and ties without mutating the pinned CMS order', () => {
+  const rows = Object.freeze([
+    notice('pinned', { is_important: true, created_at: '2024-01-01' }),
+    notice('missing', { created_at: '' }),
+    notice('older', { created_at: '2026-07-01T01:00:00+09:00' }),
+    notice('new', { created_at: '2026-06-30T21:00:00Z' }),
+    notice('tie', { created_at: '2026-06-30T21:00:00Z' }),
+    notice('hidden', { is_visible: false, created_at: '2029-01-01' }),
+  ])
+  const filters = { query: '', category: 'all', importantOnly: false }
+  assert.deepEqual(model.filterNotices(rows, { ...filters, sort: 'newest' }).map(n => n.id), ['new', 'tie', 'older', 'pinned', 'missing'])
+  assert.equal(model.filterNotices(rows, { ...filters, sort: 'important' })[0].id, 'pinned')
+  assert.equal(rows[0].id, 'pinned')
+})
+
+test('resource metadata counts each published link once and excludes article images', () => {
+  const url = 'https://example.org/notice'
+  const article = { blocks: [{ type: 'link', url }, { type: 'link', url: url + '/2' }, { type: 'image', url: url + '/photo' }] }
+  assert.equal(model.noticeLinkCount(notice('text')), 0)
+  assert.equal(model.noticeLinkCount(notice('links', { article, external_url: url })), 2)
+})

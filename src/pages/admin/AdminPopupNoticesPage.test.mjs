@@ -8,6 +8,9 @@ import ts from 'typescript'
 const require = createRequire(import.meta.url)
 const paths = {
   page: './AdminPopupNoticesPage.tsx',
+  AdminPopupControls: './AdminPopupControls.tsx',
+  noticeViewModel: '../../components/notices/noticeViewModel.ts',
+  publicSearch: '../../utils/publicSearch.ts',
   list: '../../components/admin/AdminCrudListPage.tsx',
   form: '../../components/admin/AdminRecordForm.tsx',
   field: '../../components/admin/AdminFormField.tsx',
@@ -18,7 +21,7 @@ const code = file => ts.transpileModule(readFileSync(new URL(file, import.meta.u
 }).outputText
 const sources = Object.fromEntries(Object.entries(paths).map(([name, file]) => [name, code(file)]))
 
-function harness(initialData = null) {
+function harness(initialData = null, notices = []) {
   const writes = [], focused = [], cache = {}
   let current, list, form
   const react = {
@@ -42,6 +45,7 @@ function harness(initialData = null) {
   const imports = {
     react, 'react/jsx-runtime': require('react/jsx-runtime'),
     '../../hooks/useCrudList': { useCrudList: () => crud },
+    '../../hooks/usePublicData': { useNoticesData: () => ({ data: notices, error: null, isLoading: false }) },
     '../../hooks/useDebouncedValue': { useDebouncedValue: value => value },
     '../../hooks/useUnsavedChangesGuard': { useUnsavedChangesGuard() {} },
     '../../lib/cms': { cleanPayload: payload => Object.fromEntries(Object.entries(payload).filter(([, value]) => value !== undefined)), getRecordTitle: row => row.title },
@@ -53,7 +57,7 @@ function harness(initialData = null) {
     const exports = {}
     cache[name] = exports
     vm.runInNewContext(sources[name] ?? code(`../../lib/${name}.ts`), {
-      exports, window: { requestAnimationFrame: fn => fn() },
+      exports, URL, TextDecoder, window: { requestAnimationFrame: fn => fn() },
       document: { getElementById: id => ({ focus: () => focused.push(id) }) },
       require: path => {
         if (path in imports) return imports[path]
@@ -61,7 +65,8 @@ function harness(initialData = null) {
         if (component === 'AdminCrudListPage') return load('list')
         if (component === 'AdminRecordForm') return load('form')
         if (component === 'AdminFormField') return load('field')
-        if (component === 'popupNoticeDates') return load(component)
+        if (['AdminPopupControls', 'noticeViewModel', 'publicSearch'].includes(component)) return load(component)
+        if (['popupNoticeDates', 'popupNoticeLink', 'noticeResources'].includes(component)) return load(component)
         if (component === 'sampleContentGuidance') return load('guidance')
         if (component === 'sampleContentModel') return { isSampleContentResource: resource => resource === 'popup_notices' }
         if (component === 'sampleContentApi') return { loadEnglishContentStates: async () => ({ data: {}, error: null }) }
@@ -87,6 +92,20 @@ function harness(initialData = null) {
   render(form)
   return {
     writes, focused,
+    noticePicker() {
+      const control = find(node => node.props?.id === 'popup-form-button_href', form.tree)[0]
+      const field = control.props.renderControl(control.props)
+      const picker = find(node => node.type === 'AdminSelect', field.type(field.props))[0]
+      return {
+        options: picker.props.options.map(option => option.value),
+        select(value) { picker.props.onChange({ currentTarget: { value } }); render(form) },
+      }
+    },
+    editLink(values) {
+      const control = find(node => node.props?.id === 'popup-form-button_href', form.tree)[0]
+      control.props.onChangeFields(values)
+      render(form)
+    },
     change(name, value) { find(node => node.props?.name === name, form.tree)[0].props.onChange({ target: { value } }); render(form) },
     field(name) {
       const field = find(node => node.props?.name === name, form.tree)[0]
@@ -159,4 +178,60 @@ test('malformed calendar dates do not become open popup boundaries or silently r
       assert.equal(h.field(field).props.value, value)
     }
   }
+})
+
+test('a linked notice submits its summary and destination together and never saves unsafe URLs', async () => {
+  const draft = { title: '공연 공지', content: '첫 문장', button_label: '공지사항 보기' }
+  for (const href of ['/notices/a', '#news', 'https://example.org/read?id=2', 'tel:0212341234', 'mailto:hello@example.org?subject=Hello%20there']) {
+    const h = harness()
+    h.editLink({ ...draft, button_href: href })
+    await h.submit()
+    assert.equal(h.writes.length, 1)
+    for (const [key, value] of Object.entries(draft)) assert.equal(h.writes[0].payload[key], value)
+    assert.equal(h.writes[0].payload.button_href, href)
+  }
+  for (const href of ['', '//untrusted.invalid', '/\\untrusted.invalid', 'javascript:alert(1)', 'data:text/html,x', 'https://user@host.invalid',
+    '\t/notices/a', '/notices/a\n', '/notices/a\u007f', '/notices/%0A', '/notices/a b', 'tel:invalid', 'mailto:hello@example.org%0D', 'https://example.org/\u202e']) {
+    const h = harness()
+    h.editLink({ ...draft, button_href: href })
+    await h.submit()
+    assert.equal(h.writes.length, 0)
+    assert.equal(h.focused.at(-1), 'popup-form-button_href')
+  }
+})
+
+test('a missing button label blocks a link-only popup while a plain message still works', async () => {
+  const h = harness()
+  h.editLink({ title: '안내', button_href: '/notices', button_label: '' })
+  await h.submit()
+  assert.equal(h.writes.length, 0)
+  assert.equal(h.focused.at(-1), 'popup-form-button_label')
+  h.editLink({ button_href: '' })
+  await h.submit()
+  assert.equal(h.writes.length, 1)
+})
+
+test('choosing another published notice updates copied text but never overwrites a manually edited title', async () => {
+  const row = {
+    id: 'spring', is_visible: true, created_at: '2026-05-01', title: '봄 소식',
+    summary: '공연 안내 요약', content: '노출하지 않을 원문',
+  }
+  const h = harness(null, [
+    row, { ...row, is_visible: false, id: 'private' },
+    { ...row, id: 'summer', title: '여름 소식', summary: '', content: '긴 문장 '.repeat(200) },
+  ])
+  const picker = h.noticePicker()
+  assert.deepEqual([...picker.options], ['', '/notices/spring', '/notices/summer'])
+  picker.select('/notices/spring')
+  assert.equal(h.field('title').props.value, row.title)
+  assert.equal(h.field('button_label').props.value, '공지사항 보기')
+  h.change('title', '관리자가 직접 수정한 제목')
+  h.noticePicker().select('/notices/summer')
+  await h.submit()
+  assert.equal(h.writes.length, 1)
+  const { title, content, button_href } = h.writes[0].payload
+  assert.equal(title, '관리자가 직접 수정한 제목')
+  assert.equal(button_href, '/notices/summer')
+  assert.match(content, /^긴 문장 .*…$/)
+  assert.ok(content.length <= 111)
 })

@@ -468,7 +468,7 @@ export function useHomeData() {
     ] = await Promise.all([
       getPublicSiteSettings(),
       getPublicHeroSlides({ limit: 5 }),
-      getPublicPopupNotices({ limit: 3 }),
+      getPublicPopupNotices(),
       getPublicConcerts({ limit: 6, upcomingOnly: true }),
       getPublicNotices({ limit: 3 }),
       getPublicGalleryImages({ limit: 16 }),

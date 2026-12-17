@@ -19,6 +19,12 @@ const archiveRows = [
   })),
 ]
 
+const nameSearchRows = [
+  { ...archiveRows[0], id: 'same-a', display_name: '테스트 단원', display_name_en: 'Demo Member' },
+  { ...archiveRows[1], id: 'same-b', display_name: '테스트 단원', display_name_en: 'Demo Member' },
+  { ...archiveRows[2], id: 'masked', display_name: '가○', display_name_en: 'A○' },
+]
+
 function archiveModule() {
   return `import React from 'react'; import { createRoot } from 'react-dom/client';
     import { MembersArchiveExperience } from '/src/components/about/MembersArchiveExperience.tsx';
@@ -26,7 +32,7 @@ function archiveModule() {
     import { SampleLanguageContext } from '/src/features/sample-language/useSampleLanguage.ts';
     import { translateEnglish } from '/src/features/sample-language/englishRegistry.ts';
     const params = new URLSearchParams(location.search), language = params.get('lang') ?? 'ko';
-    const members = params.has('empty') ? [] : ${JSON.stringify(archiveRows)};
+    const members = params.has('empty') ? [] : params.has('search') ? ${JSON.stringify(nameSearchRows)} : ${JSON.stringify(archiveRows)};
     const translate = (source, key) => language === 'en' ? translateEnglish(source, key) : source;
     const languageValue = { enabled: true, isSample: false, language, translate, setLanguage() {}, translateData: value => value, translateHome: value => value, href: value => value };
     const oldLabels = { 'members.status.all': '전체 단원', 'members.status.active': '현재 활동', 'members.status.alumni': '이전 활동' };
@@ -155,6 +161,41 @@ test('member names keep row-major reading order with more alumni columns', { ski
       assert.doesNotMatch(await page.locator('.members-archive__directory-footer').innerText(), /가나다순|ALPHABETICAL|alphabetical|PART INDEX/)
       assert.equal(await page.locator('.members-archive__member').count(), 1, 'returning to current members retains their own part choice')
       assert.equal(await page.locator('.members-archive__part-filters').getByRole('button', { name: staffLabel, exact: true }).getAttribute('aria-pressed'), 'true')
+    })
+    for (const language of ['ko', 'en']) await t.test(`${language}: search only visible names, retaining duplicates and the selected roster`, async () => {
+      await page.setViewportSize({ width: 320, height: 844 })
+      const address = `${vite.resolvedUrls.local[0]}${archivePath.slice(1)}?search&lang=${language}`
+      await page.goto(address)
+      const korean = language === 'ko'
+      const field = page.getByRole('searchbox', { name: korean ? '단원 이름 검색' : 'Search by name' })
+      const names = page.locator('.members-archive__member')
+      const count = page.locator('.members-archive__search-count')
+      const clear = page.getByRole('button', { name: korean ? '검색어 지우기' : 'Clear search' })
+      await field.fill(korean ? ' 테 스 트단 원 ' : ' Ｄｅｍｏ   MEMBER ')
+      assert.equal(await names.count(), 3, 'one singer also appears in the staff list')
+      assert.match(await count.innerText(), /2/, 'matching people are counted once, even if listed twice')
+      await page.locator('.members-archive__part-filters button').nth(1).click()
+      assert.equal(await names.count(), 1)
+      await page.locator('.members-archive__status-filters button').last().click()
+      assert.equal(await names.count(), 2, 'two entries with identical displayed names must remain')
+      assert.equal(await page.locator('.members-archive__part-filters').count(), 0)
+      for (const query of ['PRIVATE ORIGINAL NAME', 'PRIVATE-PHOTO', 'masked', korean ? 'Demo' : '테스트']) {
+        await field.fill(query)
+        assert.equal(await names.count(), 0, 'neither private metadata nor another language is searchable')
+        assert.match(await count.innerText(), /0/)
+        assert.ok(await page.locator('.members-archive__empty').isVisible())
+      }
+      await field.fill(korean ? '가○' : 'A○')
+      assert.equal(await names.count(), 1)
+      await field.press('Escape')
+      assert.equal(await field.inputValue(), '')
+      assert.equal(await names.count(), 3)
+      await field.fill('no match')
+      await clear.click()
+      assert.ok(await field.evaluate(node => document.activeElement === node))
+      assert.equal(await field.inputValue(), '')
+      assert.equal(page.url(), address)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     })
     await t.test('an empty all-time archive hides parts and explains the empty state', async () => {
       await page.goto(`${vite.resolvedUrls.local[0]}${archivePath.slice(1)}?empty`)

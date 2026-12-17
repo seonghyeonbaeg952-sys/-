@@ -126,6 +126,24 @@ test('responsive labels and empty states retain CMS copy and reachable collectio
   assert.match(html, /href="\/notices"/)
 })
 
+test('home notices replace only the old default at mobile, tablet and desktop widths', () => {
+  for (const width of [390, 768, 1440]) {
+    for (const noticePanelTitle of [undefined, '프로그램 노트', '프로그램 노트와 공지']) {
+      const html = renderResponsive({ notices: [notice()], noticePanelTitle }, width)
+      const expected = noticePanelTitle === '프로그램 노트와 공지' ? noticePanelTitle : '공지사항'
+      const panel = html.match(/<aside\b[^>]*class="(?:responsive-concerts__notices|home-v4-program-note)"[^>]*>.*?<\/aside>/s)?.[0]
+      assert.ok(panel)
+      assert.ok(panel.includes(`>${expected}</h3>`), `notice title at ${width}px`)
+      if (width < 1366) {
+        const heading = panel.match(/<h3 id="([^"]+)"/)?.[1]
+        assert.ok(heading && panel.includes(`aria-labelledby="${heading}"`))
+      } else {
+        assert.match(panel, /aria-label="공지사항"/)
+      }
+    }
+  }
+})
+
 test('responsive notices keep visibility, importance ordering and CMS card label', () => {
   const html = renderResponsive({
     concerts: [concert()], responsiveCardEyebrow: 'CMS 다음 무대',

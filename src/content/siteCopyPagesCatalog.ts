@@ -2,6 +2,8 @@ import type { EditorPageId, SiteCopyDefinition } from '../types/siteEditor'
 
 export const pageCopyDefaults = {
   notices: {
+    listView: '목록 보기', cardView: '카드 보기', sort: '공지 정렬', importantFirst: '중요 공지 우선',
+    newestFirst: '최신순', attachments: '첨부 파일', externalLink: '관련 링크',
     title: '공지사항', description: '입단 안내부터 공연 소식까지,\n서울모테트청소년합창단의 공식 소식을 전합니다.',
     all: '전체', important: '중요 공지', search: '검색', searchPlaceholder: '공지 제목 또는 내용 검색',
     category: '공지 분류', loading: '공지사항을 불러오는 중입니다', error: '공지사항을 불러오지 못했습니다',

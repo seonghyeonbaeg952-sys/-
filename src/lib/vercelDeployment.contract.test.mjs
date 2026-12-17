@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -48,6 +49,7 @@ function headersFor(path) {
   const config = JSON.parse(readFileSync(configPath, 'utf8'))
   return Object.fromEntries((config.headers ?? []).filter(rule =>
     new RegExp('^' + rule.source + '$').test(url.pathname) &&
+    (rule.has ?? []).every(({ type, key }) => type === 'query' && url.searchParams.has(key)) &&
     !(rule.missing ?? []).some(({ type, key }) => type === 'query' && url.searchParams.has(key)),
   ).flatMap(rule => rule.headers.map(({ key, value }) => [key.toLowerCase(), value])))
 }
@@ -143,7 +145,8 @@ test('all entry routes restrict framing to the same origin without disabling CMS
     assert.deepEqual(directives['base-uri'], ["'self'"])
     assert.deepEqual(directives['object-src'], ["'none'"])
     assert.deepEqual(directives['form-action'], ["'self'"])
-    assert.equal(directives['script-src'], undefined, 'CMS inline formatting and media code must remain compatible')
+    assert.ok(directives['script-src'].includes("'self'"), path)
+    assert.deepEqual(directives['script-src-attr'], ["'none'"], path)
     assert.equal(directives['frame-src'], undefined, 'map and video embeds are a separate outbound policy')
   }
 })
@@ -162,7 +165,13 @@ test('the actual Vite server delivers the security policy and maps keep an origi
       const response = await fetch(new URL(path, vite.resolvedUrls.local[0]))
       assert.equal(response.status, 200)
       assert.equal(response.headers.get('x-frame-options'), 'SAMEORIGIN')
-      assert.equal(response.headers.get('content-security-policy'), "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'")
+      const html = await response.text()
+      const refresh = html.match(/<script type="module">([^<]*?@react-refresh[^<]*?)<\/script>/)?.[1]
+      assert.ok(refresh, 'Vite must inject React Refresh for this development-only exception')
+      const hash = createHash('sha256').update(refresh.replace(/\r\n?/g, '\n')).digest('base64')
+      const production = headersFor('/' + path)['content-security-policy']
+      assert.equal(response.headers.get('content-security-policy'),
+        production.replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`), path)
       assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
       assert.equal(response.headers.get('x-robots-tag'), 'noindex', path)
       assert.equal(response.headers.get('link'), headersFor('/' + path).link ?? null, path)
@@ -190,6 +199,17 @@ test('public font and cache headers leave search policy and document routing int
   const immutable = 'public, max-age=31536000, immutable'
   assert.equal(headersFor('/assets/index-D4TvWMmJ.js')['cache-control'], immutable)
   assert.equal(headersFor('/')['cache-control'], undefined)
+  for (const path of ['/admin', '/admin/', '/admin/login', '/admin/join-applications?view=print', '/sample/admin/editor',
+    '/?site-editor-preview=1', '/contact?site-editor-preview=1', '/sample/join?lang=en&site-editor-preview=1']) {
+    const headers = headersFor(path)
+    assert.equal(headers['cache-control'], 'private, no-store', path)
+    assert.equal(headers['vercel-cdn-cache-control'], 'no-store', path)
+    assert.equal(headers.link, undefined, path)
+  }
+  for (const path of ['/administration', '/join', '/images/admin-help/example.webp', '/vendor/anime.esm.min.js',
+    '/fonts/Hahmlet-Variable.woff2', '/videos/intro.mp4']) {
+    assert.equal(headersFor(path)['cache-control'], undefined, path)
+  }
   const config = JSON.parse(readFileSync(configPath, 'utf8'))
   const [spa] = config.rewrites
   assert.equal(config.rewrites.length, 1)

@@ -8,9 +8,12 @@ const require = createRequire(import.meta.url)
 async function compile(file) { return ts.transpileModule(await readFile(new URL(file, import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText }
 const youtube = {}; vm.runInThisContext(`(function(exports) { ${await compile('../../utils/youtube.ts')}\n})`)(youtube)
 const model = {}; vm.runInThisContext(`(function(exports, require) { ${await compile('../../features/sample-language/sampleContentModel.ts')}\n})`)(model, () => youtube)
+const resources = {}, article = {}
+vm.runInThisContext(`(function(exports) { ${await compile('../../lib/noticeResources.ts')}\n})`)(resources)
+vm.runInThisContext(`(function(exports, require) { ${await compile('../../lib/noticeArticle.ts')}\n})`)(article, () => resources)
 const code = await compile('./AdminEnglishContentForm.tsx')
 const id = '11111111-1111-4111-8111-111111111111'
-function harness(savedRecord = null) {
+function harness(savedRecord = null, content = '원본 본문') {
   const slots = [], effects = [], writes = [], publication = [], guards = []
   let cursor = 0, tree, closed = 0
   const base = { resource: 'notices', record_id: id, draft: {}, published: null, version: 0, updated_at: '', published_at: null }
@@ -18,6 +21,7 @@ function harness(savedRecord = null) {
   const react = { useMemo: fn => fn(), useRef(initial) { const i = cursor++; return slots[i] ??= { current: initial } }, useState(initial) { const i = cursor++; if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial; return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value }] }, useEffect(fn, deps) { const i = cursor++; if (!slots[i] || deps.some((value, index) => value !== slots[i][index])) { slots[i] = deps; effects.push(fn) } } }
   const dependencies = { react, 'react/jsx-runtime': require('react/jsx-runtime'),
     '../../hooks/useUnsavedChangesGuard': { useUnsavedChangesGuard: options => guards.push(options) },
+    '../../lib/noticeArticle': article,
     '../../features/sample-language/sampleContentModel': model,
     '../../features/sample-language/sampleContentApi': { loadEnglishContent: async () => ({ data: savedRecord ?? base, error: null }), saveEnglishContentDraft: async (...args) => { writes.push(args); return saveResult(...args) }, publishEnglishContent: async (...args) => { publication.push(args); return { data: { ...base, draft: { title: 'English' }, published: { title: 'English' }, published_at: '2026-09-28T00:00:00Z', version: args[2] + 1 }, error: null } } },
     '../../features/sample-language/sampleContentGuidance': { getEnglishInputProgress: (...args) => ({ completed: args[2]?.title ? 1 : 0, total: 2, missingLabels: args[2]?.title ? ['내용'] : ['제목', '내용'] }), getEnglishChanges: (_resource, draft, published) => draft.title === published?.title ? [] : [{ name: 'title', label: '제목', kind: 'changed', before: published?.title ?? '', after: draft.title ?? '', isMedia: false }], getEnglishTextStats: value => ({ characters: value.length, words: value.trim() ? value.trim().split(/\s+/).length : 0, aboveRecommendation: false }), recommendedEnglishCharacters: () => 80 },
@@ -25,7 +29,7 @@ function harness(savedRecord = null) {
   }
   const exports = {}
   vm.runInNewContext(code, { exports, require: name => { assert.ok(name in dependencies, name); return dependencies[name] }, window: { confirm: () => false } })
-  const props = { resource: 'notices', row: { id, title: '한국어 원문', content: '원본 본문', is_visible: true }, onClose: () => closed++ }
+  const props = { resource: 'notices', row: { id, title: '한국어 원문', content, is_visible: true }, onClose: () => closed++ }
   const render = () => { cursor = 0; tree = exports.AdminEnglishContentForm(props); effects.splice(0).forEach(fn => fn()); return tree }
   const find = (predicate, node = tree) => { if (!node || typeof node !== 'object') return []; return [predicate(node) ? node : null, ...[node.props?.children, node.props?.footer].flat(Infinity).flatMap(child => find(predicate, child ?? null))].filter(Boolean) }
   const text = node => typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(text).join('') : node && typeof node === 'object' ? text(node.props?.children) : ''
@@ -83,4 +87,13 @@ test('saved English draft shows progress and the exact pending publication field
   assert.match(screen, /Old title/)
   assert.match(screen, /New title/)
   assert.equal(typeof h.form().props.fields.find(field => field.name === 'title').getTextFeedback, 'function')
+})
+
+test('English editor exposes the Korean summary and readable article without storage metadata', async () => {
+  const content = article.encodeNoticeArticle({ summary: '공연 소개', importantUntil: '2027-01-01',
+    blocks: [{ type: 'paragraph', text: '**성탄** 연주회' }] })
+  const h = harness(null, content)
+  await h.settle()
+  assert.match(h.text(h.tree), /공연 소개\s+성탄 연주회/)
+  assert.doesNotMatch(h.text(h.tree), /SMYC_NOTICE|importantUntil|\*\*/)
 })

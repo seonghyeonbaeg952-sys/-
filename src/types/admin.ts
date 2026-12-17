@@ -26,6 +26,7 @@ export type AdminResource =
   | 'support_pledges'
   | 'sponsors'
   | 'account'
+  | 'help'
 
 export interface AdminProfile {
   id: string

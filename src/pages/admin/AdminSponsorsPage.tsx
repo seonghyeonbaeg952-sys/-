@@ -103,8 +103,8 @@ const fields = [
       '투명 PNG, SVG, JPG를 사용할 수 있습니다. public 화면에서는 로고가 잘리지 않도록 contain으로 표시합니다.',
   },
   { name: 'website_url', label: '웹사이트 URL', type: 'url' },
-  { name: 'start_date', label: '후원 시작일', type: 'date' },
-  { name: 'end_date', label: '후원 종료일', type: 'date' },
+  { name: 'start_date', label: '후원 시작일 (관리용)', type: 'date' },
+  { name: 'end_date', label: '후원 종료일 (관리용)', type: 'date', description: '후원 기간을 기록하는 용도입니다. 종료일이 지나도 자동으로 비공개 처리되지 않습니다.' },
   {
     name: 'consent_public',
     label: '공개 동의 확인',
@@ -119,9 +119,7 @@ const fields = [
     description:
       '공개 여부가 켜져 있어도 공개 동의가 꺼져 있으면 방문자 화면에는 표시되지 않습니다.',
   },
-  { name: 'show_on_home', label: '홈 노출', type: 'switch' },
-  { name: 'show_on_support', label: '후원 페이지 노출', type: 'switch' },
-  { name: 'show_on_footer', label: '푸터 노출', type: 'switch' },
+  { name: 'show_on_home', label: '홈 노출 (데스크톱)', type: 'switch' },
   { name: 'display_order', label: '정렬 순서', type: 'number' },
   {
     name: 'internal_notes',
@@ -141,12 +139,10 @@ export function AdminSponsorsPage() {
         consent_public: false,
         display_order: 0,
         is_visible: false,
-        show_on_footer: false,
         show_on_home: false,
-        show_on_support: true,
         tier: 'supporter',
       }}
-      description="후원사와 협력기관의 공개 여부, 로고, 노출 위치를 관리합니다."
+      description="후원사와 협력기관의 로고, 명단 공개 여부와 홈 노출을 관리합니다."
       emptyMessage="등록된 후원사 또는 협력기관이 없습니다."
       fields={fields}
       filters={[

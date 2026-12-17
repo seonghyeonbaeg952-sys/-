@@ -20,16 +20,38 @@ export const noticeAttachmentTypes = 'PDF, HWP, HWPX, DOCX, XLSX, PPTX, JPG, PNG
 const attachmentPathPattern = /^[a-f0-9-]{36}\/([A-Za-z0-9_-]{1,960})\.(pdf|hwp|hwpx|docx|xlsx|pptx|jpe?g|png)$/
 const byteDecoder = new TextDecoder('utf-8', { fatal: true })
 
+const urlControl = /[\p{Cc}\p{Bidi_Control}\\]/u
+
+/** Check the original value before trimming or URL parsing can discard controls. */
+export function getNoticeUrlText(value: unknown) {
+  if (typeof value !== 'string' || value.length > 2048 || urlControl.test(value)) return null
+  const text = value.trim()
+  if (!text || /\s/.test(text)) return null
+  try {
+    return urlControl.test(decodeURIComponent(text)) ? null : text
+  } catch {
+    return null
+  }
+}
+
 export function getNoticeExternalUrl(value: unknown) {
-  const text = typeof value === 'string' ? value.trim() : ''
-  if (!/^https?:\/\//i.test(text) || /[\s\\]/.test(text) || text.length > 2048) return null
-  if ([...text].some(character => character.charCodeAt(0) < 32)) return null
+  const text = getNoticeUrlText(value)
+  if (!text || !/^https?:\/\/[^/?#]/i.test(text)) return null
   try {
     const url = new URL(text)
     return !url.hostname || url.username || url.password || url.href.length > 2048 ? null : url.href
   } catch {
     return null
   }
+}
+
+/** Covers and popup photos may also use existing artwork under /images/. */
+export function getNoticeImageUrl(value: unknown) {
+  if (typeof value !== 'string' || !value.trimStart().startsWith('/images/')) return getNoticeExternalUrl(value)
+  const text = getNoticeUrlText(value)
+  if (!text) return null
+  const path = decodeURIComponent(text.split(/[?#]/, 1)[0].slice('/images/'.length))
+  return path.split('/').some(part => !part || part === '.' || part === '..') ? null : text
 }
 
 function getAttachmentFormat(name: string): AttachmentFormat | null {

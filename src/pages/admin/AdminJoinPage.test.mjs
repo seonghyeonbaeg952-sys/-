@@ -28,6 +28,12 @@ for (const name of ['AdminCrudListPage', 'AdminPageTitle', 'AdminSingleRecordSec
 const { AdminJoinPage } = await import(await loadModule('./AdminJoinPage.tsx', imports))
 const props = AdminJoinPage().props.children.find(child => child.props?.table === 'join_info').props
 
+test('editing the recruitment guide leaves an old application URL out of the form and update', () => {
+  assert.equal(props.fields.some(field => field.name === 'application_url'), false)
+  const updated = props.preparePayload({ title: '안내' }, { application_url: 'https://example.org' })
+  assert.equal('application_url' in updated, false)
+})
+
 test('admin recruitment fields use local datetime controls explicitly formatted in Seoul time', () => {
   assert.equal(props.englishResource, 'join_info')
   const start = props.fields.find(field => field.name === 'recruitment_starts_at')

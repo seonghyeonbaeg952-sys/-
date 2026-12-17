@@ -1,0 +1,155 @@
+.popup-notice-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(32rem, calc(100% - 32px));
+  max-height: min(48rem, calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-formal, 4px);
+  scroll-padding-top: 64px;
+  background: var(--edition-paper, #fcfaf5);
+}
+
+.popup-notice-dialog::backdrop { background: rgb(7 21 38 / 68%); }
+
+.popup-notice {
+  --popup-space: clamp(16px, 4vw, 28px);
+  background: var(--edition-paper, #fcfaf5);
+  color: var(--edition-ink, #211d20);
+  text-align: left;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.popup-notice__bar,
+.popup-notice__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px var(--popup-space);
+}
+
+.popup-notice__bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--edition-wine, #68233a);
+  background: inherit;
+  font-size: .75rem;
+  letter-spacing: .15em;
+  font-weight: 700;
+}
+
+.popup-notice__actions {
+  border-top: 1px solid var(--edition-rule, #d8d2c7);
+  flex-wrap: wrap;
+  font-size: .9rem;
+}
+
+.popup-notice__bar button,
+.popup-notice__actions button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px;
+  max-width: 100%;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.popup-notice__bar .popup-notice__close {
+  border-radius: 50%;
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.popup-notice :is(button, a):focus-visible {
+  outline: 2px solid var(--edition-wine, #68233a);
+  outline-offset: 2px;
+}
+
+.popup-notice__bar .popup-notice__close:focus-visible {
+  outline-offset: -4px;
+}
+
+.popup-notice__bar button:enabled:hover,
+.popup-notice__actions button:enabled:hover {
+  background: var(--edition-rule, #e9e4da);
+}
+
+.popup-notice__image {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 6rem;
+  background: var(--color-bg-ivory, #f1eee7);
+}
+
+.popup-notice__image img {
+  width: 100%;
+  height: auto;
+  max-height: 42svh;
+  object-fit: contain;
+}
+
+.popup-notice__copy { padding: 8px var(--popup-space) 24px; }
+.popup-notice__image + .popup-notice__copy { padding-top: 20px; }
+.popup-notice__copy h2 {
+  margin: 0;
+  font: 700 clamp(1.25rem, 4vw, 1.625rem)/1.4 var(--font-heading-kr, serif);
+  text-wrap: balance;
+}
+.popup-notice__copy p {
+  margin-top: 12px;
+  font-size: 1rem;
+  line-height: 1.75;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.popup-notice .popup-notice__copy .motion-button.btn-primary {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 20px;
+  padding-block: 10px;
+  border-radius: 4px;
+  border: 0;
+  color: var(--edition-paper, #fcfaf5);
+  background: var(--edition-wine, #68233a);
+  white-space: normal;
+  font-size: 1rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.popup-notice .popup-notice__copy a.btn-primary:hover {
+  background: var(--edition-ink, #211d20);
+}
+.popup-notice button:disabled { cursor: default; opacity: 1; }
+
+/* Keep the preview readable alongside CMS controls, including on short screens. */
+[data-popup-preview] .popup-notice { --popup-space: 16px; }
+[data-popup-preview] .popup-notice__copy h2 { font-size: 1.25rem; }
+[data-popup-preview] .popup-notice__image img { max-height: clamp(8rem, 21svh, 16rem); }
+
+@media (min-width: 640px) and (max-height: 520px) {
+  .popup-notice-dialog:has(.popup-notice__image) { width: min(46rem, calc(100% - 32px)); }
+  .popup-notice-dialog .popup-notice:has(.popup-notice__image) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    --popup-space: 18px;
+  }
+  .popup-notice-dialog :is(.popup-notice__bar, .popup-notice__actions) { grid-column: 1 / -1; }
+  .popup-notice-dialog .popup-notice__image { margin-left: var(--popup-space); }
+  .popup-notice-dialog .popup-notice__image img { max-height: 50svh; }
+  .popup-notice-dialog .popup-notice__image + .popup-notice__copy { padding-block: 8px 14px; }
+  .popup-notice-dialog .popup-notice__copy h2 { font-size: 1.25rem; }
+  .popup-notice-dialog .popup-notice__copy p { margin-top: 8px; line-height: 1.55; }
+  .popup-notice-dialog .popup-notice__copy .motion-button.btn-primary { margin-top: 12px; }
+}

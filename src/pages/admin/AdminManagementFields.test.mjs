@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import { after, test } from 'node:test'
+import { createServer } from 'vite'
+
+const vite = await createServer({
+  configFile: false, appType: 'custom', cacheDir: 'node_modules/.vite-admin-management-test',
+  logLevel: 'silent', server: { middlewareMode: true },
+})
+after(() => vite.close())
+
+async function pageProps(name) {
+  const page = `Admin${name}Page`
+  const module = await vite.ssrLoadModule(`/src/pages/admin/${page}.tsx`)
+  return module[page]().props
+}
+
+function checkFields({ fields, defaultValues }, retained, retired) {
+  const names = new Set(fields.map(field => field.name))
+  for (const key of retained) assert.ok(names.has(key), key)
+  for (const key of retired) {
+    assert.equal(names.has(key), false, key)
+    assert.equal(key in defaultValues, false, key)
+  }
+}
+
+test('소개 글은 실제 적용되는 위치만 새로 선택하고, 예전 위치의 글은 값을 유지할 수 있다', async () => {
+  const { fields, validatePayload } = await pageProps('About')
+  const options = fields.find(field => field.name === 'section_key').options.map(option => option.value)
+  for (const key of ['foundation', 'education', 'activities', 'mission', 'spirit_hero', 'spirit_cta']) {
+    assert.ok(options.includes(key))
+  }
+  for (const key of ['spirit_manifesto', 'spirit_motet', 'spirit_education', 'spirit_peace', 'home_spirit']) {
+    const row = { section_key: key }
+    assert.equal(options.includes(key), false)
+    assert.ok(validatePayload(row, null))
+    assert.equal(validatePayload(row, row), null)
+  }
+})
+
+test('지휘자 소개는 본문과 대체 문구를 보존하며 사용하지 않는 항목에 기본값도 쓰지 않는다', async () => {
+  const page = await pageProps('Conductor')
+  const editor = page.children.find(child => child.props?.table === 'conductor')
+  checkFields(editor.props, ['profile_summary', 'description', 'bio', 'current_roles', 'activity_images'], [
+    'hero_quote', 'profile_highlight', 'education_items', 'career_items', 'awards_items',
+    'philosophy_title', 'philosophy_quote', 'philosophy_body', 'teaching_principles',
+    'message_title', 'message_body', 'message', 'is_featured',
+  ])
+})
+
+test('단원 공개 범위, 반주자 목록의 역할과 후원 기록은 유지한다', async () => {
+  checkFields(await pageProps('Members'), ['name_display_type', 'staff_role', 'is_visible'], ['description'])
+  checkFields(await pageProps('Accompanist'), ['role', 'description', 'bio', 'message'], [])
+  checkFields(await pageProps('Sponsors'),
+    ['consent_public', 'is_visible', 'show_on_home', 'start_date', 'end_date', 'internal_notes'],
+    ['show_on_footer', 'show_on_support'])
+})
+
+test('홈 사진과 영상은 실제로 사용하는 필드만 저장하고 옛 연결값을 덮어쓰지 않는다', async () => {
+  const hero = await pageProps('HeroSlides')
+  checkFields(hero, ['title', 'image_alt', 'image_url', 'display_order', 'is_visible'], [
+    'subtitle', 'description', 'primary_cta_label', 'primary_cta_href', 'secondary_cta_label', 'secondary_cta_href',
+  ])
+  assert.ok(!hero.columns.some(column => ['primary_cta_label', 'subtitle'].includes(column.value)))
+  const video = await pageProps('Videos')
+  checkFields(video, ['title', 'youtube_id', 'youtube_url', 'thumbnail_url', 'description', 'display_order', 'is_visible'], ['related_concert_id'])
+  assert.equal('related_concert_id' in video.preparePayload({ title: '예시' }), false)
+})

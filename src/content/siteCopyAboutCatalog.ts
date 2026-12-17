@@ -2,6 +2,10 @@ import type { SiteCopyDefinition } from '../types/siteEditor'
 
 // Stable explicit keys; defaults retain the original JSX text, including whitespace.
 export const aboutCopyDefinitions: SiteCopyDefinition[] = [
+  { key: 'members.search.label', page: 'members', section: '단원 · 명단과 필터', label: '이름 검색', defaultValue: '단원 이름 검색', multiline: false },
+  { key: 'members.search.clear', page: 'members', section: '단원 · 명단과 필터', label: '검색어 지우기', defaultValue: '검색어 지우기', multiline: false },
+  { key: 'members.search.emptyHint', page: 'members', section: '단원 · 명단과 필터', label: '검색 도움말', defaultValue: '이름의 일부를 입력하거나 검색어를 지워 보세요.', multiline: false },
+  { key: 'members.search.count', page: 'members', section: '단원 · 명단과 필터', label: '검색 결과 수', defaultValue: '검색 결과 {count}명', multiline: false },
   { key: 'members.archive.accompanists', page: 'members', section: '단원 · 반주자', label: '역대 반주자 명단 제목', defaultValue: '반주자', multiline: false },
   { key: 'members.archive.staff', page: 'members', section: '단원 · 스태프', label: '역대 스태프 명단 제목', defaultValue: '스태프', multiline: false },
   { key: 'members.staffRole.playing_coach', page: 'members', section: '단원 · 스태프', label: '플레잉 코치', defaultValue: '플레잉 코치', multiline: false },

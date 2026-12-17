@@ -134,7 +134,7 @@ export const HOME_CONTENT_DEFAULTS_V2: HomeContentV2 = {
     noticesCtaLabel: '공지사항 보기',
     detailCtaLabel: '자세히 보기',
     inquiryCtaLabel: '문의',
-    noticePanelTitle: '프로그램 노트',
+    noticePanelTitle: '공지사항',
     noticePanelCtaLabel: '전체 보기',
     emptyConcertTitle: '등록된 공연이 없습니다',
     emptyConcertDescription:

@@ -1,7 +1,7 @@
 import { EditableLayout } from '../site-editor/EditableLayout'
 import { SiteCopy } from '../site-editor/SiteCopy'
 import { useSiteEditor } from '../site-editor/useSiteEditor'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 
 import type { PublicMemberRow } from '../../types/cms'
@@ -14,6 +14,7 @@ import {
   type MemberArchivePartFilter,
   type MemberArchiveStatusFilter,
 } from '../../utils/memberName'
+import { normalizePublicSearch } from '../../utils/publicSearch'
 import '../../styles/members-archive.css'
 
 interface MembersArchiveExperienceProps {
@@ -84,14 +85,30 @@ export function MembersArchiveExperience({
   members,
 }: MembersArchiveExperienceProps) {
   const { copy: editorCopy } = useSiteEditor()
+  const { language } = useSampleLanguage()
+  const [search, setSearch] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
+  const query = normalizePublicSearch(search)
+  const searchLabel = editorCopy('members', 'members.search.label', '단원 이름 검색')
+  const clearSearch = () => {
+    setSearch('')
+    searchInput.current?.focus({ preventScroll: true })
+  }
   const [statusFilter, setStatusFilter] =
     useState<PublicMemberStatusFilter>('active')
   const [partFilter, setPartFilter] =
     useState<MemberArchivePartFilter>('all')
-  const filteredMembers = useMemo(
+  const selectedMembers = useMemo(
     () =>
       filterPublicMembersForArchive(members, statusFilter === 'alumni' ? 'all' : 'active', statusFilter === 'alumni' ? 'all' : partFilter),
     [members, partFilter, statusFilter],
+  )
+  // Search the same localized, disclosure-safe text that MemberNameList renders.
+  const filteredMembers = useMemo(
+    () => query
+      ? selectedMembers.filter(member => normalizePublicSearch(getPublicMemberName(member, language)).includes(query))
+      : selectedMembers,
+    [language, query, selectedMembers],
   )
   const visibleGroups = useMemo(
     () =>
@@ -185,10 +202,50 @@ export function MembersArchiveExperience({
                   </button>
                 ))}
               </div>}
+
+              {members.length > 0 && <div className="members-archive__search">
+                <div className="members-archive__search-field">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                    <circle cx="10" cy="10" r="7" />
+                    <path d="m15 15 6 6" />
+                  </svg>
+                  <input
+                    aria-label={searchLabel}
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    enterKeyHint="search"
+                    onChange={event => setSearch(event.currentTarget.value)}
+                    onKeyDown={event => {
+                      if (event.key !== 'Escape' || !search || event.nativeEvent.isComposing) return
+                      event.preventDefault()
+                      clearSearch()
+                    }}
+                    placeholder={searchLabel}
+                    ref={searchInput}
+                    spellCheck={false}
+                    type="search"
+                    value={search}
+                  />
+                  {search && <button
+                    aria-label={editorCopy('members', 'members.search.clear', '검색어 지우기')}
+                    className="members-archive__search-clear"
+                    onClick={clearSearch}
+                    type="button"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                      <path d="M6 6l12 12M18 6 6 18" />
+                    </svg>
+                  </button>}
+                </div>
+                <p aria-live="polite" aria-atomic="true" className={query ? 'members-archive__search-count' : 'members-archive__sr-only'}>
+                  {query
+                    ? editorCopy('members', 'members.search.count', '검색 결과 {count}명').replace('{count}', String(filteredMembers.length))
+                    : <><SiteCopy page="members" id="members.membersArchiveExperience.text11" fallback={"조건에 맞는 공개 단원 "} />{filteredMembers.length}{editorCopy("members", "members.fixed.MembersArchiveExperience.9f96b8e22c", "명")}</>}
+                </p>
+              </div>}
             </div>
           </div>
-
-          <p aria-live="polite" className="members-archive__sr-only"><SiteCopy page="members" id="members.membersArchiveExperience.text11" fallback={"조건에 맞는 공개 단원 "} />{filteredMembers.length}{editorCopy("members", "members.fixed.MembersArchiveExperience.9f96b8e22c", "명")}</p>
 
           {filteredMembers.length > 0 ? statusFilter === 'alumni' ? (
             <>
@@ -221,9 +278,11 @@ export function MembersArchiveExperience({
               ))}
             </div>
           ) : (
-            <div className="members-archive__empty" role="status">
+            <div className="members-archive__empty" role={query ? undefined : 'status'}>
               <strong><SiteCopy page="members" id="members.membersArchiveExperience.text12" fallback={"조건에 맞는 공개 단원이 없습니다."} /></strong>
-              <p>{statusFilter === 'alumni'
+              <p>{query && selectedMembers.length > 0
+                ? <SiteCopy page="members" id="members.search.emptyHint" fallback="이름의 일부를 입력하거나 검색어를 지워 보세요." />
+                : statusFilter === 'alumni'
                 ? <SiteCopy page="members" id="members.alumni.emptyHint" fallback="공개된 단원이 등록되면 이곳에 표시됩니다." />
                 : <SiteCopy page="members" id="members.membersArchiveExperience.text13" fallback="활동 상태나 파트 필터를 바꾸어 다시 살펴보세요." />}</p>
             </div>

@@ -3,6 +3,11 @@ import type { TranslationEntry } from './types'
 // Reviewed display copy only. Live records, form values and submission payloads
 // keep their original values. Source whitespace is significant for copy lookup.
 export const englishWorkflows: readonly TranslationEntry[] = [
+  { source: '단원 이름 검색', target: 'Search by name', key: 'members.search.label' },
+  { source: '검색어 지우기', target: 'Clear search', key: 'members.search.clear' },
+  { source: '이름의 일부를 입력하거나 검색어를 지워 보세요.', target: 'Try part of the displayed name or clear your search.', key: 'members.search.emptyHint' },
+  { source: '검색 결과 {count}명', target: 'Matches: {count}', key: 'members.search.count' },
+  { source: '핸드폰 번호를 입력해 주세요.', target: 'Enter your mobile number.' },
   { source: '작성을 중단할까요?', target: 'Stop filling out the form?', key: 'common.formLeave.title' },
   { source: '이 페이지를 나가면 아직 제출하지 않은 내용이 사라집니다.', target: 'If you leave this page, your unsubmitted changes will be lost.', key: 'common.formLeave.message' },
   { source: '계속 작성하기', target: 'Keep editing', key: 'common.formLeave.stay' },
@@ -49,6 +54,13 @@ export const englishWorkflows: readonly TranslationEntry[] = [
   { source: '{date}부터 (한국 시간)', target: 'From {date} (Korea time)' },
   { source: '{date}까지 (한국 시간)', target: 'Until {date} (Korea time)' },
   // Notices, concerts and their detail pages.
+  { source: '목록 보기', target: 'List view', key: 'notices.listView' },
+  { source: '카드 보기', target: 'Card view', key: 'notices.cardView' },
+  { source: '공지 정렬', target: 'Sort notices', key: 'notices.sort' },
+  { source: '중요 공지 우선', target: 'Important first', key: 'notices.importantFirst' },
+  { source: '최신순', target: 'Newest first', key: 'notices.newestFirst' },
+  { source: '첨부 파일', target: 'Attachments', key: 'notices.attachments' },
+  { source: '관련 링크', target: 'Related link', key: 'notices.externalLink' },
   { source: '공지사항', target: 'Notices' },
   { source: '입단 안내부터 공연 소식까지,\n서울모테트청소년합창단의 공식 소식을 전합니다.', target: 'Find official choir news, from joining information to the latest concerts.' },
   { source: '전체', target: 'All' },

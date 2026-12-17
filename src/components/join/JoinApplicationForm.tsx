@@ -1,4 +1,5 @@
 import { PublicFormGuard } from '../common/PublicFormGuard'
+import { useFormErrorFocus } from '../common/useFormErrorFocus'
 import { hasApplicationEdits } from '../common/publicFormNavigation'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 import { SAMPLE_SUBMISSION_MESSAGES } from '../../lib/sampleSubmissionGuard'
@@ -261,6 +262,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
   const description = t('applicationDescription')
   const [values, setValues] = useState<JoinApplicationValues>(createInitialJoinApplicationValues)
   const [errors, setErrors] = useState<JoinApplicationFieldErrors>({})
+  const focusFirstError = useFormErrorFocus()
   const [stage, setStage] = useState<Stage>('edit')
   const [configState, setConfigState] = useState<ConfigState>({ kind: 'loading' })
   const [configAttempt, setConfigAttempt] = useState(0)
@@ -439,12 +441,8 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
     if (errors.recommendation_file) nextErrors.recommendation_file = errors.recommendation_file
     setErrors(nextErrors)
     setSubmitError(null)
-    const firstError = (Object.keys(nextErrors) as JoinApplicationFieldKey[]).find(key => nextErrors[key])
-    if (firstError) {
-      const field = document.getElementById(fieldIds[firstError] ?? paperFieldId(firstError))
-      const details = field?.closest('details')
-      if (details) details.open = true
-      field?.focus()
+    if (Object.values(nextErrors).some(Boolean)) {
+      focusFirstError(event.currentTarget)
       return
     }
     if (!submissionId.current) submissionId.current = crypto.randomUUID()

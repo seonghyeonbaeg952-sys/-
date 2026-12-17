@@ -10,6 +10,7 @@ import { useSearchParams } from 'react-router'
 import { ConcertFilterDrawer } from '../../components/concerts/ConcertFilterDrawer'
 import {
   buildConcertSchedule,
+  concertResults,
   filterConcerts,
   formatConcertBookingStart,
   getConcertBooking,
@@ -32,8 +33,6 @@ import { usePageCopy } from '../../components/site-editor/usePageCopy'
 import { CopyLines } from '../../components/site-editor/SiteCopy'
 import '../../styles/concerts-page.css'
 import type { Concert } from '../../types/content'
-
-type PeriodFilter = 'all' | 'past' | 'upcoming'
 
 const FEATURED_ARCHIVE_IMAGE = '/images/about/conductor/smyc-performance-2026.jpg'
 
@@ -76,14 +75,6 @@ function getDateParts(dateString: string, locale = 'ko-KR') {
     weekday,
     year,
   }
-}
-
-function getPeriodFilter(value: string | null): PeriodFilter {
-  if (value === 'all' || value === 'past' || value === 'upcoming') {
-    return value
-  }
-
-  return value ? 'all' : 'upcoming'
 }
 
 function PosterPlate({ concert }: { concert: Concert }) {
@@ -267,18 +258,19 @@ export function ConcertsPage() {
   const t = usePageCopy('concerts')
   const concertsData = useConcertsData()
   const [searchParams, setSearchParams] = useSearchParams()
-  const categoryFilter = searchParams.get('category') || 'all'
-  const yearFilter = searchParams.get('year') || 'all'
+  const category = searchParams.get('category') || 'all'
+  const year = searchParams.get('year') || 'all'
+  const [draft, setDraft] = useState<{ category: string; year: string } | null>(null)
+  const categoryFilter = draft?.category ?? category
+  const yearFilter = draft?.year ?? year
   // Input events must update the visible value synchronously even while the router
   // is committing the previous location (notably for Hangul composition).
   const searchInput = useRef<HTMLInputElement>(null)
   const [searchValue, setSearchValue] = useState(() => searchParams.get('q') ?? '')
-  const [isFilterOpen, setIsFilterOpen] = useState(false)
-  const selectedArchiveYear = searchParams.get('archive') ?? ''
+  const filtersChanged = categoryFilter !== category || yearFilter !== year
   const now = useConcertBookingClock(concertsData.data)
   const today = useMemo(() => getSeoulDateString(new Date(now)), [now])
   const hasFilters = Boolean(searchValue.trim()) || categoryFilter !== 'all' || yearFilter !== 'all'
-  const periodFilter = getPeriodFilter(searchParams.get('filter') ?? (hasFilters ? 'all' : null))
 
   const categories = useMemo(
     () =>
@@ -320,33 +312,17 @@ export function ConcertsPage() {
     [filteredConcerts, today],
   )
 
-  const archiveYears = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          filteredSchedule.past
-            .map((concert) => getDateParts(concert.date).year)
-            .filter(Boolean),
-        ),
-      ),
-    [filteredSchedule.past],
-  )
-
-  const activeArchiveYear = archiveYears.includes(selectedArchiveYear)
-    ? selectedArchiveYear
-    : (archiveYears[0] ?? '')
-  const archiveRowsForYear = filteredSchedule.past.filter(
-    (concert) => !activeArchiveYear || getDateParts(concert.date).year === activeArchiveYear,
-  )
-  const displayedArchiveRows =
-    periodFilter === 'upcoming' ? archiveRowsForYear.slice(0, 1) : archiveRowsForYear
+  const {
+    period: periodFilter, preview, activeArchiveYear, archiveYears, displayedArchiveRows, resultCount, totalCount,
+  } = concertResults(filteredSchedule, {
+    period: searchParams.get('filter'),
+    archiveYear: filtersChanged ? '' : searchParams.get('archive') ?? '',
+    hasFilters,
+  })
+  const showArchiveYears = !preview && (archiveYears.length > 1 || Boolean(activeArchiveYear))
+  const archiveHeadingYear = activeArchiveYear || (preview ? getDateParts(displayedArchiveRows[0]?.date ?? '').year : '')
   const activeFilterCount = Number(categoryFilter !== 'all') + Number(yearFilter !== 'all')
-  const resultCount = filteredSchedule.upcoming.length + filteredSchedule.past.length
-  const emptySearch = hasFilters && (
-    periodFilter === 'past' ? !filteredSchedule.past.length
-      : periodFilter === 'upcoming' ? !filteredSchedule.upcoming.length
-        : !resultCount
-  )
+  const emptySearch = hasFilters && !resultCount
   const showUpcoming = !emptySearch && periodFilter !== 'past' &&
     (periodFilter === 'upcoming' || filteredSchedule.upcoming.length > 0 || !resultCount)
   const showArchive = !emptySearch && (periodFilter === 'past' || displayedArchiveRows.length > 0)
@@ -387,10 +363,25 @@ export function ConcertsPage() {
 
   function updateFilter(key: 'filter' | 'category' | 'year' | 'archive' | 'q', value: string) {
     const next = new URLSearchParams(searchParams)
+    if (searchValue) next.set('q', searchValue)
+    else next.delete('q')
     if (!value || (value === 'all' && (key === 'year' || key === 'category'))) next.delete(key)
     else next.set(key, value)
     if (key !== 'archive') next.delete('archive')
     setSearchParams(next, { replace: true, preventScrollReset: true })
+  }
+
+  function applyFilters() {
+    if (filtersChanged) {
+      const next = new URLSearchParams(searchParams)
+      if (categoryFilter === 'all') next.delete('category')
+      else next.set('category', categoryFilter)
+      if (yearFilter === 'all') next.delete('year')
+      else next.set('year', yearFilter)
+      next.delete('archive')
+      setSearchParams(next, { replace: true, preventScrollReset: true })
+    }
+    setDraft(null)
   }
 
   const setYearFilter = (value: string) => updateFilter('year', value)
@@ -437,14 +428,21 @@ export function ConcertsPage() {
           <div className="concerts-page__discovery-inner">
             <div className="concerts-page__discovery-heading">
               <h2>{<FormattedCopy page="concerts" id="concerts.find" text={t('find')}>{t('find')}</FormattedCopy>}</h2>
-              <p aria-live="polite">{english ? workflowCopy(translate, '전체 {count}개 · 날짜순', { count: resultCount }) : <>{<FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.5e1c40e141" text={copyText("concerts", "concerts.fixed.ConcertsPage.5e1c40e141", "전체 ")}>{copyText("concerts", "concerts.fixed.ConcertsPage.5e1c40e141", "전체 ")}</FormattedCopy>}{resultCount}{<FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.578c084317" text={copyText("concerts", "concerts.fixed.ConcertsPage.578c084317", "개 · 날짜순")}>{copyText("concerts", "concerts.fixed.ConcertsPage.578c084317", "개 · 날짜순")}</FormattedCopy>}</>}</p>
+              <p aria-live={draft ? 'off' : 'polite'}>
+                {english ? workflowCopy(translate, '전체 {count}개 · 날짜순', { count: resultCount }) : (
+                  <>
+                    {resultCount === totalCount && <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.5e1c40e141" text={copyText("concerts", "concerts.fixed.ConcertsPage.5e1c40e141", "전체 ")}>{copyText("concerts", "concerts.fixed.ConcertsPage.5e1c40e141", "전체 ")}</FormattedCopy>}
+                    {resultCount}<FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.578c084317" text={copyText("concerts", "concerts.fixed.ConcertsPage.578c084317", "개 · 날짜순")}>{copyText("concerts", "concerts.fixed.ConcertsPage.578c084317", "개 · 날짜순")}</FormattedCopy>
+                  </>
+                )}
+              </p>
             </div>
 
             <div className="concerts-page__filter-bar">
               <div aria-label={copyText("concerts", "concerts.fixed.ConcertsPage.8d666faa0e", "공연 기간")} className="concerts-page__period-tabs" role="group">
                 {(
                   [
-                    ['all', workflowCopy(translate, '전체 {count}', { count: resultCount })],
+                    ['all', workflowCopy(translate, '전체 {count}', { count: totalCount })],
                     ['upcoming', workflowCopy(translate, '예정 공연 {count}', { count: filteredSchedule.upcoming.length })],
                     ['past', workflowCopy(translate, '지난 공연 {count}', { count: filteredSchedule.past.length })],
                   ] as const
@@ -460,7 +458,7 @@ export function ConcertsPage() {
                     <span className="concerts-page__period-long">{label}</span>
                     <span className="concerts-page__period-short">
                       {value === 'all'
-                        ? <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.a4b69faf0c" text={copyText("concerts", "concerts.fixed.ConcertsPage.a4b69faf0c", "전체")}>{copyText("concerts", "concerts.fixed.ConcertsPage.a4b69faf0c", "전체")}</FormattedCopy>
+                        ? <><FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.a4b69faf0c" text={copyText("concerts", "concerts.fixed.ConcertsPage.a4b69faf0c", "전체")}>{copyText("concerts", "concerts.fixed.ConcertsPage.a4b69faf0c", "전체")}</FormattedCopy> {totalCount}</>
                         : value === 'upcoming'
                           ? workflowCopy(translate, '예정 {count}', { count: filteredSchedule.upcoming.length })
                           : workflowCopy(translate, '지난 {count}', { count: filteredSchedule.past.length })}
@@ -515,10 +513,10 @@ export function ConcertsPage() {
                 </div>
 
                 <button
-                  aria-expanded={isFilterOpen}
+                  aria-expanded={Boolean(draft)}
                   aria-haspopup="dialog"
                   className="concerts-page__filter-trigger"
-                  onClick={() => setIsFilterOpen(true)}
+                  onClick={() => setDraft({ year, category })}
                   type="button"
                 >
                   <span>{<FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.dc613f56f8" text={copyText("concerts", "concerts.fixed.ConcertsPage.dc613f56f8", "필터 ")}>{copyText("concerts", "concerts.fixed.ConcertsPage.dc613f56f8", "필터 ")}</FormattedCopy>}{activeFilterCount}</span>
@@ -620,12 +618,20 @@ export function ConcertsPage() {
                   <div className="concerts-page__section-heading">
                     <h2 id="past-concerts-title">{<FormattedCopy page="concerts" id="concerts.archive" text={t('archive')}>{t('archive')}</FormattedCopy>}</h2>
                     <p>
-                      {activeArchiveYear ? workflowCopy(translate, '{year}년', { year: activeArchiveYear }) : <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.6e8b375a38" text={copyText("concerts", "concerts.fixed.ConcertsPage.6e8b375a38", "기록")}>{copyText("concerts", "concerts.fixed.ConcertsPage.6e8b375a38", "기록")}</FormattedCopy>} ·{' '}
+                      {archiveHeadingYear ? workflowCopy(translate, '{year}년', { year: archiveHeadingYear }) : <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.6e8b375a38" text={copyText("concerts", "concerts.fixed.ConcertsPage.6e8b375a38", "기록")}>{copyText("concerts", "concerts.fixed.ConcertsPage.6e8b375a38", "기록")}</FormattedCopy>} ·{' '}
                       {english ? workflowCopy(translate, '{count}개', { count: displayedArchiveRows.length }) : <>{displayedArchiveRows.length}{<FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.a57ab05712" text={copyText("concerts", "concerts.fixed.ConcertsPage.a57ab05712", "개")}>{copyText("concerts", "concerts.fixed.ConcertsPage.a57ab05712", "개")}</FormattedCopy>}</>}</p>
                   </div>
 
-                  {archiveYears.length > 0 ? (
+                  {showArchiveYears ? (
                     <div aria-label={copyText("concerts", "concerts.fixed.ConcertsPage.3c979bd0c0", "지난 공연 연도")} className="concerts-page__archive-years">
+                      <button
+                        aria-pressed={!activeArchiveYear}
+                        className={!activeArchiveYear ? 'is-active' : ''}
+                        onClick={() => updateFilter('archive', '')}
+                        type="button"
+                      >
+                        {copyText('concerts', 'concerts.fixed.ConcertsPage.a4b69faf0c', '전체')}
+                      </button>
                       {archiveYears.map((year) => (
                         <button
                           aria-pressed={activeArchiveYear === year}
@@ -663,11 +669,12 @@ export function ConcertsPage() {
       <ConcertFilterDrawer
         category={categoryFilter}
         categoryOptions={categoryOptions}
-        isOpen={isFilterOpen}
-        onCategoryChange={setCategoryFilter}
-        onClose={() => setIsFilterOpen(false)}
-        onReset={resetFilters}
-        onYearChange={setYearFilter}
+        isOpen={Boolean(draft)}
+        onCategoryChange={value => setDraft({ year: yearFilter, category: value })}
+        onClose={() => setDraft(null)}
+        onApply={applyFilters}
+        onReset={() => setDraft({ category: 'all', year: 'all' })}
+        onYearChange={value => setDraft({ year: value, category: categoryFilter })}
         resultCount={resultCount}
         year={yearFilter}
         yearOptions={yearOptions}

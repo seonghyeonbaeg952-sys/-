@@ -2,7 +2,8 @@ import { SUPABASE_SETUP_MESSAGE, getSupabaseClientSafe } from './auth'
 import { videoArtworkSources } from '../features/site-photos/videoArtwork'
 import { submitContactIntake, submitSupportIntake } from './intakeApi'
 import { isSiteEditorPreview, PREVIEW_SUBMISSION_MESSAGE } from './siteEditorPreview'
-import { getNoticeAttachmentPaths, getNoticeExternalUrl } from './noticeResources'
+import { noticeArticleText, publicNoticeArticle } from './noticeArticle'
+import { getNoticeAttachmentPaths, getNoticeExternalUrl, getNoticeImageUrl } from './noticeResources'
 import {
   mockSiteSettings,
   mockSupportSettings,
@@ -159,9 +160,20 @@ type UpcomingConcertSelectionOptions = {
   limit?: number
 }
 
-const SITE_SETTINGS_SELECT = '*'
-const SUPPORT_SETTINGS_SELECT = '*'
-const SITE_TEXT_SELECT = '*'
+const SITE_SETTINGS_FIELDS = [
+  'id', 'site_title', 'about_summary', 'support_text', 'address', 'phone', 'email',
+  'fax', 'instagram_url', 'youtube_url', 'is_visible', 'updated_at',
+] as const
+
+const SUPPORT_SETTINGS_FIELDS = [
+  'id', 'title', 'subtitle', 'description', 'message', 'individual_amounts', 'corporate_amounts',
+  'allow_custom_amount', 'bank_name', 'bank_account_number', 'bank_account_holder', 'bank_note',
+  'enable_online_submission', 'form_note', 'privacy_notice', 'print_note', 'print_button_label',
+  'submit_button_label', 'success_message', 'contact_phone', 'contact_email', 'homepage_url',
+  'organization_name', 'footer_note', 'is_visible', 'updated_at',
+] as const
+
+const SITE_TEXT_FIELDS = ['id', 'key', 'value', 'default_value', 'sort_order', 'is_active'] as const
 
 const SPONSOR_SELECT = [
   'id',
@@ -274,7 +286,10 @@ const POSTER_SELECT = [
   'updated_at',
 ].join(',')
 
-const PERSON_PROFILE_SELECT = '*'
+const PROFILE_FIELDS = ['id', 'name', 'photo_url', 'description', 'bio', 'is_visible'] as const
+const CONDUCTOR_EXTRAS = ['profile_image_alt', 'profile_summary', 'current_roles', 'activity_images'] as const
+const CONDUCTOR_FIELDS = [...PROFILE_FIELDS, 'role', ...CONDUCTOR_EXTRAS] as const
+const ACCOMPANIST_FIELDS = [...PROFILE_FIELDS, 'message'] as const
 
 const SAFE_LEGACY_MEMBER_SELECT = [
   'id',
@@ -299,7 +314,11 @@ const HISTORY_SELECT = [
   'display_order',
 ].join(',')
 
-const LOCATION_SELECT = '*'
+const LOCATION_EXTRAS = ['map_embed_url', 'image_url', 'image_alt', 'image_caption'] as const
+const LOCATION_FIELDS = [
+  'id', 'place_name', 'address', 'naver_map_url', 'kakao_map_url',
+  'transit_info', 'parking_info', 'is_visible', ...LOCATION_EXTRAS,
+] as const
 
 const JOIN_INFO_SELECT = [
   'id',
@@ -311,7 +330,6 @@ const JOIN_INFO_SELECT = [
   'preparation',
   'rehearsal_time',
   'rehearsal_location',
-  'application_url',
   'is_visible',
 ].join(',')
 
@@ -334,6 +352,30 @@ function getErrorMessage(error: unknown) {
   }
 
   return ''
+}
+
+// Older installations may lack individual optional columns. Retry only the
+// named missing field, using the same filters and never expanding the projection.
+async function readPublicColumns<T extends { error: PostgrestError | null }>(
+  fields: readonly string[],
+  optional: readonly string[],
+  query: (columns: string) => PromiseLike<T>,
+): Promise<T> {
+  let columns = fields
+  let result = await query(columns.join(','))
+  while (result.error && ['42703', 'PGRST204'].includes(result.error.code)) {
+    const message = getErrorMessage(result.error)
+    const missing = optional.find(field => columns.includes(field) && new RegExp(`\\b${field}\\b`).test(message))
+    if (!missing) break
+    columns = columns.filter(field => field !== missing)
+    result = await query(columns.join(','))
+  }
+  return result
+}
+
+// Project raw rows again before returning them to public components.
+function publicFields<T, K extends keyof T>(row: T, fields: readonly K[]): Pick<T, K> {
+  return Object.fromEntries(fields.map(field => [field, row[field]])) as Pick<T, K>
 }
 
 async function readConcertWithBookingTime<T extends { error: PostgrestError | null }>(
@@ -397,12 +439,14 @@ function toPublicError(error: unknown, fallback: string) {
 }
 
 async function getPublicVisibleLocation(client: SupabaseClient) {
-  return client
-    .from('locations')
-    .select(LOCATION_SELECT)
-    .eq('is_visible', true)
-    .limit(1)
-    .maybeSingle()
+  const result = await readPublicColumns(LOCATION_FIELDS, LOCATION_EXTRAS, columns =>
+    client.from('locations').select(columns).eq('is_visible', true).limit(1).maybeSingle(),
+  )
+  const row = normalizeRow<LocationRow>(result.data)
+  return {
+    data: row?.is_visible ? { ...publicFields(row, LOCATION_FIELDS), phone: null } : null,
+    error: result.error,
+  }
 }
 
 function normalizeRows<TRow>(data: unknown): TRow[] {
@@ -528,12 +572,14 @@ function isMissingPublicMembersFunctionError(error: unknown) {
 }
 
 async function getPublicVisibleConductor(client: SupabaseClient) {
-  return client
-    .from('conductor')
-    .select(PERSON_PROFILE_SELECT)
-    .eq('is_visible', true)
-    .limit(1)
-    .maybeSingle()
+  const result = await readPublicColumns(CONDUCTOR_FIELDS, CONDUCTOR_EXTRAS, columns =>
+    client.from('conductor').select(columns).eq('is_visible', true).limit(1).maybeSingle(),
+  )
+  const row = normalizeRow<PersonProfileRow>(result.data)
+  return {
+    data: row?.is_visible ? { ...publicFields(row, CONDUCTOR_FIELDS), message: null } : null,
+    error: result.error,
+  }
 }
 
 function mapConcertStatus(status: ConcertRow['status']): ConcertStatus {
@@ -581,106 +627,12 @@ function mapGalleryCategory(category: string | null): GalleryCategory {
 
 function mapSiteSettings(row: SiteSettingsRow): SiteSettings {
   return {
+    ...mockSiteSettings,
     id: row.id,
     about_summary: nullableString(row.about_summary, mockSiteSettings.about_summary),
     address: nullableString(row.address, mockSiteSettings.address),
     email: nullableString(row.email, mockSiteSettings.email),
     fax: nullableString(row.fax, mockSiteSettings.fax),
-    hero_subtitle: nullableString(row.hero_subtitle, mockSiteSettings.hero_subtitle),
-    hero_title: nullableString(row.hero_title, mockSiteSettings.hero_title),
-    home_about_button_label: nullableString(
-      row.home_about_button_label,
-      mockSiteSettings.home_about_button_label,
-    ),
-    home_about_title: nullableString(
-      row.home_about_title,
-      mockSiteSettings.home_about_title,
-    ),
-    home_concerts_button_label: nullableString(
-      row.home_concerts_button_label,
-      mockSiteSettings.home_concerts_button_label,
-    ),
-    home_concerts_description: nullableString(
-      row.home_concerts_description,
-      mockSiteSettings.home_concerts_description,
-    ),
-    home_concerts_title: nullableString(
-      row.home_concerts_title,
-      mockSiteSettings.home_concerts_title,
-    ),
-    home_gallery_button_label: nullableString(
-      row.home_gallery_button_label,
-      mockSiteSettings.home_gallery_button_label,
-    ),
-    home_gallery_description: nullableString(
-      row.home_gallery_description,
-      mockSiteSettings.home_gallery_description,
-    ),
-    home_gallery_title: nullableString(
-      row.home_gallery_title,
-      mockSiteSettings.home_gallery_title,
-    ),
-    home_hero_description: nullableString(
-      row.home_hero_description,
-      mockSiteSettings.home_hero_description,
-    ),
-    home_hero_eyebrow: nullableString(
-      row.home_hero_eyebrow,
-      mockSiteSettings.home_hero_eyebrow,
-    ),
-    home_info_card_1_description: nullableString(
-      row.home_info_card_1_description,
-      mockSiteSettings.home_info_card_1_description,
-    ),
-    home_info_card_1_title: nullableString(
-      row.home_info_card_1_title,
-      mockSiteSettings.home_info_card_1_title,
-    ),
-    home_info_card_2_description: nullableString(
-      row.home_info_card_2_description,
-      mockSiteSettings.home_info_card_2_description,
-    ),
-    home_info_card_2_title: nullableString(
-      row.home_info_card_2_title,
-      mockSiteSettings.home_info_card_2_title,
-    ),
-    home_info_card_3_description: nullableString(
-      row.home_info_card_3_description,
-      mockSiteSettings.home_info_card_3_description,
-    ),
-    home_info_card_3_title: nullableString(
-      row.home_info_card_3_title,
-      mockSiteSettings.home_info_card_3_title,
-    ),
-    home_join_button_label: nullableString(
-      row.home_join_button_label,
-      mockSiteSettings.home_join_button_label,
-    ),
-    home_join_title: nullableString(
-      row.home_join_title,
-      mockSiteSettings.home_join_title,
-    ),
-    home_notices_button_label: nullableString(
-      row.home_notices_button_label,
-      mockSiteSettings.home_notices_button_label,
-    ),
-    home_notices_description: nullableString(
-      row.home_notices_description,
-      mockSiteSettings.home_notices_description,
-    ),
-    home_notices_title: nullableString(
-      row.home_notices_title,
-      mockSiteSettings.home_notices_title,
-    ),
-    home_support_button_label: nullableString(
-      row.home_support_button_label,
-      mockSiteSettings.home_support_button_label,
-    ),
-    home_support_title: nullableString(
-      row.home_support_title,
-      mockSiteSettings.home_support_title,
-    ),
-    join_cta_text: nullableString(row.join_cta_text, mockSiteSettings.join_cta_text),
     instagram_url: nullableString(row.instagram_url, mockSiteSettings.instagram_url),
     phone: nullableString(row.phone, mockSiteSettings.phone),
     site_title: nullableString(row.site_title, mockSiteSettings.site_title),
@@ -776,7 +728,7 @@ function mapPopupNotice(row: PopupNoticeRow): PopupNotice {
     id: row.id,
     title: row.title,
     content: nullableString(row.content),
-    image_url: nullableString(row.image_url),
+    image_url: getNoticeImageUrl(row.image_url) ?? '',
     image_alt: nullableString(row.image_alt, nullableString(row.title, '홈 팝업 이미지')),
     button_label: nullableString(row.button_label),
     button_href: nullableString(row.button_href),
@@ -810,15 +762,18 @@ function mapConcert(row: ConcertRow): Concert {
 }
 
 function mapNotice(row: NoticeRow): Notice {
+  const content = nullableString(row.content)
+  const article = publicNoticeArticle(content)
   return {
     id: row.id,
     category: mapNoticeCategory(row.category),
-    content: nullableString(row.content),
-    cover_image_url: nullableString(row.cover_image_url),
+    content: article ? noticeArticleText(article) : content,
+    ...(article && { article, summary: article.summary }),
+    cover_image_url: getNoticeImageUrl(row.cover_image_url) ?? '',
     ...(row.external_url && { external_url: getNoticeExternalUrl(row.external_url) ?? undefined }),
     ...(row.attachments?.length && { attachments: getNoticeAttachmentPaths(row.attachments) }),
     created_at: row.created_at ?? '',
-    is_important: row.is_important,
+    is_important: row.is_important && (!article?.importantUntil || article.importantUntil >= getSeoulDateString()),
     is_visible: row.is_visible,
     title: row.title,
     updated_at: row.updated_at ?? '',
@@ -989,13 +944,12 @@ export function getPublicSiteSettings(): Promise<
     return { data: null, error: clientResult.error ?? SUPABASE_SETUP_MESSAGE }
   }
 
-  const { data, error } = await clientResult.data
-    .from('site_settings')
-    .select(SITE_SETTINGS_SELECT)
-    .eq('is_visible', true)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle()
+  const client = clientResult.data
+  const { data, error } = await readPublicColumns(
+    SITE_SETTINGS_FIELDS, ['fax', 'instagram_url', 'youtube_url', 'support_text'],
+    columns => client.from('site_settings').select(columns).eq('is_visible', true)
+      .order('created_at', { ascending: true }).limit(1).maybeSingle(),
+  )
 
   if (error) {
     return { data: null, error: toPublicError(error, '사이트 정보를 불러오지 못했습니다.') }
@@ -1003,7 +957,7 @@ export function getPublicSiteSettings(): Promise<
 
   const row = normalizeRow<SiteSettingsRow>(data)
 
-    return { data: row ? mapSiteSettings(row) : null, error: null }
+    return { data: row?.is_visible ? mapSiteSettings(row) : null, error: null }
   })
 }
 
@@ -1015,12 +969,11 @@ export function getPublicSiteTexts(): Promise<PublicDataResult<SiteTextRow[]>> {
     return { data: [], error: null }
   }
 
-  const { data, error } = await clientResult.data
-    .from('site_texts')
-    .select(SITE_TEXT_SELECT)
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true })
-    .order('updated_at', { ascending: false })
+  const client = clientResult.data
+  const { data, error } = await readPublicColumns(SITE_TEXT_FIELDS, ['default_value'], columns =>
+    client.from('site_texts').select(columns).eq('is_active', true)
+      .order('sort_order', { ascending: true }).order('updated_at', { ascending: false }),
+  )
 
   if (error) {
     if (isMissingSiteTextsError(error)) {
@@ -1030,7 +983,9 @@ export function getPublicSiteTexts(): Promise<PublicDataResult<SiteTextRow[]>> {
     return { data: null, error: toPublicError(error, '사이트 문구를 불러오지 못했습니다.') }
   }
 
-    return { data: normalizeRows<SiteTextRow>(data), error: null }
+    const texts = normalizeRows<SiteTextRow>(data).filter(row => row.is_active)
+      .map(row => ({ ...publicFields(row, SITE_TEXT_FIELDS), label: null, description: null }))
+    return { data: texts, error: null }
   })
 }
 
@@ -1044,13 +999,13 @@ export function getPublicSupportSettings(): Promise<
     return { data: null, error: clientResult.error ?? SUPABASE_SETUP_MESSAGE }
   }
 
-  const { data, error } = await clientResult.data
-    .from('support_settings')
-    .select(SUPPORT_SETTINGS_SELECT)
-    .eq('is_visible', true)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle()
+  const client = clientResult.data
+  const { data, error } = await readPublicColumns(
+    SUPPORT_SETTINGS_FIELDS,
+    ['enable_online_submission', 'form_note', 'privacy_notice', 'print_button_label', 'submit_button_label', 'success_message'],
+    columns => client.from('support_settings').select(columns).eq('is_visible', true)
+      .order('created_at', { ascending: true }).limit(1).maybeSingle(),
+  )
 
   if (error) {
     if (isMissingSupportSettingsError(error)) {
@@ -1065,7 +1020,7 @@ export function getPublicSupportSettings(): Promise<
 
   const row = normalizeRow<SupportSettingsRow>(data)
 
-    return { data: row ? mapSupportSettings(row) : null, error: null }
+    return { data: row?.is_visible ? mapSupportSettings(row) : null, error: null }
   })
 }
 
@@ -1113,7 +1068,7 @@ export async function getPublicSponsors(
     return { data: null, error: toPublicError(error, '후원사 정보를 불러오지 못했습니다.') }
   }
 
-  return { data: normalizeRows<SponsorRow>(data).map(mapSponsor), error: null }
+  return { data: normalizeRows<SponsorRow>(data).filter(row => row.is_visible).map(mapSponsor), error: null }
 }
 
 export async function getPublicHeroSlides(
@@ -1291,26 +1246,35 @@ export async function getPublicNotices(
     return { data: null, error: clientResult.error ?? SUPABASE_SETUP_MESSAGE }
   }
 
-  let query = clientResult.data
-    .from('notices')
-    .select(NOTICE_SELECT)
-    .eq('is_visible', true)
-    .order('is_important', { ascending: false })
-    .order('created_at', { ascending: false })
-
+  const client = clientResult.data
   const limit = normalizeLimit(options.limit)
-
-  if (limit) {
-    query = query.limit(limit)
+  const read = (columns: string) => {
+    const query = client.from('notices').select(columns).eq('is_visible', true)
+      .order('is_important', { ascending: false }).order('created_at', { ascending: false })
+    return limit ? query.limit(limit) : query
   }
-
-  const { data, error } = await query
+  let { data, error } = await read(limit ? NOTICE_SELECT : `${NOTICE_SELECT},external_url,attachments`)
+  if (!limit && error && ['42703', 'PGRST204'].includes(error.code)
+    && /\b(external_url|attachments)\b/.test(getErrorMessage(error))) {
+    const legacy = await read(NOTICE_SELECT)
+    data = legacy.data
+    error = legacy.error
+  }
 
   if (error) {
     return { data: null, error: toPublicError(error, '공지사항을 불러오지 못했습니다.') }
   }
-
-  return { data: normalizeRows<NoticeRow>(data).map(mapNotice), error: null }
+  const rows = normalizeRows<NoticeRow>(data)
+  const notices = rows.map(mapNotice)
+  // Only an expired pin can invalidate the server's top results on the home page.
+  if (rows.some((row, i) => row.is_important && !notices[i].is_important)) {
+    if (limit && rows.length === limit) {
+      const all = await getPublicNotices()
+      return all.error !== null ? all : { data: all.data.slice(0, limit), error: null }
+    }
+    notices.sort((a, b) => Number(b.is_important) - Number(a.is_important) || b.created_at.localeCompare(a.created_at))
+  }
+  return { data: notices, error: null }
 }
 
 export async function getPublicNoticeById(
@@ -1458,11 +1422,9 @@ export async function getPublicAboutData(): Promise<
     getPublicSiteSettings(),
     getPublicAboutSections(),
     getPublicVisibleConductor(client),
-    client
-      .from('accompanist')
-      .select(PERSON_PROFILE_SELECT)
-      .eq('is_visible', true)
-      .order('created_at', { ascending: true }),
+    readPublicColumns(ACCOMPANIST_FIELDS, ['photo_url', 'description', 'bio', 'message'], columns =>
+      client.from('accompanist').select(columns).eq('is_visible', true).order('created_at', { ascending: true }),
+    ),
     getPublicMembers(client),
     client
       .from('history')
@@ -1490,11 +1452,12 @@ export async function getPublicAboutData(): Promise<
   return {
     data: {
       aboutSections: aboutSections.data ?? [],
-      accompanists: normalizeRows<PersonProfileRow>(accompanists.data),
-      conductor: normalizeRow<PersonProfileRow>(conductor.data),
+      accompanists: normalizeRows<PersonProfileRow>(accompanists.data).filter(row => row.is_visible)
+        .map(row => ({ ...publicFields(row, ACCOMPANIST_FIELDS), role: null })),
+      conductor: conductor.data,
       galleryImages: galleryImages.data ?? [],
       history: normalizeRows<HistoryRow>(history.data),
-      location: normalizeRow<LocationRow>(locations.data),
+      location: locations.data,
       members: normalizeRows<PublicMemberRow>(members.data),
       siteSettings: siteSettings.data,
     },
@@ -1511,19 +1474,17 @@ export async function getPublicJoinData(): Promise<
     return { data: null, error: clientResult.error ?? SUPABASE_SETUP_MESSAGE }
   }
 
-  const [joinInfo, faqs] = await Promise.all([
-    clientResult.data
-      .from('join_info')
-      .select(JOIN_INFO_SELECT)
-      .eq('is_visible', true)
-      .limit(1)
-      .maybeSingle(),
-    clientResult.data
-      .from('faq')
-      .select(FAQ_SELECT)
-      .eq('is_visible', true)
+  const client = clientResult.data
+  const readGuide = (columns: string) =>
+    client.from('join_info').select(columns).eq('is_visible', true).limit(1).maybeSingle()
+  const [guide, faqs] = await Promise.all([
+    readGuide(`${JOIN_INFO_SELECT},recruitment_starts_at,recruitment_ends_at`),
+    client.from('faq').select(FAQ_SELECT).eq('is_visible', true)
       .order('display_order', { ascending: true }),
   ])
+  const missingPeriod = guide.error && ['42703', 'PGRST204'].includes(guide.error.code)
+    && /\brecruitment_(starts|ends)_at\b/.test(getErrorMessage(guide.error))
+  const joinInfo = missingPeriod ? await readGuide(JOIN_INFO_SELECT) : guide
 
   const firstError = joinInfo.error ?? faqs.error
 
@@ -1572,7 +1533,7 @@ export async function getPublicContactData(): Promise<
 
   return {
     data: {
-      location: normalizeRow<LocationRow>(location.data),
+      location: location.data,
       siteSettings: settings.data ?? mockSiteSettings,
       siteTexts: siteTexts.data ?? [],
       sponsors: sponsors.data ?? [],

@@ -117,6 +117,86 @@
   outline-offset: 3px;
 }
 
+.members-archive__search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 23rem;
+  margin-inline-start: auto;
+}
+
+.members-archive__search-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding-inline-start: 12px;
+  border: 1px solid var(--members-line);
+  border-radius: 4px;
+  color: var(--members-muted);
+}
+
+.members-archive__search-field:focus-within {
+  border-color: var(--members-burgundy);
+  box-shadow: 0 0 0 1px var(--members-burgundy);
+}
+
+.members-archive__search-field svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.members-archive__search-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: none;
+  outline: none;
+  font: inherit;
+  font-size: 1rem;
+  background: transparent;
+  color: var(--members-ink);
+}
+
+.members-archive__search-field input::placeholder {
+  color: var(--members-muted);
+  opacity: 1;
+}
+
+.members-archive__search-field input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.members-archive__search-clear {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--members-burgundy);
+  cursor: pointer;
+}
+
+.members-archive__search-clear:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.members-archive__search-count {
+  max-width: 42%;
+  color: var(--members-burgundy);
+  font-size: .875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
 @media (hover: hover) {
   .members-archive__filter-button:not([aria-pressed="true"]):hover {
     background: #e8ecea;
@@ -303,6 +383,14 @@
 
 .members-archive__member-list--alumni:lang(en) {
   --members-alumni-column-width: 8rem;
+}
+
+@media (max-width: 959px) {
+  .members-archive__search {
+    flex-basis: 100%;
+    max-width: none;
+    margin-block: 4px;
+  }
 }
 
 @media (max-width: 767px) {

@@ -135,6 +135,7 @@ export const adminNavigationGroups: AdminNavigationGroup[] = [
     label: '시작하기',
     items: [
       { label: '관리 홈', href: '/admin', resource: 'site_settings' },
+      { label: '도움말', href: '/admin/help', resource: 'help' },
       { label: '홈페이지 편집 · 미리보기', href: '/admin/editor', resource: 'site_texts' },
       { label: '홈페이지 사진 관리', href: '/admin/photos', resource: 'site_photos' },
       { label: '영어 버전 변경', href: '/admin/editor-english', resource: 'site_texts' },

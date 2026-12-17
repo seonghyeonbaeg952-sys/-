@@ -13,6 +13,9 @@ const vite = await createServer({
 })
 after(() => vite.close())
 const { HomeV4ProgramNoticeStrip } = await vite.ssrLoadModule('/src/components/sample/home-v4/HomeV4ProgramNoticeStrip.tsx')
+const { SampleLanguageContext } = await vite.ssrLoadModule('/src/features/sample-language/useSampleLanguage.ts')
+const { SiteEditorContext } = await vite.ssrLoadModule('/src/components/site-editor/useSiteEditor.ts')
+const { translateEnglish } = await vite.ssrLoadModule('/src/features/sample-language/englishRegistry.ts')
 const css = await readFile(new URL('./HomeV4PerformanceCarousel.css', import.meta.url), 'utf8')
 const preview = await readFile(new URL('../../home/PerformanceNewsPreview.tsx', import.meta.url), 'utf8')
 
@@ -34,6 +37,23 @@ function render(notices) {
 }
 
 const detailIds = html => [...html.matchAll(/href="\/notices\/([^"]+)"/g)].map(match => match[1])
+
+test('legacy English notice headings and region labels change independently of actual programme notes', () => {
+  const labelKey = 'home.fixed.HomeV4ProgramNoticeStrip.0fc2f8b46a'
+  for (const [saved, expected] of [['Programme notes', 'Notices'], ['Choir updates', 'Choir updates']]) {
+    const html = renderToStaticMarkup(createElement(MemoryRouter, null,
+      createElement(SampleLanguageContext, { value: {
+        enabled: true, isSample: false, language: 'en', translate: translateEnglish, href: href => href,
+      } }, createElement(SiteEditorContext, { value: {
+        device: 'desktop', documents: {}, isPreview: false,
+        copy: (_page, key, fallback) => key === labelKey ? saved : fallback,
+      } }, createElement(HomeV4ProgramNoticeStrip, { notices: [], panelTitle: saved }))),
+    ))
+    assert.ok(html.includes(`aria-label="${expected}"`))
+    assert.ok(html.includes(`<h3>${expected}</h3>`))
+  }
+  assert.equal(translateEnglish('프로그램 노트'), 'Programme notes')
+})
 
 test('the notice strip caps public records after filtering, and preserves their supplied order and metadata', () => {
   const html = render([

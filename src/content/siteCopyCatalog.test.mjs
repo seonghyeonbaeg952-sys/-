@@ -8,6 +8,17 @@ const home = await vite.ssrLoadModule('/src/lib/homeDeviceContent.ts')
 after(() => vite.close())
 const empty = () => ({ schemaVersion: 1, copy: {}, deviceCopy: {}, appearance: {} })
 
+test('retired copy is absent from both editor inventories while saved drafts remain valid', async () => {
+  const { sampleEnglishDefinitions } = await vite.ssrLoadModule('/src/features/sample-language/sampleEnglishEditor.ts')
+  const { validateSiteEditorDocument } = await vite.ssrLoadModule('/src/lib/siteEditorModel.ts')
+  for (const key of ['home.fixed.HomeV4ProgramNoticeStrip.f34c03131f', 'about.fixed.AboutPage.ec4ecc14f8', 'about.fixed.AboutPage.46d7c6aaf1']) {
+    for (const fields of [catalog.siteCopyDefinitions, sampleEnglishDefinitions]) {
+      assert.equal(fields.some(field => field.key === key), false, key)
+    }
+    assert.equal(validateSiteEditorDocument({ ...empty(), copy: { [key]: '기존 문구' } }), null)
+  }
+})
+
 test('home adapter retains consumer key/device and validation metadata for every existing field', () => {
   assert.ok(Array.isArray(catalog.siteCopyDefinitions))
   for (const source of home.homeAllEditorFields) {

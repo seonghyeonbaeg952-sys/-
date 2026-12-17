@@ -4,6 +4,7 @@ import { FormattedCopy } from '../site-editor/FormattedCopy'
 import { useSiteEditor } from '../site-editor/useSiteEditor'
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { hasInquiryEdits } from '../common/publicFormNavigation'
+import { useFormErrorFocus } from '../common/useFormErrorFocus'
 import { TransitionLink } from '../common/TransitionLink'
 import { createContactMessage, type ContactMessageInput } from '../../lib/publicData'
 import { createIntakeSubmissionTracker } from '../../lib/intakeModel'
@@ -33,6 +34,7 @@ export function ContactInquiryForm({ initialType, hidden = false, onDirtyChange 
   }))
   const values = stored.preset === initialType ? stored : { ...stored, preset: initialType, type: initialType }
   const [errors, setErrors] = useState<ContactFieldErrors>({})
+  const focusFirstError = useFormErrorFocus()
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -57,9 +59,8 @@ export function ContactInquiryForm({ initialType, hidden = false, onDirtyChange 
     setSuccess(null)
     const nextErrors = validateContactForm(values)
     setErrors(nextErrors)
-    const firstError = Object.keys(nextErrors)[0]
-    if (firstError) {
-      document.getElementById(`contact-${firstError}`)?.focus()
+    if (Object.values(nextErrors).some(Boolean)) {
+      focusFirstError(event.currentTarget)
       return
     }
     if (isSample) {

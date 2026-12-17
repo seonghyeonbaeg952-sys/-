@@ -4,6 +4,10 @@ import { AdminCrudListPage } from '../../components/admin/AdminCrudListPage'
 import { AdminImagePreview } from '../../components/admin/AdminImagePreview'
 import type { AdminFieldConfig } from '../../components/admin/AdminRecordForm'
 import type { AdminTableColumn } from '../../components/admin/AdminTable'
+import { NoticeEditor } from '../../components/admin/NoticeEditor'
+import { NoticePhotoDrafts } from '../../components/admin/noticeArticleDraft'
+import { publicNoticeArticle } from '../../lib/noticeArticle'
+import { getSeoulDateString } from '../../lib/publicData'
 import { NoticeAttachmentField } from '../../components/admin/NoticeAttachmentField'
 import { uploadNoticeAttachment } from '../../lib/noticeAttachmentStorage'
 import { getNoticeAttachmentPaths, getNoticeExternalUrl } from '../../lib/noticeResources'
@@ -24,9 +28,6 @@ const importantOptions = [
 ]
 
 const fields = [
-  { name: 'title', label: '제목', type: 'text', required: true },
-  { name: 'category', label: '카테고리', type: 'select', options: categoryOptions },
-  { name: 'content', label: '내용', type: 'textarea', rows: 10 },
   {
     name: 'external_url',
     label: '외부 링크',
@@ -38,12 +39,10 @@ const fields = [
   {
     name: 'cover_image_url',
     label: '대표 이미지',
+    uploadOnSave: true,
     type: 'image',
     folder: 'notices',
-    description: '공지 카드와 상세 화면에 사용할 대표 이미지를 관리합니다.',
   },
-  { name: 'is_important', label: '중요 공지', type: 'switch' },
-  { name: 'is_visible', label: '공개 여부', type: 'switch' },
 ] satisfies Array<AdminFieldConfig<NoticeRow>>
 
 const columns = [
@@ -65,19 +64,34 @@ const columns = [
   },
   {
     header: '중요',
-    render: (row) => (row.is_important ? '중요' : '일반'),
+    render: (row) => {
+      if (!row.is_important) return '일반'
+      const until = publicNoticeArticle(row.content ?? '')?.importantUntil
+      if (!until) return '중요'
+      return until < getSeoulDateString() ? '일반 · 고정 종료' : '중요 · ' + until + '까지'
+    },
   },
   { header: '등록일', value: 'created_at' },
 ] satisfies Array<AdminTableColumn<NoticeRow>>
 
 export function AdminNoticesPage() {
+  const photos = useMemo(() => new NoticePhotoDrafts(), [])
   const staged = useRef(new Map<string, File>())
   const uploaded = useRef(new Set<string>())
   const discardStaged = useCallback(() => {
     staged.current.clear()
     uploaded.current.clear()
-  }, [])
+    photos.clear()
+  }, [photos])
   const fieldsWithAttachments = useMemo<Array<AdminFieldConfig<NoticeRow>>>(() => [
+    { name: 'title', label: '제목', type: 'text', required: true },
+    { name: 'category', label: '카테고리', type: 'select', options: categoryOptions },
+    { name: 'is_important', label: '중요 공지', type: 'switch', description: '목록 상단에 고정할 기간을 설정할 수 있습니다.' },
+    { name: 'is_visible', label: '공개 여부', type: 'switch', description: '끄고 저장하면 관리자만 볼 수 있습니다.' },
+    {
+      name: 'content', label: '내용', type: 'custom', fullWidth: true,
+      renderControl: props => <NoticeEditor {...props} photos={photos} />,
+    },
     ...fields,
     {
       name: 'attachments',
@@ -93,9 +107,12 @@ export function AdminNoticesPage() {
         onUnstage={(path) => { staged.current.delete(path) }}
       />,
     },
-  ], [discardStaged])
+  ], [discardStaged, photos])
 
   const preparePayload = async ({ attachments, external_url, ...payload }: CmsMutationPayload, row: NoticeRow | null) => {
+    if (typeof payload.content === 'string') {
+      payload.content = await photos.prepare(payload.content, Boolean(payload.is_important))
+    }
     const paths = getNoticeAttachmentPaths(attachments)
     for (const path of paths) {
       const file = staged.current.get(path)
@@ -133,7 +150,7 @@ export function AdminNoticesPage() {
         {
           allLabel: '전체 중요 상태',
           column: 'is_important',
-          label: '중요 여부',
+          label: '중요 공지 설정',
           options: importantOptions,
         },
       ]}
@@ -143,7 +160,8 @@ export function AdminNoticesPage() {
       searchPlaceholder="공지 제목 검색"
       table="notices"
       title="공지사항 관리"
-      validateFields={({ external_url }) => ({
+      validateFields={({ content, external_url }) => ({
+        content: typeof content === 'string' ? photos.validate(content) : undefined,
         external_url: typeof external_url === 'string' && external_url.trim() && !getNoticeExternalUrl(external_url)
           ? 'http:// 또는 https://로 시작하는 유효한 주소를 입력해 주세요.'
           : undefined,

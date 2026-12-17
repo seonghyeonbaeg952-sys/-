@@ -18,6 +18,7 @@ type ConcertFilterDrawerProps = {
   categoryOptions: FilterOption[]
   isOpen: boolean
   onCategoryChange: (value: string) => void
+  onApply: () => void
   onClose: () => void
   onReset: () => void
   onYearChange: (value: string) => void
@@ -40,6 +41,7 @@ export function ConcertFilterDrawer({
   categoryOptions,
   isOpen,
   onCategoryChange,
+  onApply,
   onClose,
   onReset,
   onYearChange,
@@ -111,7 +113,7 @@ export function ConcertFilterDrawer({
       window.cancelAnimationFrame(focusFrame)
       document.removeEventListener('keydown', handleKeyDown)
       document.body.style.overflow = previousOverflow
-      previousActiveElement?.focus()
+      previousActiveElement?.focus({ preventScroll: true })
     }
   }, [isOpen])
 
@@ -177,8 +179,10 @@ export function ConcertFilterDrawer({
             {<FormattedCopy page="concerts" id="concerts.reset" text={t('reset')}>{t('reset')}</FormattedCopy>}
           </button>
           <button
+            aria-live="polite"
+            aria-atomic="true"
             className="concert-filter-drawer__apply"
-            onClick={() => onCloseRef.current()}
+            onClick={onApply}
             type="button"
           >
             {enabled && language === 'en' ? workflowCopy(translate, '{count}개 공연 보기', { count: resultCount }) : <>{resultCount}{<FormattedCopy page="concerts" id="concerts.showResults" text={t('showResults')}>{t('showResults')}</FormattedCopy>}</>}

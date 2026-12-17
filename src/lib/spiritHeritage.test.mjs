@@ -8,7 +8,7 @@ const vite = await createServer({
   configFile: false,
   logLevel: 'silent',
   root: process.cwd(),
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, watch: null, hmr: false },
 })
 const spiritHeritage = await vite.ssrLoadModule('/src/lib/spiritHeritage.ts')
 const spiritContent = await vite.ssrLoadModule('/src/constants/spiritContent.ts')

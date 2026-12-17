@@ -8,16 +8,20 @@ import { Link, useSearchParams } from 'react-router'
 
 import { ErrorState } from '../../components/common/ErrorState'
 import { LoadingState } from '../../components/common/LoadingState'
+import { OptimizedImage } from '../../components/common/OptimizedImage'
 import { SeoHead } from '../../components/common/SeoHead'
 import { FilterSelect } from '../../components/common/FilterSelect'
 import {
   filterNotices,
   formatNoticeDate,
   getNoticeCategoryLabel,
-  getNoticeExcerpt,
+  getNoticePreview,
   isNoticeCategory,
   noticeCategoryLabels,
+  noticeLinkCount,
+  noticePreviewText,
 } from '../../components/notices/noticeViewModel'
+import type { Notice } from '../../types/content'
 import { useNoticesData } from '../../hooks/usePublicData'
 import { usePageCopy } from '../../components/site-editor/usePageCopy'
 import { CopyLines } from '../../components/site-editor/SiteCopy'
@@ -27,6 +31,84 @@ const defaultCategoryOptions = [
   { value: 'all', label: '전체 분류' },
   ...Object.entries(noticeCategoryLabels).map(([value, label]) => ({ value, label })),
 ]
+
+function NoticePreview({ value, query, excerpt = false }: { value: string; query: string; excerpt?: boolean }) {
+  const { before, match, after } = getNoticePreview(value, query, excerpt)
+  return <>{before}{match && <mark>{match}</mark>}{after}</>
+}
+
+function NoticeEntry({ notice, query, listSearch, lead, cards }: {
+  notice: Notice
+  query: string
+  listSearch: string
+  lead: boolean
+  cards: boolean
+}) {
+  const { enabled, language } = useSampleLanguage()
+  const english = enabled && language === 'en'
+  const { copy } = useSiteEditor()
+  const t = usePageCopy('notices')
+  const [failedCover, setFailedCover] = useState('')
+  const cover = notice.cover_image_url?.trim()
+  const showCover = Boolean(cover && cover !== failedCover)
+  const excerpt = noticePreviewText(notice, query)
+  const files = notice.attachments?.length ?? 0
+  const links = noticeLinkCount(notice)
+  const categoryKey = `notices.options.${notice.category}`
+  const category = copy('notices', categoryKey, getNoticeCategoryLabel(notice.category))
+  const priority = copy('notices', 'notices.fixed.NoticesPage.39b62d01a5', '중요 공지')
+
+  return (
+    <Link
+      id={`notice-row-${notice.id}`}
+      state={{ fromNoticeList: true }}
+      className={`notices-page__row${notice.is_important ? ' notices-page__row--important' : ''}`}
+      data-cover={showCover || undefined}
+      data-lead={lead && showCover || undefined}
+      to={{ pathname: `/notices/${encodeURIComponent(notice.id)}`, search: listSearch ? `?${listSearch}` : '' }}
+    >
+      {showCover && (
+        <OptimizedImage
+          className="notices-page__cover"
+          decorative
+          objectFit="contain"
+          onError={() => setFailedCover(cover)}
+          priority={lead}
+          sizes={lead || cards ? '(max-width: 639px) 92vw, (max-width: 1120px) 45vw, 540px' : '180px'}
+          src={cover}
+          transform={{ quality: 84, resize: 'contain', width: lead || cards ? 1080 : 420, widths: [320, 540, 760, 1080] }}
+        />
+      )}
+      <span className="notices-page__row-category">
+        {notice.is_important
+          ? <FormattedCopy page="notices" id="notices.fixed.NoticesPage.39b62d01a5" text={priority}>{priority}</FormattedCopy>
+          : <FormattedCopy page="notices" id={categoryKey} text={category}>{category}</FormattedCopy>}
+      </span>
+      <div className="notices-page__row-copy">
+        <h2 lang={workflowTextLanguage(notice.title, english)}><NoticePreview value={notice.title} query={query} /></h2>
+        {excerpt && <p lang={workflowTextLanguage(excerpt, english)}><NoticePreview value={excerpt} query={query} excerpt /></p>}
+        {(files > 0 || links > 0) && (
+          <div className="notices-page__availability">
+            {files > 0 && <span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                <path d="m20 11-8.4 8.4a6 6 0 0 1-8.5-8.5l8.5-8.4a4 4 0 0 1 5.7 5.7l-8.5 8.4a2 2 0 0 1-2.8-2.8l7.7-7.7" />
+              </svg>
+              {t('attachments')} {files}
+            </span>}
+            {links > 0 && <span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true">
+                <path d="m14 8 1-1a5 5 0 0 1 7 7l-3 3a5 5 0 0 1-7 0M10 16l-1 1a5 5 0 0 1-7-7l3-3a5 5 0 0 1 7 0M8 12h8" />
+              </svg>
+              {t('externalLink')} {links}
+            </span>}
+          </div>
+        )}
+      </div>
+      <time className="notices-page__row-date" dateTime={notice.created_at}>{workflowDate(notice.created_at, formatNoticeDate(notice.created_at), english)}</time>
+      <span aria-hidden="true" className="notices-page__row-arrow">→</span>
+    </Link>
+  )
+}
 
 export function NoticesPage() {
   const { enabled, language, translate } = useSampleLanguage()
@@ -40,21 +122,21 @@ export function NoticesPage() {
   const requestedCategory = searchParams.get('category')
   const category = isNoticeCategory(requestedCategory) ? requestedCategory : 'all'
   const query = searchParams.get('q') ?? ''
-  const [search, setSearch] = useState({ urlQuery: query, value: query })
-  // Keep typing synchronous; router transitions must not overwrite new keystrokes.
-  // Sync only when navigation actually changes the saved query (back / reload).
-  if (search.urlQuery !== query) setSearch({ urlQuery: query, value: query })
-  const searchValue = search.value
+  const [searchValue, setSearchValue] = useState(query)
+  const searchInput = useRef<HTMLInputElement>(null)
   const importantOnly = searchParams.get('filter') === 'important'
+  const cards = searchParams.get('view') === 'cards'
+  const sort = searchParams.get('sort') === 'newest' ? 'newest' : 'important'
   const hasFilters = importantOnly || category !== 'all' || searchValue.trim() !== ''
 
-  const filteredNotices = useMemo(
-    () => filterNotices(noticesData.data, { category, importantOnly, query: searchValue }),
-    [noticesData.data, category, importantOnly, searchValue],
+  const matches = useMemo(
+    () => filterNotices(noticesData.data, { category, importantOnly: false, query: searchValue, sort }),
+    [noticesData.data, category, searchValue, sort],
   )
-  const total = noticesData.data.filter((notice) => notice.is_visible).length
+  const filteredNotices = importantOnly ? matches.filter(notice => notice.is_important) : matches
+  const total = matches.length
 
-  function updateFilter(key: 'q' | 'category' | 'filter', value: string) {
+  function updateFilter(key: 'q' | 'category' | 'filter' | 'view' | 'sort', value: string) {
     const nextParams = new URLSearchParams(listParams)
     if (!value || (key !== 'q' && value === 'all')) nextParams.delete(key)
     else nextParams.set(key, value)
@@ -62,7 +144,8 @@ export function NoticesPage() {
   }
 
   function resetFilters() {
-    setSearch({ urlQuery: query, value: '' })
+    setSearchValue('')
+    searchInput.current?.focus()
     const nextParams = new URLSearchParams(searchParams)
     for (const key of ['q', 'category', 'filter']) nextParams.delete(key)
     setSearchParams(nextParams, { replace: true, preventScrollReset: true })
@@ -71,7 +154,10 @@ export function NoticesPage() {
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     updateFilter('q', searchValue)
-    resultsRef.current?.focus({ preventScroll: true })
+    const results = resultsRef.current
+    const target = results?.querySelector<HTMLElement>('.notices-page__row, .notices-page__action') ?? results
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: 'nearest' })
   }
 
   const listParams = new URLSearchParams(searchParams)
@@ -127,7 +213,12 @@ export function NoticesPage() {
             <input
               autoComplete="off"
               id="notice-search"
-              onChange={(event) => setSearch({ urlQuery: query, value: event.target.value })}
+              ref={searchInput}
+              enterKeyHint="search"
+              onChange={event => {
+                setSearchValue(event.target.value)
+                updateFilter('q', event.target.value)
+              }}
               placeholder={t('searchPlaceholder')}
               type="search"
               value={searchValue}
@@ -135,6 +226,26 @@ export function NoticesPage() {
             <button type="submit">{<FormattedCopy page="notices" id="notices.search" text={t('search')}>{t('search')}</FormattedCopy>}</button>
           </form>
           <FilterSelect className="notices-page__category" label={t('category')} onChange={(value) => updateFilter('category', value)} options={categoryOptions} value={category} />
+          <FilterSelect
+            className="notices-page__sort"
+            label={t('sort')}
+            onChange={value => updateFilter('sort', value === 'newest' ? value : '')}
+            options={[{ value: 'important', label: t('importantFirst') }, { value: 'newest', label: t('newestFirst') }]}
+            value={sort}
+          />
+          <div className="notices-page__view">
+            {(['list', 'cards'] as const).map(view => {
+              const label = t(view === 'cards' ? 'cardView' : 'listView')
+              return (
+                <button aria-controls="notice-results" aria-label={label} aria-pressed={cards === (view === 'cards')}
+                  key={view} onClick={() => updateFilter('view', view === 'cards' ? view : '')} title={label} type="button">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                    <path d={view === 'cards' ? 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z' : 'M3 5h3m3 0h12M3 12h3m3 0h12M3 19h3m3 0h12'} />
+                  </svg>
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         <div
@@ -162,23 +273,16 @@ export function NoticesPage() {
               {hasFilters ? <button className="notices-page__action" onClick={resetFilters} type="button">{<FormattedCopy page="notices" id="notices.allAction" text={t('allAction')}>{t('allAction')}</FormattedCopy>}</button> : null}
             </div>
           ) : (
-            <ul className="notices-page__list">
-              {filteredNotices.map((notice) => (
+            <ul className="notices-page__list" data-view={cards ? 'cards' : 'list'}>
+              {filteredNotices.map((notice, index) => (
                 <li key={notice.id}>
-                  <Link
-                    className={`notices-page__row${notice.is_important ? ' notices-page__row--important' : ''}`}
-                    to={{ pathname: `/notices/${encodeURIComponent(notice.id)}`, search: listSearch ? `?${listSearch}` : '' }}
-                  >
-                    <span className="notices-page__row-category">
-                      {notice.is_important ? <FormattedCopy page="notices" id="notices.fixed.NoticesPage.39b62d01a5" text={copyText("notices", "notices.fixed.NoticesPage.39b62d01a5", "중요 공지")}>{copyText("notices", "notices.fixed.NoticesPage.39b62d01a5", "중요 공지")}</FormattedCopy> : <FormattedCopy page="notices" id={`notices.options.${notice.category}`} text={copyText('notices', `notices.options.${notice.category}`, getNoticeCategoryLabel(notice.category))}>{copyText('notices', `notices.options.${notice.category}`, getNoticeCategoryLabel(notice.category))}</FormattedCopy>}
-                    </span>
-                    <div className="notices-page__row-copy">
-                      <h2 lang={workflowTextLanguage(notice.title, english)}>{notice.title}</h2>
-                      {notice.content ? <p lang={workflowTextLanguage(notice.content, english)}>{getNoticeExcerpt(notice.content)}</p> : null}
-                    </div>
-                    <time className="notices-page__row-date" dateTime={notice.created_at}>{workflowDate(notice.created_at, formatNoticeDate(notice.created_at), english)}</time>
-                    <span aria-hidden="true" className="notices-page__row-arrow">→</span>
-                  </Link>
+                  <NoticeEntry
+                    cards={cards}
+                    lead={!cards && index === 0 && notice.is_important && !searchValue.trim()}
+                    listSearch={listSearch}
+                    notice={notice}
+                    query={searchValue}
+                  />
                 </li>
               ))}
             </ul>

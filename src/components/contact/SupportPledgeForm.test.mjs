@@ -46,6 +46,7 @@ async function loadForm(overrides = {}, submit = async () => ({ data: true, erro
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText
   const exports = {}
   const imports = {
+    '../common/useFormErrorFocus': { useFormErrorFocus: () => () => {} },
     react, 'react/jsx-runtime': require('react/jsx-runtime'),
     '../../lib/publicData': { createSupportPledge: async (payload, requestId, settingsId) => { writes.push(payload); requests.push({ requestId, settingsId }); return submit(payload) } },
     '../../lib/intakeModel': intakeModel,
@@ -337,6 +338,24 @@ test('clearing a signature removes the bitmap while preserving the separately en
   await form.click('약정서 보내기')
   assert.equal(form.writes[0].signature_image_url, null)
   assert.equal(form.writes[0].signer_name, '서명자')
+})
+
+test('pledge errors identify all affected fields and correcting one preserves other messages', async () => {
+  const form = await loadForm()
+  const field = id => form.find(node => node.props?.id === id)[0]
+  await form.submitForm()
+  for (const id of ['support-name', 'support-phone', 'support-email', 'support-privacy']) {
+    assert.equal(field(id).props['aria-invalid'], true)
+    assert.ok(form.text(field(field(id).props['aria-describedby'])).trim())
+  }
+  form.field('support-name', 'Example')
+  assert.equal(field('support-name').props['aria-invalid'], false)
+  assert.equal(field('support-name').props['aria-describedby'], undefined)
+  assert.equal(field('support-email').props['aria-invalid'], true)
+  form.field('support-email', 'a@b')
+  await form.submitForm()
+  assert.equal(field('support-email').props['aria-invalid'], true)
+  assert.equal(form.writes.length, 0)
 })
 
 test('closed online submission, missing consent and invalid amount never proceed to review or submission', async () => {

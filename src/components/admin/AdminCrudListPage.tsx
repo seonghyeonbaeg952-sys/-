@@ -82,6 +82,10 @@ type AdminCrudListPageProps<TTable extends CmsTableName> = {
   ) => string | null
 }
 
+function focusSaveError(element: HTMLParagraphElement | null) {
+  element?.focus()
+}
+
 export function AdminCrudListPage<TTable extends CmsTableName>({
   canCreate = true,
   canDelete = true,
@@ -190,7 +194,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
     () => (prepareRows ? prepareRows(crud.rows) : crud.rows),
     [crud.rows, prepareRows],
   )
-  const englishResource = isSampleContentResource(table) ? table : undefined
+  const englishResource = table !== 'members' && isSampleContentResource(table) ? table : undefined
   const englishIds = rows.map(row => row.id).sort().join(',')
   const englishSignature = `${table}:${englishIds}:${englishReload}`
   useEffect(() => {
@@ -295,7 +299,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
           {info}
         </Card>
       ) : null}
-      {isSampleContentResource(table) ? <p className="rounded-button border border-line-default bg-bg-warm-white p-4 text-sm leading-6 text-text-muted">새 항목은 한국어와 공통정보를 먼저 등록하세요. 목록의 ‘English 작성·수정’에서 영문 문구와 영문 이미지를 따로 임시저장·게시할 수 있습니다.</p> : null}
+      {englishResource ? <p className="rounded-button border border-line-default bg-bg-warm-white p-4 text-sm leading-6 text-text-muted">새 항목은 한국어와 공통정보를 먼저 등록하세요. 목록의 ‘English 작성·수정’에서 영문 문구와 영문 이미지를 따로 임시저장·게시할 수 있습니다.</p> : null}
       {englishResource ? <div className="flex flex-wrap items-end justify-between gap-3 rounded-button border border-line-default bg-bg-warm-white p-4">
         <div>
           <label className="block text-sm font-semibold text-navy-deep" htmlFor="english-page-status-filter">현재 페이지 영문 상태</label>
@@ -350,7 +354,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
           setIsFormDirty(false)
           setIsFormOpen(true)
         }}
-        onEditEnglish={isSampleContentResource(table) ? setEnglishRow : undefined}
+        onEditEnglish={englishResource ? setEnglishRow : undefined}
         rows={visibleRows}
         showVisibility={showVisibility}
       />
@@ -362,7 +366,8 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
         title={editingRow ? editActionLabel ? `${title} 상세·처리` : `${title} 수정` : `${title} 추가`}
       >
         {formError ? (
-          <p className="mb-5 rounded-button bg-state-error/10 px-4 py-3 text-sm leading-6 text-state-error" role="alert">
+          <p className="mb-5 rounded-button bg-state-error/10 px-4 py-3 text-sm leading-6 text-state-error" role="alert"
+            tabIndex={-1} ref={focusSaveError}>
             {formError}
           </p>
         ) : null}
@@ -383,7 +388,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
           validateFields={validateFields}
         />
       </AdminModal>
-      {englishRow && isSampleContentResource(table) ? <AdminEnglishContentForm key={`${table}:${englishRow.id}`} resource={table} row={englishRow} onClose={() => { setEnglishRow(null); setEnglishReload(value => value + 1) }} onEditBase={table === 'members' ? () => { setEnglishRow(null); setEditingRow(englishRow); setFormError(null); setIsFormDirty(false); setIsFormOpen(true) } : undefined} /> : null}
+      {englishRow && englishResource ? <AdminEnglishContentForm key={`${table}:${englishRow.id}`} resource={englishResource} row={englishRow} onClose={() => { setEnglishRow(null); setEnglishReload(value => value + 1) }} /> : null}
 
       <DeleteConfirmDialog
         error={deleteError}

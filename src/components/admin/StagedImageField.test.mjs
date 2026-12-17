@@ -1,0 +1,263 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { test } from 'node:test'
+import { compileFunction } from 'node:vm'
+import ts from 'typescript'
+
+const jsx = createRequire(import.meta.url)('react/jsx-runtime')
+async function compile(path) {
+  const source = await readFile(new URL(path, import.meta.url), 'utf8')
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  })
+  const run = compileFunction(outputText, ['exports', 'require', 'URL'], { filename: path })
+  return (imports = {}, urls = URL) => {
+    const exports = {}
+    run(exports, name => imports[name] ?? assert.fail('Unexpected dependency: ' + name), urls)
+    return exports
+  }
+}
+
+const resources = (await compile('../../lib/noticeResources.ts'))()
+const { validateImageFile } = (await compile('../../lib/storage.ts'))({ './auth': {} })
+const loadField = await compile('./StagedImageField.tsx')
+const loadPreviews = await compile('./StagedImageFieldPreview.ts')
+const { PopupNoticePanel } = (await compile('../home/PopupNoticePanel.tsx'))({
+  'react/jsx-runtime': jsx,
+  '../../lib/noticeResources': resources,
+  '../../lib/popupNoticeLink': (await compile('../../lib/popupNoticeLink.ts'))({ './noticeResources': resources }),
+  '../common/Button': { Button: 'Button' },
+  '../common/OptimizedImage': { OptimizedImage: 'Image' },
+  '../site-editor/useSiteEditor': { useSiteEditor: () => ({ copy: (_page, _key, original) => original }) },
+  './PopupNoticePanel.css': {},
+})
+const loadForm = await compile('./AdminRecordForm.tsx')
+const uploaded = 'https://example.org/popups/published.png'
+const image = name => new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], name, { type: 'image/png' })
+
+// Exercise the form's own submit lock and the field's real imperative ref together.
+// Each component gets its own persistent hook slots, including effect cleanup.
+function hooks() {
+  const slots = [], cleanups = []
+  let cursor = 0
+  return {
+    reset() { cursor = 0 },
+    unmount() { cleanups.forEach(cleanup => cleanup?.()) },
+    useId: () => 'popup',
+    useMemo: callback => callback(),
+    useImperativeHandle: (ref, create) => ref(create()),
+    useRef(value) { return slots[cursor++] ??= { current: value } },
+    useState(initial) {
+      const key = cursor++
+      if (!(key in slots)) slots[key] = initial
+      return [slots[key], value => { slots[key] = typeof value === 'function' ? value(slots[key]) : value }]
+    },
+    useEffect(callback, dependencies) {
+      const key = cursor++
+      if (!slots[key] || dependencies.some((value, i) => value !== slots[key][i])) {
+        cleanups[key]?.()
+        cleanups[key] = callback()
+        slots[key] = dependencies
+      }
+    },
+  }
+}
+
+function find(tree, predicate) {
+  if (!tree?.props) return
+  if (predicate(tree)) return tree
+  for (const child of [tree.props.children].flat(Infinity)) {
+    const match = find(child, predicate)
+    if (match) return match
+  }
+}
+
+function popup(original = '', save = async () => true) {
+  const formHooks = hooks(), fieldHooks = hooks()
+  const writes = [], payloads = [], revoked = [], dirty = []
+  const common = {
+    'react/jsx-runtime': jsx, '../common/Button': { Button: 'Button' }, './AdminFormField': { AdminFormField: 'Text' },
+  }
+  let response = { data: { publicUrl: uploaded }, error: null }
+  const previews = loadPreviews({}, { createObjectURL: file => 'blob:' + file.name, revokeObjectURL: url => revoked.push(url) })
+  const field = loadField({
+    ...common, react: fieldHooks, '../../lib/noticeResources': resources,
+    './StagedImageFieldPreview': previews,
+    '../../lib/storage': { validateImageFile, uploadImage: async request => { writes.push(request); return response } },
+  })
+  const { AdminRecordForm } = loadForm({
+    ...common, react: formHooks, './StagedImageField': field,
+    '../../lib/cms': { cleanPayload: payload => ({ ...payload }) },
+    '../../lib/intakeModel': {}, './ImageUploader': {}, './AdminSelect': {}, './AdminSwitch': {}, './AdminTextarea': {},
+  })
+  let form, control
+  const props = {
+    fields: [{ name: 'image_url', type: 'image', uploadOnSave: true, label: '팝업 사진', folder: 'popups' }],
+    initialData: { image_url: original },
+    onDirtyChange: changed => dirty.push(changed),
+    onSubmit: async payload => { payloads.push(payload); return save() },
+  }
+  const input = () => find(control, node => node.props.type === 'file').props
+  function render() {
+    formHooks.reset()
+    fieldHooks.reset()
+    form = AdminRecordForm(props)
+    control = field.StagedImageField(find(form, node => node.type === field.StagedImageField).props)
+  }
+  render()
+  return {
+    writes, payloads, revoked, dirty, input, render, previews,
+    unmount: fieldHooks.unmount,
+    respond(next) { response = next },
+    preview: () => find(control, node => node.type === 'img')?.props.src,
+    alert: () => find(control, node => node.props.role === 'alert')?.props,
+    select(file) {
+      const target = { files: [file], value: file.name }
+      input().onChange({ target })
+      assert.equal(target.value, '')
+      render()
+    },
+    drop(...files) { control.props.onDrop({ preventDefault() {}, dataTransfer: { files } }); render() },
+    click(label) { find(control, node => node.type === 'Button' && node.props.children === label).props.onClick(); render() },
+    url(value) { find(control, node => node.type === 'Text').props.onChange({ target: { value } }); render() },
+    submit: () => form.props.onSubmit({ preventDefault() {} }),
+  }
+}
+
+test('popup panels allow live selections only in preview and share the published image and CTA rules', () => {
+  const form = popup()
+  const render = (image_url, button_href, preview) => {
+    const tree = PopupNoticePanel({
+      popup: { image_url, button_href, title: '안내', button_label: '바로가기' },
+      stagedImage: form.previews.stagedImagePreview(image_url), onClose: preview ? undefined : () => {},
+    })
+    return [find(tree, node => node.type === 'Image')?.props.src, Boolean(find(tree, node => node.type === 'Button'))]
+  }
+  for (const preview of [true, false]) {
+    assert.deepEqual(render('blob:unknown', '/notices/%0A', preview), [undefined, false])
+    assert.deepEqual(render('/images/../logo.png', 'tel:invalid', preview), [undefined, false])
+    assert.deepEqual(render(' HTTP://EXAMPLE.ORG/logo.jpg ', '/notices/a', preview), ['http://example.org/logo.jpg', true])
+  }
+  form.select(image('chosen.png'))
+  const selected = form.preview()
+  assert.deepEqual(render(selected, '', true), [selected, false])
+  assert.deepEqual(render(selected, '', false), [undefined, false])
+  form.unmount()
+  assert.deepEqual(render(selected, '', true), [undefined, false])
+})
+
+test('choosing and replacing photos stages previews only; restoring the original revokes both', async () => {
+  const original = 'https://example.org/old.png'
+  const form = popup(original)
+  form.select(image('사진 1.png'))
+  assert.equal(form.preview(), 'blob:사진 1.png')
+  assert.equal(form.dirty.at(-1), true)
+  form.drop(image('new.png'))
+  assert.equal(form.preview(), 'blob:new.png')
+  assert.deepEqual(form.revoked, ['blob:사진 1.png'])
+  form.click('원래 사진으로')
+  assert.equal(form.preview(), original)
+  assert.equal(form.dirty.at(-1), false)
+  assert.deepEqual(form.revoked, ['blob:사진 1.png', 'blob:new.png'])
+  await form.submit()
+  assert.deepEqual(form.payloads, [{ image_url: original }])
+  assert.deepEqual(form.writes, [])
+})
+
+test('a new popup can cancel a staged photo or remove an existing photo without uploading', async () => {
+  for (const [initial, action] of [['', '선택 취소'], ['/images/original.jpg', '사진 제거']]) {
+    const form = popup(initial)
+    form.select(image('cancel.png'))
+    form.click(action)
+    assert.equal(form.preview(), undefined)
+    assert.equal(form.dirty.at(-1), Boolean(initial))
+    await form.submit()
+    assert.deepEqual(form.revoked, ['blob:cancel.png'])
+    assert.deepEqual(form.payloads, [{ image_url: null }])
+    assert.deepEqual(form.writes, [])
+  }
+})
+
+test('invalid replacements, multiple drops and invalid URLs are announced and block submission', async () => {
+  const form = popup()
+  form.drop(image('one.png'), image('two.png'))
+  assert.match(form.alert().children, /한 장/)
+  form.select(image('wrong.jpg'))
+  assert.equal(form.input()['aria-invalid'], true)
+  assert.ok(form.input()['aria-describedby'].split(' ').includes(form.alert().id))
+  await form.submit()
+  form.url('javascript:void(0)')
+  await form.submit()
+  assert.equal(form.preview(), undefined)
+  assert.deepEqual(form.payloads, [])
+  assert.deepEqual(form.writes, [])
+  form.url('/images/popup.jpg')
+  await form.submit()
+  assert.deepEqual(form.payloads, [{ image_url: '/images/popup.jpg' }])
+})
+
+test('two immediate submits upload once, lock selection and persist only the completed URL', async () => {
+  const form = popup()
+  const file = image('popup.png')
+  form.select(file)
+  let finish
+  form.respond(new Promise(resolve => { finish = resolve }))
+  const first = form.submit(), second = form.submit()
+  form.render()
+  assert.equal(form.input().disabled, true)
+  form.drop(image('blocked.png'))
+  assert.equal(form.preview(), 'blob:popup.png')
+  assert.deepEqual(form.writes, [{ file, folder: 'popups' }])
+  assert.deepEqual(form.payloads, [])
+  finish({ data: { publicUrl: uploaded }, error: null })
+  await Promise.all([first, second])
+  form.render()
+  assert.ok(!form.input().disabled)
+  assert.deepEqual(form.payloads, [{ image_url: uploaded }])
+  assert.equal(form.dirty.at(-1), false)
+  form.unmount()
+  assert.deepEqual(form.revoked, ['blob:popup.png'])
+})
+
+test('failed uploads keep the staged preview and can retry without selecting the file again', async () => {
+  const form = popup()
+  const file = image('retry.png')
+  form.select(file)
+  form.respond({ data: null, error: '네트워크 오류' })
+  await form.submit()
+  form.render()
+  assert.equal(form.preview(), 'blob:retry.png')
+  assert.match(form.alert().children, /네트워크/)
+  assert.deepEqual(form.payloads, [])
+  form.respond({ data: { publicUrl: uploaded }, error: null })
+  await form.submit()
+  assert.equal(form.writes.length, 2)
+  assert.deepEqual(form.payloads, [{ image_url: uploaded }])
+})
+
+test('a bad storage URL never reaches the popup save handler', async () => {
+  const form = popup()
+  form.select(image('popup.png'))
+  for (const publicUrl of ['blob:temporary', 'javascript:void(0)', '']) {
+    form.respond({ data: { publicUrl }, error: null })
+    await form.submit()
+    form.render()
+    assert.match(form.alert().children, /주소/)
+  }
+  assert.deepEqual(form.payloads, [])
+})
+
+test('retrying a record save reuses an already uploaded public URL', async () => {
+  const responses = [false, true]
+  const form = popup('', async () => responses.shift())
+  form.select(image('reusable.png'))
+  await form.submit()
+  form.render()
+  assert.equal(form.dirty.at(-1), true)
+  await form.submit()
+  form.render()
+  assert.equal(form.writes.length, 1)
+  assert.deepEqual(form.payloads, [{ image_url: uploaded }, { image_url: uploaded }])
+  assert.equal(form.dirty.at(-1), false)
+})

@@ -3,7 +3,7 @@ import { workflowCopy, workflowDate, workflowTextLanguage } from '../../componen
 import { EditableLayout } from '../../components/site-editor/EditableLayout'
 import { FormattedCopy } from '../../components/site-editor/FormattedCopy'
 import { useSiteEditor } from '../../components/site-editor/useSiteEditor'
-import { useCallback, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { AnimatedSectionTabs } from '../../components/common/AnimatedSectionTabs'
@@ -54,6 +54,7 @@ function MediaFigure({ item, photoNumber, sharedCaption = false, poster = false,
       <button
         aria-label={photoNumber ? `${label} · ${photoNumber}` : label}
         className="gallery-journal__media-button"
+        id={`gallery-entry-${item.id}`}
         onClick={event => onOpen(item.id, event.currentTarget)}
         type="button"
       >
@@ -98,6 +99,7 @@ function VideoFigure({ video, onOpen }: { video: VideoItem; onOpen: OpenMedia })
       <button
         aria-label={workflowCopy(translate, '{title} 영상 보기', { title: video.title })}
         className="gallery-journal__video-thumbnail"
+        id={`gallery-entry-${video.id}`}
         disabled={!playable}
         onClick={event => onOpen(video.id, event.currentTarget)}
         type="button"
@@ -144,15 +146,32 @@ export function GalleryPage() {
     categoryOptions.push({ value: category, label: copyText('gallery', `gallery.category.${category.trim() || 'archive'}`, getGalleryCategoryLabel(category)) + copyText('gallery', 'gallery.options.noResultsSuffix', ' (결과 없음)') })
   }
 
+  // A shared link has no opener to return to. Reveal the matching public item
+  // after the dialog releases the page scroll lock. Ordinary opens keep their trigger.
+  const returnEntry = useRef<string | null>(null)
+  useEffect(() => {
+    if (mediaId || !returnEntry.current) return
+    const frame = requestAnimationFrame(() => {
+      const target = document.getElementById(`gallery-entry-${returnEntry.current}`)
+      returnEntry.current = null
+      if (target) {
+        target.focus({ preventScroll: true })
+        target.scrollIntoView({ block: 'center', behavior: 'instant' })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [mediaId])
+
   const closeDetail = useCallback(() => {
     const next = updateGallerySearch(searchParams, { mediaId: null })
     if (openedFromList.current === next.toString()) {
       openedFromList.current = null
       navigate(-1)
     } else {
+      returnEntry.current = selectedIsPlayable ? mediaId : null
       setSearchParams(next, { replace: true, preventScrollReset: true })
     }
-  }, [navigate, searchParams, setSearchParams])
+  }, [mediaId, navigate, searchParams, selectedIsPlayable, setSearchParams])
 
   function openMedia(id: string, trigger: HTMLButtonElement) {
     trigger.focus({ preventScroll: true })

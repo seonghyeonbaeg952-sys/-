@@ -17,8 +17,6 @@ import { getMapActions, isLikelyEmbeddableMapUrl } from '../../utils/mapLinks'
 
 type LocationFormValues = {
   address: string
-  email: string
-  fax: string
   image_alt: string
   image_caption: string
   image_url: string
@@ -27,7 +25,6 @@ type LocationFormValues = {
   map_embed_url: string
   naver_map_url: string
   parking_info: string
-  phone: string
   place_name: string
   transit_info: string
 }
@@ -35,8 +32,6 @@ type LocationFormValues = {
 function toFormValues(row: LocationRow | null): LocationFormValues {
   return {
     address: row?.address ?? '',
-    email: typeof row?.email === 'string' ? row.email : '',
-    fax: typeof row?.fax === 'string' ? row.fax : '',
     image_alt: typeof row?.image_alt === 'string' ? row.image_alt : '',
     image_caption: typeof row?.image_caption === 'string' ? row.image_caption : '',
     image_url: typeof row?.image_url === 'string' ? row.image_url : '',
@@ -45,7 +40,6 @@ function toFormValues(row: LocationRow | null): LocationFormValues {
     map_embed_url: row?.map_embed_url ?? '',
     naver_map_url: row?.naver_map_url ?? '',
     parking_info: row?.parking_info ?? '',
-    phone: row?.phone ?? '',
     place_name: row?.place_name ?? '',
     transit_info: row?.transit_info ?? '',
   }
@@ -77,7 +71,7 @@ export function AdminLocationPage() {
   return (
     <div className="space-y-6">
       <AdminPageTitle
-        description="관리자는 주소만 입력해도 됩니다. 방문자 화면에서는 주소 기반 네이버지도/카카오맵 버튼이 자동으로 생성됩니다."
+        description="장소와 교통편을 관리합니다. 문의 전화·이메일·팩스는 ‘기본 정보·연락처’에서 수정하세요."
         title="오시는 길 관리"
       />
       <div className="flex flex-wrap items-center gap-3 rounded-button border border-line-default bg-bg-warm-white p-4">
@@ -202,15 +196,12 @@ function LocationForm({
       kakao_map_url: nullable(values.kakao_map_url),
       naver_map_url: nullable(values.naver_map_url),
       parking_info: nullable(values.parking_info),
-      phone: nullable(values.phone),
       place_name: nullable(values.place_name),
       transit_info: nullable(values.transit_info),
     }
 
     const optionalPayload: CmsMutationPayload = {}
 
-    optionalPayload.email = nullable(values.email)
-    optionalPayload.fax = nullable(values.fax)
     optionalPayload.map_embed_url = nullable(values.map_embed_url)
     optionalPayload.image_url = nullable(values.image_url)
     optionalPayload.image_alt = nullable(values.image_alt)
@@ -231,22 +222,13 @@ function LocationForm({
     <form aria-busy={busy} className="space-y-6" onSubmit={handleSubmit}>
       <fieldset className="space-y-6" disabled={busy}>
             <div className="grid gap-5 md:grid-cols-2">
-              <label>
+              <label className="md:col-span-2">
                 <span className={labelClass()}>장소명</span>
                 <input
                   className={inputClass()}
                   onChange={(event) => updateValue('place_name', event.target.value)}
                   placeholder="서울모테트음악재단"
                   value={values.place_name}
-                />
-              </label>
-              <label>
-                <span className={labelClass()}>문의 전화</span>
-                <input
-                  className={inputClass()}
-                  onChange={(event) => updateValue('phone', event.target.value)}
-                  placeholder="대표 전화번호"
-                  value={values.phone}
                 />
               </label>
               <label className="md:col-span-2">
@@ -257,23 +239,6 @@ function LocationForm({
                   placeholder="서울특별시 서초구 사임당로 8길 17 서주빌딩 B1"
                   rows={3}
                   value={values.address}
-                />
-              </label>
-              <label>
-                <span className={labelClass()}>FAX</span>
-                <input
-                  className={inputClass()}
-                  onChange={(event) => updateValue('fax', event.target.value)}
-                  value={values.fax}
-                />
-              </label>
-              <label>
-                <span className={labelClass()}>이메일</span>
-                <input
-                  className={inputClass()}
-                  onChange={(event) => updateValue('email', event.target.value)}
-                  type="email"
-                  value={values.email}
                 />
               </label>
               <label className="md:col-span-2">

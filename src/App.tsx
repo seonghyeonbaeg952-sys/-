@@ -80,6 +80,11 @@ const AdminLoginPage = lazy(() =>
   import('./pages/admin/AdminLoginPage').then((module) => ({ default: module.AdminLoginPage })),
 )
 const AdminRouteBoundary = lazy(() => import('./components/admin/AdminRouteBoundary').then(module => ({ default: module.AdminRouteBoundary })))
+const AdminHelpPage = lazy(() =>
+  import('./pages/admin/AdminHelpPage').then((module) => ({
+    default: module.AdminHelpPage,
+  })),
+)
 const AdminDashboardPage = lazy(() =>
   import('./pages/admin/AdminDashboardPage').then((module) => ({
     default: module.AdminDashboardPage,
@@ -260,6 +265,7 @@ function AppRouteContent() {
             element={<AdminRouteBoundary />}
           >
             <Route index element={<AdminDashboardPage />} />
+            <Route path="help" element={<AdminHelpPage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="editor" element={<AdminSiteEditorPage />} />
             <Route path="photos" element={<AdminSitePhotosPage />} />
