@@ -1,6 +1,7 @@
 /* Tablet 834 · Home / Editorial Score (Figma 4:2), extended as a centered
    editorial canvas in landscape. The live CMS supplies all copy and imagery. */
 .public-shell-home-sample-v4[data-home-viewport='tablet'] {
+  --tablet-hero-height: clamp(480px, calc(100svh - 72px), 880px);
   --tablet-editorial-paper: #fbf8f2;
   --tablet-editorial-ink: #3b1733;
   --tablet-editorial-orange: #ff601a;
@@ -30,7 +31,7 @@
 .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-intro-real-sample,
 .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-section {
   height: auto !important;
-  min-height: clamp(760px, calc(100svh - 72px), 880px) !important;
+  min-height: var(--tablet-hero-height) !important;
   margin: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -41,7 +42,7 @@
   align-items: flex-start !important;
   width: 100%;
   max-width: none;
-  min-height: clamp(760px, calc(100svh - 72px), 880px) !important;
+  min-height: var(--tablet-hero-height) !important;
   padding: clamp(108px, 15.4svh, 144px) var(--tablet-editorial-gutter) 64px !important;
 }
 
@@ -223,8 +224,56 @@
   margin-left: var(--tablet-editorial-gutter) !important;
 }
 
-@media (max-height: 820px) {
+/* Reserve a real row for the photo controls on short touch screens. */
+@media (max-height: 880px) {
   .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-layout {
-    padding-top: 108px !important;
+    padding-block: clamp(26px, 7svh, 68px) 84px !important;
+  }
+
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy .type-hero-title.home-hero-title-en {
+    font-size: clamp(50px, 9.2svh, 76px) !important;
+  }
+
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy .type-body {
+    margin-top: 18px !important;
+    line-height: 1.55 !important;
+  }
+
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-cta-row {
+    margin-top: 16px !important;
+  }
+
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-controls {
+    bottom: 20px;
+  }
+}
+
+@media (max-height: 675px) {
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-layout {
+    padding-top: 26px !important;
+  }
+
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy {
+    max-width: 100%;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 1.3fr);
+    gap: 12px 28px;
+    align-content: center;
+  }
+
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy > .reveal-motion:has(h1) {
+    grid-area: 2 / 1 / 5;
+  }
+
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy > .reveal-motion:has(.type-body) {
+    grid-area: 2 / 2;
+  }
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-copy > .reveal-motion:has(.home-hero-cta-row) {
+    grid-area: 3 / 2;
+  }
+  .public-shell-home-sample-v4[data-home-viewport='tablet'] .home-hero-cta-row > a {
+    width: auto;
+    flex: 1;
   }
 }

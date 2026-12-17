@@ -187,7 +187,7 @@ export const homeSpiritBookletPages = [
     body: '매주 정기 연습과 공연, 국내외 교류를 통해\n음악적 기량과 공동체성을 함께 배웁니다.\n연습에서 익힌 태도를 무대와 일상에서 실천합니다.',
     ctaHref: '/spirit',
     ctaLabel: '정신 자세히 보기',
-    eyebrow: 'HONEST MUSIC',
+    eyebrow: 'CHORAL EDUCATION',
     id: 'honest-music',
     summary: spiritValues[0].summary,
     title: '청소년 합창교육 공동체',

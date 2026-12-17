@@ -1,5 +1,7 @@
 import { useId } from 'react'
+import { ConcertBookingLink } from './ConcertBookingLink'
 import { HomeCopy } from './HomeCopy'
+import { getConcertTitleParts } from '../concerts/concertScheduleModel'
 
 import type { Concert, Notice } from '../../types/content'
 import { formatShortDate } from '../../utils/formatDate'
@@ -76,6 +78,7 @@ export function ResponsiveConcertNews({
   const headingId = useId()
   const noticesHeadingId = useId()
   const date = concert ? getTicketDate(concert.date, english) : null
+  const eventTitle = getConcertTitleParts(concert?.title ?? '')
 
   return (
     <section
@@ -110,7 +113,10 @@ export function ResponsiveConcertNews({
               ) : null}
             </div>
             <div className="responsive-concerts__details">
-              <h3>{concert.title}</h3>
+              <h3>
+                {eventTitle.title}
+                {eventTitle.subtitle && <span className="responsive-concerts__subtitle">{eventTitle.subtitle}</span>}
+              </h3>
               {concert.location || concert.time ? (
                 <div className="responsive-concerts__venue">
                   {concert.location ? <p>{concert.location}</p> : null}
@@ -124,6 +130,7 @@ export function ResponsiveConcertNews({
               >
                 <HomeCopy sourceKey="home.concertProgram.detailCtaLabel" text={detailButtonLabel} />
               </Button>
+              <ConcertBookingLink concert={concert} className="responsive-concerts__action responsive-concerts__action--booking" />
             </div>
           </article>
         ) : (

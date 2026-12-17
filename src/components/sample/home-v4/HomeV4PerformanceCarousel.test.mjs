@@ -44,22 +44,41 @@ function choices(html) {
     .map(match => match[1])
 }
 
-test('one CMS concert renders exactly one choice and one programme without fabricated companions', () => {
+test('single performance has one brochure and no redundant carousel controls', () => {
   const html = render([concert('A')])
-  assert.deepEqual(choices(html), ['CMS 공연 A'])
-  assert.equal((html.match(/data-template-position="/g) ?? []).length, 1)
-  assert.match(html, /1\s*\/\s*1/)
-  for (const label of ['이전 공연 브로슈어', '다음 공연 브로슈어']) {
-    const button = html.match(new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`))?.[0]
-    assert.ok(button?.includes('disabled=""'), `${label} must be disabled for one concert`)
-  }
+  assert.deepEqual(choices(html), [])
+  assert.match(html, /CMS 공연 A/)
+  assert.equal((html.match(/class="concert-folio__spread"/g) ?? []).length, 1)
+  assert.doesNotMatch(html, /이전 공연 브로슈어|다음 공연 브로슈어|1\s*\/\s*1/)
 })
 
-test('two CMS concerts render exactly those choices without filling a third slot', () => {
+test('two CMS concerts render exactly two choices and one active, accessible brochure', () => {
   const html = render([concert('A'), concert('B')])
   assert.deepEqual(choices(html), ['CMS 공연 A', 'CMS 공연 B'])
-  assert.equal((html.match(/data-template-position="/g) ?? []).length, 2)
-  assert.match(html, /1\s*\/\s*2/)
+  assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, 1)
+  assert.match(html, /이전 공연 브로슈어/)
+  assert.match(html, /다음 공연 브로슈어/)
+  assert.match(html, /href="\/concerts\/A"/)
+  assert.doesNotMatch(html, /href="\/concerts\/B"/)
+})
+
+test('long subtitle and all announced works remain intact in a collapsed, inert spread', () => {
+  const program = ['첫 곡', 'Second', '긴 제목'.repeat(24), 'Fourth', 'Finale']
+  const html = render([concert('A', {
+    title: '제12회 정기연주회 · A HOLY, SILENT NIGHT', program, poster_url: 'https://example.org/poster.webp',
+  })])
+  assert.match(html, /제12회 정기연주회<span>A HOLY, SILENT NIGHT<\/span>/)
+  assert.match(html, /class="concert-folio__spread"[^>]+inert="" aria-hidden="true"/)
+  assert.match(html, /aria-expanded="false"/)
+  assert.match(html, /src="https:\/\/example.org\/poster.webp"/)
+  for (const work of program) assert.ok(html.includes(work))
+  assert.doesNotMatch(html, /…/)
+})
+
+test('invalid remote poster falls back to the local archive', () => {
+  const html = render([concert('A', { poster_url: 'javascript:alert(1)' })])
+  assert.doesNotMatch(html, /javascript:/)
+  assert.match(html, /hero-performance\.jpg/)
 })
 
 test('no CMS concert renders the editable empty state and no event controls or detail links', () => {
@@ -68,7 +87,7 @@ test('no CMS concert renders the editable empty state and no event controls or d
     assert.ok(html.includes(text), `missing empty-state copy: ${text}`)
   }
   assert.deepEqual(choices(html), [])
-  assert.doesNotMatch(html, /data-template-position=|이전 공연 브로슈어|다음 공연 브로슈어|href="[^"]*concerts\//)
+  assert.doesNotMatch(html, /concert-folio__cover|이전 공연 브로슈어|다음 공연 브로슈어|href="[^"]*concerts\//)
 })
 
 test('hidden records do not render and the existing three-concert limit uses only CMS records', () => {
@@ -78,4 +97,28 @@ test('hidden records do not render and the existing three-concert limit uses onl
   ])
   assert.deepEqual(choices(html), ['CMS 공연 A', 'CMS 공연 B', 'CMS 공연 C'])
   assert.doesNotMatch(html, /CMS 공연 hidden|CMS 공연 D/)
+})
+
+test('the home programme links to details but withholds unsafe, closed and future sales', () => {
+  for (const metadata of [
+    { ticket_url: 'https://example.org/book', ticket_opens_at: '2099-09-01T10:00:00+09:00' },
+    { ticket_url: 'https://example.org/book', status: 'closed' },
+    { ticket_url: 'javascript:alert(1)' },
+    { ticket_url: '' },
+  ]) {
+    const html = render([concert('A', metadata)])
+    assert.match(html, /href="\/concerts\/A"/)
+    assert.doesNotMatch(html, /example.org|javascript:|예매하기/)
+  }
+})
+
+test('the home programme shows time, location and a safe external booking action during sales', () => {
+  const html = render([concert('B', {
+    ticket_url: 'https://example.org/book',
+    ticket_opens_at: '2020-09-01T10:00:00+09:00',
+  })])
+  assert.match(html, /href="https:\/\/example.org\/book"/)
+  assert.match(html, /rel="noopener noreferrer"/)
+  assert.match(html, /19:00/)
+  assert.match(html, /CMS 공연장/)
 })

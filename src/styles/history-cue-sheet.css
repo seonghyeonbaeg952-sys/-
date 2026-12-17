@@ -1,38 +1,14 @@
-@font-face {
-  font-family: "History Cormorant";
-  src: url("/fonts/CormorantGaramond-Italic-Variable.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 100 900;
-  font-display: block;
-}
-
-@font-face {
-  font-family: "History Gothic A1";
-  src: url("/fonts/GothicA1-Regular.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "History Gothic A1";
-  src: url("/fonts/GothicA1-Bold.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-}
-
 .history-cue {
-  --history-paper: #fcfaf5;
-  --history-canvas: #f2efe8;
-  --history-ink: #17171a;
+  --history-paper: var(--edition-paper, #fcfaf5);
+  --history-canvas: #f1eee7;
+  --history-ink: var(--edition-ink, #211d20);
   --history-muted: #68665f;
-  --history-orange: #f04b23;
-  --history-burgundy: #68233a;
-  --history-border: #d8d2c7;
+  --history-burgundy: var(--edition-wine, #68233a);
+  --history-border: var(--edition-rule, #d8d2c7);
   background: var(--history-paper);
   color: var(--history-ink);
-  font-family: "History Gothic A1", var(--font-sans-kr);
+  font-family: var(--font-body-kr, var(--font-sans-kr));
+  text-wrap: pretty;
   width: 100%;
 }
 
@@ -45,7 +21,7 @@
 .history-cue h1,
 .history-cue h2,
 .history-cue h3,
-.history-cue p,
+.history-cue :where(p),
 .history-cue figure,
 .history-cue ol {
   margin: 0;
@@ -70,7 +46,7 @@
 .history-cue__hero-inner {
   display: grid;
   gap: 36px;
-  padding: 56px 28px;
+  padding: 36px 20px 44px;
 }
 
 .history-cue__hero-copy,
@@ -81,45 +57,35 @@
 }
 
 .history-cue__eyebrow,
-.history-cue__controls > p,
-.history-cue__record-mark strong,
+.history-cue__accent-rule,
+.history-cue__record-mark,
+.history-cue__year-index > p,
 .history-cue__stage-note > p,
 .history-cue__closing p {
-  color: var(--history-orange);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1.6;
+  display: none;
 }
 
-.history-cue__accent-rule {
-  background: var(--history-orange);
-  display: block;
-  height: 3px;
-  margin-top: 22px;
-  width: 56px;
+.history-cue__controls > p {
+  font: 600 clamp(.875rem, 1.3vw, 1.125rem)/1.2 var(--font-display-en);
+  color: var(--history-burgundy);
 }
 
 .history-cue__hero h1,
 .history-cue__compact-intro h2 {
-  color: var(--history-ink);
-  font-family: "Hahmlet", var(--font-heading-kr);
-  font-size: clamp(2rem, 10vw, 2.25rem);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 1.38;
-  margin-top: 22px;
-  text-wrap: balance;
+  font: 700 clamp(36px, 4.4vw, 64px)/1.29 var(--font-heading-kr);
+  letter-spacing: -0.035em;
+  margin: 0;
   word-break: keep-all;
+  text-wrap: balance;
 }
 
 .history-cue__hero-description,
 .history-cue__compact-intro > p:last-child {
   color: var(--history-muted);
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.75;
   margin-top: 18px;
-  max-width: 620px;
+  max-width: 34em;
   word-break: keep-all;
 }
 
@@ -136,7 +102,7 @@
 .history-cue__date strong,
 .history-cue__year-links a {
   color: var(--history-burgundy);
-  font-family: "History Cormorant", var(--font-display-en);
+  font-family: var(--font-display-en);
   font-style: italic;
   font-weight: 650;
 }
@@ -147,12 +113,11 @@
 }
 
 .history-cue__range strong {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   letter-spacing: 0.1em;
 }
 
 .history-cue__hero-plate {
-  background: var(--history-canvas);
   min-width: 0;
 }
 
@@ -184,7 +149,7 @@
 }
 
 .history-cue__hero-plate figcaption strong {
-  font-size: 0.5625rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
   overflow-wrap: anywhere;
 }
@@ -206,7 +171,9 @@
   align-items: center;
   display: flex;
   justify-content: space-between;
-  margin-inline: 24px;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-inline: 20px;
   min-width: 0;
   padding-bottom: 18px;
 }
@@ -219,7 +186,7 @@
   cursor: pointer;
   display: inline-flex;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 700;
   gap: 10px;
   justify-content: flex-end;
@@ -241,52 +208,37 @@
 
 .history-cue__year-index {
   min-width: 0;
-  padding: 16px 24px 18px;
-}
-
-.history-cue__year-index > p {
-  color: var(--history-muted);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  line-height: 1.6;
+  padding: 12px 20px 16px;
 }
 
 .history-cue__year-links {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 0 12px;
   margin-top: 10px;
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
-  padding: 4px 4px 7px;
-  scrollbar-width: none;
-}
-
-.history-cue__year-links::-webkit-scrollbar {
-  display: none;
 }
 
 .history-cue__year-links a {
   color: var(--history-muted);
   display: inline-flex;
   flex: 0 0 auto;
-  font-size: 1.125rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  font-size: 1.375rem;
   line-height: 1.5;
   min-height: 44px;
   text-decoration: none;
-  transform-origin: left center;
-  transition:
-    color 180ms ease,
-    font-size 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: color 160ms ease;
 }
 
 .history-cue__year-links a:hover,
 .history-cue__year-links a.is-active {
   color: var(--history-burgundy);
-  font-size: 1.375rem;
-  transform: translateX(3px);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
 }
 
 .history-cue__record-list {
@@ -296,32 +248,15 @@
 }
 
 .history-cue__record {
-  background: var(--history-paper);
+  background: transparent;
   border-bottom: 1px solid var(--history-border);
   min-width: 0;
   scroll-margin-top: 112px;
-  transition:
-    background-color 180ms ease,
-    box-shadow 180ms ease;
+  transition: background-color 180ms ease;
 }
 
 .history-cue__record[data-year-active] {
-  background: var(--history-canvas);
-  box-shadow: inset 3px 0 0 var(--history-orange);
-}
-
-.history-cue__record-mark {
-  align-items: flex-start;
-  display: flex;
-  gap: 12px;
-  padding: 24px 24px 0;
-}
-
-.history-cue__record-mark span {
-  background: var(--history-orange);
-  display: block;
-  height: 3px;
-  width: 48px;
+  background: var(--history-paper);
 }
 
 .history-cue__record h3 {
@@ -346,8 +281,8 @@
 }
 
 .history-cue__folio {
-  color: var(--history-orange);
-  font-size: 0.625rem;
+  color: var(--history-burgundy);
+  font-size: 0.75rem;
   font-weight: 700;
   grid-column: 1;
   grid-row: 1;
@@ -356,7 +291,8 @@
 .history-cue__date {
   align-items: baseline;
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 2px 10px;
   grid-column: 2;
   grid-row: 1;
   min-width: 0;
@@ -369,7 +305,7 @@
 
 .history-cue__date small {
   color: var(--history-muted);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -377,7 +313,7 @@
 
 .history-cue__title {
   color: var(--history-ink);
-  font-family: "Hahmlet", var(--font-heading-kr);
+  font-family: var(--font-heading-kr);
   font-size: 1.25rem;
   font-weight: 700;
   grid-column: 1 / -1;
@@ -405,16 +341,12 @@
   display: grid;
   gap: 24px;
   min-width: 0;
-  padding: 24px 24px 40px;
-}
-
-.history-cue__stage-note > p {
-  margin-bottom: 12px;
+  padding: 0 24px 32px;
 }
 
 .history-cue__stage-note > div {
   color: var(--history-muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.75;
   overflow-wrap: anywhere;
   white-space: pre-line;
@@ -443,7 +375,7 @@
 
 .history-cue__closing h2 {
   color: var(--history-ink);
-  font-family: "Hahmlet", var(--font-heading-kr);
+  font-family: var(--font-heading-kr);
   font-size: clamp(1.4rem, 6.4vw, 2rem);
   letter-spacing: -0.035em;
   line-height: 1.45;
@@ -460,24 +392,17 @@
 @keyframes history-cue-panel-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
   }
 
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 @media (min-width: 768px) {
   .history-cue__hero-inner {
     gap: 48px;
-    padding: 72px 56px;
-  }
-
-  .history-cue__hero h1 {
-    font-size: 2.75rem;
-    line-height: 1.36;
+    padding: clamp(36px, 4vw, 64px) 32px 48px;
   }
 
   .history-cue__hero-description {
@@ -505,15 +430,7 @@
   }
 
   .history-cue__year-links {
-    gap: 26px;
-  }
-
-  .history-cue__record-mark {
-    padding: 28px 32px 0;
-  }
-
-  .history-cue__record-mark span {
-    width: 64px;
+    gap: 0 clamp(12px, 1.65vw, 24px);
   }
 
   .history-cue__record h3 > button {
@@ -557,11 +474,11 @@
 
   .history-cue__panel {
     gap: 28px;
-    padding: 32px 32px 48px 164px;
+    padding: 0 32px 40px 92px;
   }
 
   .history-cue__stage-note > div {
-    font-size: 0.9375rem;
+    font-size: 1rem;
     line-height: 1.8;
   }
 
@@ -576,21 +493,17 @@
 
 @media (min-width: 1366px) and (pointer: fine) and (not (any-pointer: coarse)) {
   .history-cue__hero-inner {
-    align-items: start;
+    align-items: center;
     gap: clamp(48px, 4.7vw, 72px);
-    grid-template-columns: minmax(0, 620px) minmax(0, 620px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     justify-content: center;
-    padding: 96px clamp(56px, 5.75vw, 88px);
+    max-width: 1496px;
+    padding: clamp(36px, 4vw, 64px) 64px;
   }
 
   .history-cue__hero-inner.is-text-only {
     grid-template-columns: minmax(0, 820px);
     justify-content: start;
-  }
-
-  .history-cue__hero h1 {
-    font-size: clamp(3.25rem, 3.8vw, 3.625rem);
-    line-height: 1.34;
   }
 
   .history-cue__hero-description {
@@ -608,12 +521,12 @@
   }
 
   .history-cue__compact-intro {
-    max-width: 1424px;
+    max-width: 1368px;
     padding: 72px 56px 44px;
   }
 
   .history-cue__records-section {
-    padding: 64px clamp(40px, 3.65vw, 56px) 88px;
+    padding: 48px 64px 80px;
   }
 
   .history-cue__records-shell {
@@ -640,35 +553,22 @@
 
   .history-cue__year-links {
     align-items: flex-start;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex-flow: column nowrap;
+    gap: 2px;
     margin-top: 12px;
-    overflow: visible;
-    padding: 0;
+    max-height: calc(100vh - 168px);
+    overflow-y: auto;
+    padding: 6px;
   }
 
   .history-cue__year-links a {
-    font-size: 1.8125rem;
-    min-height: 36px;
-  }
-
-  .history-cue__year-links a.is-active {
-    font-size: 2.5rem;
-  }
-
-  .history-cue__record-mark {
-    padding: 28px 40px 0;
-  }
-
-  .history-cue__record-mark span {
-    width: 72px;
+    font-size: 1.625rem;
   }
 
   .history-cue__record h3 > button {
     gap: 24px;
     grid-template-columns: 56px 150px minmax(0, 1fr) 52px;
-    padding: 18px 40px 22px;
+    padding: 26px 32px;
   }
 
   .history-cue__date strong {
@@ -683,8 +583,8 @@
   .history-cue__panel {
     align-items: start;
     gap: 48px;
-    grid-template-columns: minmax(0, 520px) minmax(0, 390px);
-    padding: 32px 40px 48px 270px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    padding: 0 32px 40px 112px;
   }
 
   .history-cue__record-image {

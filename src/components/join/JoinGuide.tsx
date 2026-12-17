@@ -46,11 +46,19 @@ function targetRows(value: string | null | undefined) {
 }
 
 export function JoinGuide({ activeSection, applicationHref, faqs, getSectionHref, joinInfo }: JoinGuideProps) {
-  const { copy: copyText } = useSiteEditor()
+  const { copy: copyText, isPreview } = useSiteEditor()
   const t = usePageCopy('join')
   const { enabled, language, translate } = useSampleLanguage()
   const english = enabled && language === 'en'
   const guideDescription = publicCopy(joinInfo.description, translate('모집 대상과 오디션, 연습 안내를 확인하고 지원서를 작성해 주세요.'))
+  const guideTitle = t('guideTitle')
+  const choirName = copyText('join', 'join.fixed.JoinGuide.9bb6e639c7', '서울모테트청소년합창단')
+  // Only collapse the original invitation repeated with the choir name. Keep custom notices and editor targets.
+  const invitation = guideDescription.replace(/\s+/g, ' ')
+    .replace(/^서울모테트청소년합창단과 /, '')
+    .replace(/ with Seoul Motet Youth Choir\.$/, ' together.')
+  const repeatedInvitation = !isPreview && invitation === guideTitle.trim().replace(/\s+/g, ' ')
+  const defaultName = choirName === translate('서울모테트청소년합창단')
   const partsText = publicCopy(joinInfo.parts, translate('모집 파트는 입단 문의를 통해 확인해 주세요.'))
   const processText = publicCopy(joinInfo.audition_process, translate('오디션 절차와 일정은 입단 문의를 통해 확인해 주세요.'))
   const preparationText = publicCopy(joinInfo.preparation, translate('필요한 준비사항은 입단 문의를 통해 확인해 주세요.'))
@@ -91,16 +99,18 @@ export function JoinGuide({ activeSection, applicationHref, faqs, getSectionHref
 
   return (
     <div className="join-guide">
-      <section aria-labelledby="join-guide-title" className="join-guide__intro join-guide__container">
+      <section aria-labelledby="join-guide-title" className="join-guide__intro join-guide__container" data-compact={repeatedInvitation || undefined}>
         <div className="join-guide__invitation">
           <p className="join-guide__eyebrow" lang={workflowTextLanguage(joinInfo.title ?? '', english)}>{joinInfo.title?.trim() || <FormattedCopy page="join" id="join.fixed.JoinGuide.bcacfc4004" text={copyText("join", "join.fixed.JoinGuide.bcacfc4004", "입단 안내")}>{copyText("join", "join.fixed.JoinGuide.bcacfc4004", "입단 안내")}</FormattedCopy>}</p>
-          <EditableLayout id="join.intro.title"><h1 id="join-guide-title"><FormattedCopy page="join" id="join.guideTitle" text={t('guideTitle')} lineBreaks><CopyLines text={t('guideTitle')} /></FormattedCopy></h1></EditableLayout>
-          <EditableLayout id="join.intro.description"><p className="join-guide__description" lang={workflowTextLanguage(guideDescription, english)}>
-            {guideDescription}
-          </p></EditableLayout>
+          <EditableLayout id="join.intro.title"><h1 id="join-guide-title"><FormattedCopy page="join" id="join.guideTitle" text={guideTitle} lineBreaks><CopyLines text={guideTitle} /></FormattedCopy></h1></EditableLayout>
+          {!repeatedInvitation && (
+            <EditableLayout id="join.intro.description"><p className="join-guide__description" lang={workflowTextLanguage(guideDescription, english)}>
+              {guideDescription}
+            </p></EditableLayout>
+          )}
         </div>
         <div className="join-guide__intro-action">
-          <p>{<FormattedCopy page="join" id="join.fixed.JoinGuide.9bb6e639c7" text={copyText("join", "join.fixed.JoinGuide.9bb6e639c7", "서울모테트청소년합창단")}>{copyText("join", "join.fixed.JoinGuide.9bb6e639c7", "서울모테트청소년합창단")}</FormattedCopy>}</p>
+          <p className={defaultName ? 'join-guide__choir-name' : undefined}><FormattedCopy page="join" id="join.fixed.JoinGuide.9bb6e639c7" text={choirName}>{choirName}</FormattedCopy></p>
           {recruitment.label ? (
             <p className="join-guide__recruitment" role="status">
               <strong>{translate(recruitment.label)}</strong>

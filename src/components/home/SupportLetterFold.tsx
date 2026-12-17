@@ -71,10 +71,6 @@ export function SupportLetterFold({
         symbol="♩"
       />
       <Container className="support-pledge-container">
-        <header className="support-pledge-folio" aria-hidden="true">
-          <p>{copyText("home", "home.fixed.SupportLetterFold.2ca09c78c6", "SUPPORT LETTER · 다음 기록을 함께 만듭니다")}</p>
-        </header>
-
         <div className="support-letter-layout">
           <div className="support-pledge-copy">
             <p className="support-pledge-eyebrow"><HomeCopy sourceKey="home.supportLetter.eyebrowEn" text={content.eyebrowEn} /></p>
@@ -84,8 +80,6 @@ export function SupportLetterFold({
             <EditableLayout id="home.support.description"><p className="support-pledge-description">
               <HomeCopy sourceKey="home.supportLetter.description" text={content.description || translate(fallback.body)} />
             </p></EditableLayout>
-            <p className="support-pledge-values">{copyText("home", "home.fixed.SupportLetterFold.97e1959dd9", "정직한 음악 ")}<span aria-hidden="true">·</span>{copyText("home", "home.fixed.SupportLetterFold.31e5f76d33", " 함께 부르는 공동체")}{' '}
-              <span aria-hidden="true">·</span>{copyText("home", "home.fixed.SupportLetterFold.6a95b54c19", " 다음 세대 교육")}</p>
             <div className="support-pledge-actions">
               <Button
                 className="support-pledge-action support-pledge-action--primary"
@@ -136,14 +130,6 @@ export function SupportLetterFold({
               </div>
             </dl>
           </article>
-        </div>
-
-        <div className="support-pledge-score" aria-hidden="true">
-          <ol>
-            <li>{copyText("home", "home.fixed.SupportLetterFold.4da9a75910", "교육")}</li>
-            <li>{copyText("home", "home.fixed.SupportLetterFold.3906aa577b", "연습")}</li>
-            <li>{copyText("home", "home.fixed.SupportLetterFold.1c3a0a24ef", "공연")}</li>
-          </ol>
         </div>
       </Container>
     </section>

@@ -215,9 +215,9 @@ export function Footer() {
               href={`mailto:${BUG_REPORT_EMAIL}`}
             >
               <span>
-                {copy('common', 'common.footer.bugReportPrefix', '버그 제보는')}{' '}
+                <FormattedCopy page="common" id="common.footer.bugReportPrefix" text={copy('common', 'common.footer.bugReportPrefix', '버그 제보는')}>{copy('common', 'common.footer.bugReportPrefix', '버그 제보는')}</FormattedCopy>{' '}
                 <span className="footer-utility__contact-email underline underline-offset-2">{BUG_REPORT_EMAIL}</span>
-                {copy('common', 'common.footer.bugReportSuffix', '으로 해주세요.')}
+                <FormattedCopy page="common" id="common.footer.bugReportSuffix" text={copy('common', 'common.footer.bugReportSuffix', '으로 해주세요.')}>{copy('common', 'common.footer.bugReportSuffix', '으로 해주세요.')}</FormattedCopy>
               </span>
             </a>
           </section>

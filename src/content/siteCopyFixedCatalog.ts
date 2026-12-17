@@ -315,8 +315,8 @@ export const fixedCopyDefinitions: SiteCopyDefinition[] = [
     "key": "home.fixed.HomeSpiritChorusOrbit.efc3b66373",
     "page": "home",
     "section": "홈 고정 안내",
-    "label": "SPIRIT STUDY 07 · CHORUS ORBIT",
-    "defaultValue": "SPIRIT STUDY 07 · CHORUS ORBIT"
+    "label": "SEOUL MOTET YOUTH CHOIR",
+    "defaultValue": "SEOUL MOTET YOUTH CHOIR"
   },
   {
     "key": "home.fixed.HomeSpiritChorusOrbit.10cab5911a",
@@ -382,69 +382,6 @@ export const fixedCopyDefinitions: SiteCopyDefinition[] = [
     "defaultValue": "기록"
   },
   {
-    "key": "home.fixed.ArchivePageStack.de55a9a4f8",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "Archive material study ·",
-    "defaultValue": "Archive material study · "
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.55500b6bec",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "Photo / Poster / Video",
-    "defaultValue": "Photo / Poster / Video"
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.7b790708ff",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "Collection",
-    "defaultValue": "Collection"
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.35b92cc99d",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "Seoul Motet Youth Choir",
-    "defaultValue": "Seoul Motet Youth Choir"
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.616cb218a6",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "Material",
-    "defaultValue": "Material"
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.83eb77c318",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "Photo · Poster · Video / original ratio",
-    "defaultValue": "Photo · Poster · Video / original ratio"
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.53eee2fa4f",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "Archive no.",
-    "defaultValue": "Archive no."
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.119b06500b",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "SMY—",
-    "defaultValue": "SMY—"
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.b7f8f45d23",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "SMY / Archive material system",
-    "defaultValue": "SMY / Archive material system"
-  },
-  {
     "key": "home.fixed.ArchivePageStack.84f041fcae",
     "page": "home",
     "section": "홈 고정 안내",
@@ -452,32 +389,11 @@ export const fixedCopyDefinitions: SiteCopyDefinition[] = [
     "defaultValue": "사진, 포스터, 영상 기록"
   },
   {
-    "key": "home.fixed.ArchivePageStack.cb8f115427",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "one stage · three durations",
-    "defaultValue": "one stage · three durations"
-  },
-  {
     "key": "home.fixed.ArchivePageStack.52a00f4577",
     "page": "home",
     "section": "홈 고정 안내",
     "label": "기록 확대 닫기",
     "defaultValue": "기록 확대 닫기"
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.cc9d414804",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "Material registration / continuous exposure",
-    "defaultValue": "Material registration / continuous exposure"
-  },
-  {
-    "key": "home.fixed.ArchivePageStack.7db8d8308b",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "SMY —",
-    "defaultValue": "SMY — "
   },
   {
     "key": "home.fixed.ArchivePageStackLegacy.72513d3afb",
@@ -760,34 +676,6 @@ export const fixedCopyDefinitions: SiteCopyDefinition[] = [
     "defaultValue": "합창 성부"
   },
   {
-    "key": "home.fixed.SupportLetterFold.2ca09c78c6",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "SUPPORT LETTER · 다음 기록을 함께 만듭니다",
-    "defaultValue": "SUPPORT LETTER · 다음 기록을 함께 만듭니다"
-  },
-  {
-    "key": "home.fixed.SupportLetterFold.97e1959dd9",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "정직한 음악",
-    "defaultValue": "정직한 음악 "
-  },
-  {
-    "key": "home.fixed.SupportLetterFold.31e5f76d33",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "함께 부르는 공동체",
-    "defaultValue": " 함께 부르는 공동체"
-  },
-  {
-    "key": "home.fixed.SupportLetterFold.6a95b54c19",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "다음 세대 교육",
-    "defaultValue": " 다음 세대 교육"
-  },
-  {
     "key": "home.fixed.SupportLetterFold.6db518d738",
     "page": "home",
     "section": "홈 고정 안내",
@@ -800,27 +688,6 @@ export const fixedCopyDefinitions: SiteCopyDefinition[] = [
     "section": "홈 고정 안내",
     "label": "주소",
     "defaultValue": "주소"
-  },
-  {
-    "key": "home.fixed.SupportLetterFold.4da9a75910",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "교육",
-    "defaultValue": "교육"
-  },
-  {
-    "key": "home.fixed.SupportLetterFold.3906aa577b",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "연습",
-    "defaultValue": "연습"
-  },
-  {
-    "key": "home.fixed.SupportLetterFold.1c3a0a24ef",
-    "page": "home",
-    "section": "홈 고정 안내",
-    "label": "공연",
-    "defaultValue": "공연"
   },
   {
     "key": "about.fixed.AboutPage.bc6e5381b9",

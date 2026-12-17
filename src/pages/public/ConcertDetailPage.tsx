@@ -18,6 +18,7 @@ import {
   getConcertDateLabel,
   getConcertMetaLine,
   getConcertPeriod,
+  getConcertTitleParts,
   getSafeHttpUrl,
   getSeoulDateString,
 } from '../../components/concerts/concertScheduleModel'
@@ -61,6 +62,7 @@ function ConcertInformation({ concert, now }: { concert: Concert; now: number })
   const { copy: copyText } = useSiteEditor()
   const t = usePageCopy('concert-detail')
   const dateLabel = getConcertDateLabel(concert.date)
+  const { title, subtitle } = getConcertTitleParts(concert.title)
   const today = getSeoulDateString(new Date(now))
   const period = getConcertPeriod(concert, today)
   const posterUrl = getSafeHttpUrl(concert.poster_url)
@@ -78,14 +80,15 @@ function ConcertInformation({ concert, now }: { concert: Concert; now: number })
     <article className={`concert-detail__article${posterUrl ? ' concert-detail__article--with-poster' : ''}`}>
       <div className="concert-detail__summary">
         <p className="concert-detail__status"><FormattedCopy page="concert-detail" id={statusKey} text={copyText('concert-detail', statusKey, statusLabel)}>{copyText('concert-detail', statusKey, statusLabel)}</FormattedCopy></p>
-        <h1 lang={workflowTextLanguage(concert.title, english)}>{concert.title}</h1>
+        <h1>
+          <span lang={workflowTextLanguage(title, english)}>{title}</span>
+          {subtitle && <>{' '}<span className="concerts-page__subtitle" lang={workflowTextLanguage(subtitle, english)}>{subtitle}</span></>}
+        </h1>
         <time className="concert-detail__date" dateTime={dateLabel === '날짜 미정' ? undefined : concert.date}>
           {workflowDate(concert.date, translate(dateLabel), english, true)}
         </time>
         <p className="concert-detail__meta">{english ? <><span lang={workflowTextLanguage(concert.time, english)}>{workflowTime(concert.time.trim(), english) || translate('시간 미정')}</span> · <span lang={workflowTextLanguage(concert.location, english)}>{concert.location.trim() || translate('장소 추후 안내')}</span></> : getConcertMetaLine(concert)}</p>
       </div>
-
-      {posterUrl ? <ConcertPoster key={posterUrl} src={posterUrl} title={concert.title} /> : null}
 
       <div className="concert-detail__actions">
         {booking?.status === 'scheduled' ? (
@@ -99,11 +102,29 @@ function ConcertInformation({ concert, now }: { concert: Concert; now: number })
         <TransitionLink className="concert-detail__button" to="/contact#form">{<FormattedCopy page="concert-detail" id="concert-detail.inquiry" text={t('inquiry')}>{t('inquiry')}</FormattedCopy>}</TransitionLink>
       </div>
 
+      {posterUrl ? <ConcertPoster key={posterUrl} src={posterUrl} title={concert.title} /> : null}
+
       {concert.description.trim() || concert.program.length || concert.performers.length ? (
         <div className="concert-detail__body">
           {concert.description.trim() ? <section aria-labelledby="concert-description"><h2 id="concert-description">{<FormattedCopy page="concert-detail" id="concert-detail.introduction" text={t('introduction')}>{t('introduction')}</FormattedCopy>}</h2><p lang={workflowTextLanguage(concert.description, english)}>{concert.description}</p></section> : null}
           {concert.program.length > 0 ? <section aria-labelledby="concert-program"><h2 id="concert-program">{<FormattedCopy page="concert-detail" id="concert-detail.program" text={t('program')}>{t('program')}</FormattedCopy>}</h2><ul>{concert.program.map((item, index) => <li key={`${index}-${item}`} lang={workflowTextLanguage(item, english)}>{item}</li>)}</ul></section> : null}
-          {concert.performers.length > 0 ? <section aria-labelledby="concert-performers"><h2 id="concert-performers">{<FormattedCopy page="concert-detail" id="concert-detail.performers" text={t('performers')}>{t('performers')}</FormattedCopy>}</h2><ul>{concert.performers.map((item, index) => <li key={`${index}-${item}`} lang={workflowTextLanguage(item, english)}>{item}</li>)}</ul></section> : null}
+          {concert.performers.length > 0 ? (
+            <section aria-labelledby="concert-performers">
+              <h2 id="concert-performers">
+                <FormattedCopy page="concert-detail" id="concert-detail.performers" text={t('performers')}>{t('performers')}</FormattedCopy>
+              </h2>
+              <ul>
+                {concert.performers.map((item, index) => {
+                  const firstLineEnd = item.indexOf('\n')
+                  return (
+                    <li key={`${index}-${item}`} lang={workflowTextLanguage(item, english)}>
+                      {firstLineEnd > 0 ? <><strong>{item.slice(0, firstLineEnd)}</strong>{item.slice(firstLineEnd)}</> : item}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ) : null}
         </div>
       ) : null}
     </article>

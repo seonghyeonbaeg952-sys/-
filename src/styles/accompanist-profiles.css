@@ -1,152 +1,74 @@
-@font-face {
-  font-family: 'Accompanist Cormorant';
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: block;
-  src: url('/fonts/CormorantGaramond-Variable.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Accompanist Cormorant';
-  font-style: italic;
-  font-weight: 300 700;
-  font-display: block;
-  src: url('/fonts/CormorantGaramond-Italic-Variable.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Accompanist Gothic';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/GothicA1-Regular.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Accompanist Gothic';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/GothicA1-SemiBold.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Accompanist Gothic';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/GothicA1-Bold.woff2') format('woff2');
-}
-
 .accompanist-profile {
-  --accompanist-paper: #fcfaf5;
-  --accompanist-canvas: #f2efe8;
-  --accompanist-cool: #f5f2ed;
-  --accompanist-ink: #17171a;
+  --accompanist-paper: var(--edition-paper, #fcfaf5);
+  --accompanist-ink: var(--edition-ink, #211d20);
   --accompanist-muted: #68665f;
-  --accompanist-orange: #f04b23;
-  --accompanist-burgundy: #68233a;
-  --accompanist-border: #d8d2c7;
+  --accompanist-orange: var(--edition-ember, #c4461a);
+  --accompanist-burgundy: var(--edition-wine, #68233a);
+  --accompanist-border: var(--edition-rule, #d8d2c7);
   position: relative;
   isolation: isolate;
   overflow: clip;
   background: var(--accompanist-paper);
   color: var(--accompanist-ink);
-  font-family: 'Accompanist Gothic', 'Pretendard Variable', sans-serif;
+  font-family: var(--font-body-kr, var(--font-sans-kr));
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
   font-synthesis: none;
-  padding: clamp(32px, 3.5vw, 56px) 0 clamp(56px, 6vw, 88px);
+  padding: clamp(36px, 4vw, 64px) 0 clamp(56px, 6vw, 88px);
 }
 
 .accompanist-profile__shell {
-  width: min(1368px, calc(100% - 168px));
+  width: min(1368px, calc(100% - 128px));
   margin-inline: auto;
 }
 
 .accompanist-profile__intro {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  align-items: end;
-  gap: 40px;
-  padding-bottom: 28px;
-}
-
-.accompanist-profile__intro-copy {
-  min-width: 0;
-}
-
-.accompanist-profile__rail {
-  display: block;
-  width: 44px;
-  height: 2px;
-  margin-bottom: 14px;
-  background: var(--accompanist-orange);
-}
-
-.accompanist-profile__eyebrow,
-.accompanist-profile__role,
-.accompanist-profile__current > p,
-.accompanist-profile__folio {
-  color: var(--accompanist-burgundy);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  line-height: 1.5;
-}
-
-.accompanist-profile__eyebrow span {
-  margin-inline: 0.35em;
-  color: var(--accompanist-burgundy);
-}
-
-.accompanist-profile__eyebrow {
-  margin: 0;
+  padding-bottom: 32px;
 }
 
 .accompanist-profile__intro h1,
 .accompanist-profile__intro h2 {
-  margin: 16px 0 0;
-  font-family: Hahmlet, 'Noto Serif KR', serif;
-  font-size: clamp(32px, 3.2vw, 46px);
-  font-weight: 750;
-  letter-spacing: -0.04em;
-  line-height: 1.17;
-  overflow-wrap: break-word;
+  font: 700 clamp(36px, 4.4vw, 64px)/1.29 var(--font-heading-kr);
+  letter-spacing: -0.035em;
+  margin: 0;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.accompanist-profile__rail,
+.accompanist-profile__eyebrow,
+.accompanist-profile__display,
+.accompanist-profile__folio {
+  display: none;
 }
 
 .accompanist-profile__summary {
-  max-width: 58ch;
+  max-width: 42em;
   margin: 18px 0 0;
   color: var(--accompanist-muted);
-  font-size: 16px;
-  letter-spacing: -0.018em;
+  font-size: clamp(1rem, 1.2vw, 1.0625rem);
   line-height: 1.75;
   word-break: keep-all;
 }
 
-.accompanist-profile__display {
-  min-width: 0;
-  justify-self: end;
-  margin: 0;
+.accompanist-profile__role,
+.accompanist-profile__current > p {
   color: var(--accompanist-burgundy);
-  font-family: 'Accompanist Cormorant', Georgia, serif;
-  font-size: clamp(64px, 7vw, 96px);
-  font-style: italic;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 0.82;
-  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
 }
 
 .accompanist-profile__baseline {
   height: 1px;
-  margin-bottom: 32px;
+  margin-bottom: clamp(32px, 4vw, 56px);
   background: var(--accompanist-border);
 }
 
 .accompanist-profile__list {
   display: grid;
-  gap: 24px;
+  gap: clamp(32px, 4vw, 56px);
   width: min(1304px, 100%);
   margin-inline: auto;
 }
@@ -156,17 +78,7 @@
   grid-template-columns: minmax(250px, 320px) minmax(0, 650px);
   align-items: center;
   justify-content: center;
-  gap: 48px;
-  min-height: 540px;
-  padding: 40px;
-  overflow: hidden;
-  border: 1px solid var(--accompanist-border);
-  border-radius: 12px;
-  background: var(--accompanist-cool);
-}
-
-.accompanist-profile__card[data-tone='warm'] {
-  background: var(--accompanist-canvas);
+  gap: clamp(40px, 5vw, 80px);
 }
 
 .accompanist-profile__pair-divider {
@@ -218,7 +130,6 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  min-height: 400px;
   justify-content: center;
 }
 
@@ -227,7 +138,7 @@
 }
 
 .accompanist-profile__copy h2 {
-  font-family: Hahmlet, 'Noto Serif KR', serif;
+  font-family: var(--font-heading-kr);
   font-size: 44px;
   font-weight: 760;
   letter-spacing: -0.04em;
@@ -244,7 +155,7 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
 .accompanist-profile__role-en {
   margin: 0;
   color: var(--accompanist-burgundy);
-  font-family: 'Accompanist Cormorant', Georgia, serif;
+  font-family: var(--font-display-en);
   font-size: 28px;
   font-style: italic;
   font-weight: 600;
@@ -263,7 +174,7 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
 .accompanist-profile__message {
   margin: 0;
   color: var(--accompanist-muted);
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: -0.015em;
   line-height: 1.8;
   word-break: keep-all;
@@ -275,7 +186,7 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
   margin: 0;
   padding: 0;
   color: #3f3e3a;
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: -0.018em;
   line-height: 1.8;
   list-style: none;
@@ -302,20 +213,20 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
 .accompanist-profile__current ul {
   display: grid;
   gap: 6px;
-  color: var(--accompanist-ink);
-  font-size: 14px;
-  font-weight: 600;
+  color: var(--accompanist-muted);
+  font-size: 16px;
+  font-weight: 500;
   letter-spacing: -0.018em;
   line-height: 1.75;
   list-style: none;
 }
 
 .accompanist-profile__message {
-  margin-top: 4px;
+  margin-top: 12px;
   padding-left: 18px;
   border-left: 2px solid var(--accompanist-orange);
   color: var(--accompanist-burgundy);
-  font-family: Hahmlet, 'Noto Serif KR', serif;
+  font-family: var(--font-heading-kr);
 }
 
 .accompanist-profile__empty {
@@ -323,113 +234,31 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
   margin: 64px auto;
 }
 
-.accompanist-profile__folio {
-  margin-top: 92px;
-  padding: 0;
-  color: var(--accompanist-muted);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-}
-
 @media (max-width: 1365px), (min-height: 551px) and (max-width: 1600px) and (any-pointer: coarse) {
-  .accompanist-profile__intro {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
-    gap: 32px;
-  }
-
-  .accompanist-profile__card,
-  .accompanist-profile__card[data-image-side='right'] {
-    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
-    gap: 40px;
-    padding: 42px;
-  }
-
-  .accompanist-profile__card[data-image-side='right'] {
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
-  }
-  .accompanist-profile {
-    padding-top: 36px;
-  }
-
   .accompanist-profile__shell {
-    width: calc(100% - 40px);
-  }
-
-  .accompanist-profile__intro {
-    gap: 24px;
-    padding-bottom: 26px;
-  }
-
-  .accompanist-profile__display {
-    font-size: clamp(56px, 7vw, 80px);
+    width: calc(100% - 64px);
   }
 
   .accompanist-profile__card,
   .accompanist-profile__card[data-image-side='right'] {
-    grid-template-columns: minmax(190px, 220px) minmax(0, 1fr);
-    gap: 30px;
-    min-height: 0;
-    padding: 30px;
+    grid-template-columns: clamp(200px, 25vw, 288px) minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 56px);
+    padding-inline: 2vw;
   }
 
   .accompanist-profile__card[data-image-side='right'] {
-    grid-template-columns: minmax(0, 1fr) minmax(190px, 220px);
-  }
-
-  .accompanist-profile__title-row {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  .accompanist-profile__linework {
-    width: 120px;
-    padding-top: 16px;
+    grid-template-columns: minmax(0, 1fr) clamp(200px, 25vw, 288px);
   }
 
   .accompanist-profile__copy h2 {
     font-size: clamp(38px, 6vw, 48px);
   }
 
-  .accompanist-profile__current {
-    grid-template-columns: 70px minmax(0, 1fr);
-    gap: 14px;
-  }
 }
 
 @media (max-width: 700px) {
-  .accompanist-profile {
-    padding: 24px 0 56px;
-  }
-
   .accompanist-profile__shell {
-    width: calc(100% - 32px);
-  }
-
-  .accompanist-profile__intro {
-    display: block;
-    padding-bottom: 20px;
-  }
-
-  .accompanist-profile__intro-copy {
-    padding: 0;
-  }
-
-  .accompanist-profile__intro h1,
-  .accompanist-profile__intro h2 {
-    margin-top: 16px;
-    font-size: clamp(32px, 8vw, 40px);
-  }
-
-  .accompanist-profile__summary {
-    margin-top: 14px;
-    font-size: 15px;
-    line-height: 1.72;
-  }
-
-  .accompanist-profile__display {
-    /* The semantic heading is sufficient on narrow screens; the decorative
-       duplicate competes with it and can overlap longer English wording. */
-    display: none;
+    width: calc(100% - 40px);
   }
 
   .accompanist-profile__baseline {
@@ -444,7 +273,7 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
   .accompanist-profile__card[data-image-side='right'] {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
-    padding: 20px 20px 30px;
+    padding: 0;
   }
 
   .accompanist-profile__card[data-image-side='right'] .accompanist-profile__portrait,
@@ -466,16 +295,8 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
     justify-self: start;
   }
 
-  .accompanist-profile__copy {
-    min-height: 0;
-  }
-
-  .accompanist-profile__portrait figcaption {
-    align-items: flex-start;
-  }
-
   .accompanist-profile__copy h2 {
-    font-size: 42px;
+    font-size: 34px;
   }
 
   .accompanist-profile__role-en {
@@ -483,21 +304,13 @@ html[data-sample-language='en'] .accompanist-profile__copy h2 {
   }
 
   .accompanist-profile__facts {
-    margin-top: 24px;
-    padding-top: 20px;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .accompanist-profile__current {
-    grid-template-columns: 1fr;
     gap: 10px;
   }
 
-  .accompanist-profile__folio {
-    display: grid;
-    gap: 7px;
-    margin-top: 30px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

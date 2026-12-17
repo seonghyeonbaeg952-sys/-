@@ -36,7 +36,7 @@ const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
 
 const movementLabels = [
   '이름',
-  '정직한 음악',
+  '합창교육',
   '교회음악',
   '공동체',
   '다음 세대',
@@ -82,10 +82,17 @@ function HomeSpiritChorusOrbitDesktop({
   sections,
   wrapper,
 }: HomeSpiritChorusOrbitProps) {
-  const { translate } = useSampleLanguage()
+  const { translate, enabled, language } = useSampleLanguage()
+  const english = enabled && language === 'en'
   const { copy: copyText } = useSiteEditor()
   const sectionRef = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [videoFailed, setVideoFailed] = useState(false)
+  const [playIntent, setPlayIntent] = useState<boolean | null>(null)
+  const playbackLabel = playing
+    ? (english ? 'Pause video' : '공연 영상 일시정지')
+    : (english ? 'Play video' : '공연 영상 재생')
   const hoverCloseTimerRef = useRef<number | null>(null)
   const pages = useMemo(
     () => createPages(sections, wrapper.ctaLabel),
@@ -113,16 +120,18 @@ function HomeSpiritChorusOrbitDesktop({
       return
     }
 
+    // Let the audience see the performance before the words enter. A tall
+    // translated section may fill the viewport before half of it can fit.
+    const revealAt = Math.min(0.5, window.innerHeight * 0.5 / Math.max(1, section.offsetHeight))
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
+        if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= revealAt)) {
           setHasEntered(true)
           observer.disconnect()
         }
       },
       {
-        rootMargin: '0px 0px -12% 0px',
-        threshold: 0.28,
+        threshold: revealAt,
       },
     )
 
@@ -158,15 +167,32 @@ function HomeSpiritChorusOrbitDesktop({
       return
     }
 
-    if (!hasEntered || prefersReducedMotion) {
+    if (!hasEntered || !(playIntent ?? !prefersReducedMotion)) {
       video.pause()
       return
     }
 
-    void video.play().catch(() => {
-      // The poster remains visible when a browser blocks decorative autoplay.
+    const start = () => {
+      void video.play().catch(() => {
+        // Autoplay can be blocked. Keep the poster and the manual play action.
+        if (video.paused) setPlaying(false)
+      })
+    }
+    if (!('IntersectionObserver' in window)) {
+      start()
+      return () => video.pause()
+    }
+
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) start()
+      else video.pause()
     })
-  }, [hasEntered, prefersReducedMotion, wrapper.backgroundVideoUrl])
+    visibility.observe(video)
+    return () => {
+      visibility.disconnect()
+      video.pause()
+    }
+  }, [hasEntered, playIntent, prefersReducedMotion, wrapper.backgroundVideoUrl])
 
   const activeIndex = focusedIndex ?? hoveredIndex
   const activePage = activeIndex === null ? null : pages[activeIndex]
@@ -206,6 +232,7 @@ function HomeSpiritChorusOrbitDesktop({
       data-flow-section="spirit"
       data-orbit-motion={hasEntered ? 'entered' : 'idle'}
       id="home-spirit-chorus-orbit"
+      onFocusCapture={() => setHasEntered(true)}
       ref={sectionRef}
     >
       <div aria-hidden="true" className="home-spirit-chorus-orbit__media">
@@ -214,13 +241,16 @@ function HomeSpiritChorusOrbitDesktop({
           disablePictureInPicture
           loop
           muted
+          onPlaying={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onLoadedData={() => setVideoFailed(false)}
           playsInline
           poster={wrapper.backgroundPosterUrl}
           preload="metadata"
           ref={videoRef}
           tabIndex={-1}
         >
-          <source src={wrapper.backgroundVideoUrl} type="video/mp4" />
+          <source src={wrapper.backgroundVideoUrl} type="video/mp4" onError={() => setVideoFailed(true)} />
         </video>
         <span className="home-spirit-chorus-orbit__video-scrim" />
       </div>
@@ -234,10 +264,29 @@ function HomeSpiritChorusOrbitDesktop({
 
       <Container className="home-spirit-chorus-orbit__container">
         <div className="home-spirit-chorus-orbit__datum">
-          <span>{copyText("home", "home.fixed.HomeSpiritChorusOrbit.efc3b66373", "SPIRIT STUDY 07 · CHORUS ORBIT")}</span>
-          <i aria-hidden="true" />
+          <span>{copyText("home", "home.fixed.HomeSpiritChorusOrbit.efc3b66373", "SEOUL MOTET YOUTH CHOIR")}</span>
         </div>
 
+        {!videoFailed && wrapper.backgroundVideoUrl && (
+          <button
+            type="button"
+            className="home-spirit-chorus-orbit__playback"
+            aria-label={playbackLabel}
+            title={playbackLabel}
+            onClick={() => {
+              if (playing) {
+                setPlayIntent(false)
+              } else {
+                setPlayIntent(true)
+                void videoRef.current?.play().catch(() => setPlaying(false))
+              }
+            }}
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="currentColor">
+              <path d={playing ? 'M4 3h4v14H4z M12 3h4v14h-4z' : 'M5 3l12 7-12 7z'} />
+            </svg>
+          </button>
+        )}
         <div className="home-spirit-chorus-orbit__stage">
           <div
             aria-hidden="true"

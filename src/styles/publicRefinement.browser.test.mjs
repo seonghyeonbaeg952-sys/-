@@ -51,7 +51,7 @@ ${styles.map(href => `<link rel="stylesheet" href="${href}">`).join('\n')}
   </section>
   <section class="spirit-heritage__motet"><div class="spirit-heritage__motet-glass"><blockquote class="spirit-heritage__quote-card">함께 노래합니다.</blockquote></div></section>
   <div class="spirit-heritage__value-panel"></div><div class="spirit-heritage__education-panel"></div>
-  <section class="spirit-heritage__closing"><div class="spirit-heritage__closing-glow" aria-hidden="true"></div><div class="spirit-heritage__closing-card"></div></section>
+  <section class="spirit-heritage__closing"><div class="spirit-heritage__closing-card"><div class="spirit-heritage__closing-mark" aria-hidden="true">ONE VOICE</div></div></section>
   <section class="spirit-heritage__community"><div class="spirit-heritage__section-shell"><div class="spirit-heritage__community-photo"><div><img class="size-full object-cover spirit-heritage__media-image" src="/images/home-v6/community-rehearsal.jpg" alt="공동체 사진 표시 검증" /></div></div></div></section>
 </div>
 <div class="about-overview"><div class="about-overview__spirit-stage"></div><section class="about-overview__intro"><div class="about-overview__shell about-overview__intro-stage"><figure class="about-overview__intro-figure"><div class="about-overview__intro-image"><img class="size-full object-cover about-overview__image-media" src="/images/about/smyc-europe-2018.webp" alt="단체 사진 표시 검증" /></div><figcaption class="about-overview__glass-caption"><span>SEOUL MOTET YOUTH CHOIR</span><strong>One community of voices.</strong></figcaption></figure></div></section></div>
@@ -226,14 +226,17 @@ test('public visual surfaces preserve restrained, legible navigation without dec
       }
     })
 
-    await t.test('closing decoration is an outlined, noninteractive static circle rather than blurred lighting', async () => {
-      const shape = await readSurface('.spirit-heritage__closing-glow')
+    await t.test('the closing uses a flat colour and a noninteractive signature without lighting effects', async () => {
+      const paper = await readSurface('.spirit-heritage__closing')
+      assert.equal(paper.backgroundImage, 'none')
+      assert.notEqual(paper.backgroundColor, 'rgba(0, 0, 0, 0)')
+      const shape = await readSurface('.spirit-heritage__closing-mark')
       assert.equal(shape.filter, 'none')
       assert.equal(shape.backgroundImage, 'none')
-      assert.equal(shape.borderTopWidth, '1px')
+      assert.equal(shape.borderTopWidth, '0px')
       assert.equal(shape.pointerEvents, 'none')
       assert.equal(shape.animationName, 'none')
-      assert.equal(shape.borderRadius, '50%')
+      assert.equal(shape.boxShadow, 'none')
       for (const selector of ['.spirit-heritage__motet-glass', '.spirit-heritage__closing-card']) {
         assert.equal((await readSurface(selector)).backdropFilter, 'none')
       }

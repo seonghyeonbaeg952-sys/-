@@ -28,8 +28,8 @@
   .home-flow-root .home-flow-body #home-responsive-concerts.home-section--responsive-concerts {
     --responsive-concert-paper: #fbf8f2;
     --responsive-concert-ink: #3b1733;
-    --responsive-concert-muted: #6e554b;
-    --responsive-concert-line: #f0d5c8;
+    --responsive-concert-muted: #605956;
+    --responsive-concert-line: #d8d2c7;
     margin: 0 !important;
     padding: 48px 24px !important;
     background: var(--responsive-concert-paper) !important;
@@ -64,7 +64,7 @@
   .home-section--responsive-concerts .responsive-concerts__eyebrow,
   .home-section--responsive-concerts .responsive-concerts__notice-eyebrow {
     color: var(--responsive-concert-muted);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1.6;
   }
@@ -79,7 +79,7 @@
 
   .home-section--responsive-concerts .responsive-concerts__description {
     color: var(--responsive-concert-muted);
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.8;
     white-space: pre-line;
   }
@@ -103,7 +103,7 @@
 
   .home-section--responsive-concerts .responsive-concerts__card-eyebrow {
     color: var(--responsive-concert-ink);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.18em;
     line-height: 1.5;
@@ -139,6 +139,15 @@
     display: none;
   }
 
+  .home-section--responsive-concerts .responsive-concerts__subtitle {
+    display: block;
+    color: #68233a;
+    font: 600 .9em/1.2 var(--font-display-en), var(--font-heading-kr);
+    margin-top: .4rem;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
   .home-section--responsive-concerts .responsive-concerts__details h3 {
     padding-bottom: 24px;
     border-bottom: 1px solid var(--responsive-concert-ink);
@@ -168,7 +177,7 @@
     height: auto;
     padding: 13px 20px;
     border: 1px solid var(--responsive-concert-line);
-    border-radius: 26px;
+    border-radius: 4px;
     background: transparent;
     color: var(--responsive-concert-ink);
     box-shadow: none;
@@ -182,8 +191,9 @@
   }
 
   .home-flow-root .home-section--responsive-concerts .responsive-concerts__action--detail {
-    border-color: #ff601a;
-    background: #ff601a;
+    border-color: #68233a;
+    color: #fff;
+    background: #68233a;
   }
 
   .home-flow-root .home-section--responsive-concerts .responsive-concerts__action .btn-arrow {
@@ -205,8 +215,9 @@
   }
 
   .home-flow-root .home-section--responsive-concerts .responsive-concerts__action--detail:hover {
-    border-color: #ff7435;
-    background: #ff7435;
+    border-color: #4b192b;
+    color: #fff;
+    background: #4b192b;
   }
 
   .home-section--responsive-concerts .responsive-concerts__notices {
@@ -275,7 +286,7 @@
 
   .home-section--responsive-concerts .responsive-concerts__notice-date {
     color: var(--responsive-concert-muted);
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.8;
   }
 
@@ -357,7 +368,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.5;
   }
 
@@ -397,7 +408,7 @@
     font-size: 16px;
   }
 
-  .home-flow-root .home-section--responsive-concerts .responsive-concerts__action--detail {
+  .home-flow-root .home-section--responsive-concerts :is(.responsive-concerts__action--detail, .responsive-concerts__action--booking) {
     max-width: 260px;
   }
 
@@ -422,7 +433,7 @@
   }
 
   .home-flow-root .home-section--responsive-concerts .responsive-concerts__all-notices {
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.8;
     margin-block: -6.25px;
   }
@@ -441,7 +452,7 @@
   }
 
   .home-section--responsive-concerts .responsive-concerts__notice-date {
-    font-size: 13px;
+    font-size: 15px;
   }
 
   .home-flow-root .home-section--responsive-concerts .responsive-concerts__all-concerts {

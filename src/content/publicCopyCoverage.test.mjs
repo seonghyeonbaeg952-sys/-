@@ -26,6 +26,8 @@ const { NoticeProgramNotes } = await vite.ssrLoadModule('/src/components/home/No
 const { GalleryViewer } = await vite.ssrLoadModule('/src/components/gallery/GalleryViewer.tsx')
 const { RouteFallback } = await vite.ssrLoadModule('/src/App.tsx')
 const { NoticesPage } = await vite.ssrLoadModule('/src/pages/public/NoticesPage.tsx')
+const { NoticeResources } = await vite.ssrLoadModule('/src/components/notices/NoticeResources.tsx')
+const { createNoticeAttachmentPath } = await vite.ssrLoadModule('/src/lib/noticeResources.ts')
 const { mockSiteSettings } = await vite.ssrLoadModule('/src/constants/mockData.ts')
 const { richCopyKeys } = await vite.ssrLoadModule('/src/content/richCopyKeys.ts')
 const fields = new Map(siteCopyDefinitions.map(field => [field.key, field]))
@@ -140,6 +142,24 @@ test('public form options and filter prompts are editable while form values rema
   assert.match(form, /placeholder="성함 입력"/)
   const notices = render(createElement(NoticesPage), { 'notices.options.all': '모든 소식' }, {}, false, 'notices')
   assert.match(notices, /공지 분류: 모든 소식/)
+})
+
+test('notice resource labels accept edits and styling while preserving the link, file and accessible hint', () => {
+  const notice = { external_url: 'https://example.org/program', attachments: [createNoticeAttachmentPath('공연안내.pdf')] }
+  const html = render(createElement(NoticeResources, { notice }), {
+    'notice-detail.relatedLink': '공연장 안내',
+    'notice-detail.attachments': '공연 자료',
+    'notice-detail.newTab': '새 창으로 이동',
+  }, { shared: {
+    'notice-detail.download': { text: '다운로드', runs: [{ start: 0, end: 4, style: { fontSize: 19 } }] },
+  } }, false, 'notice-detail')
+  assert.match(html, /href="https:\/\/example\.org\/program"/)
+  assert.match(html, /rel="noopener noreferrer"/)
+  assert.match(html, /공연장 안내/)
+  assert.match(html, /class="sr-only">새 창으로 이동/)
+  assert.match(html, /<h2>공연 자료<\/h2>/)
+  assert.match(html, /공연안내\.pdf/)
+  assert.match(html, /font-size:19px[^>]*>다운로드<\/smyc-copy>/)
 })
 
 test('computed contact label keys have real character-formatting leaves without formatting their placeholders', () => {

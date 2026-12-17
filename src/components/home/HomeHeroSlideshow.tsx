@@ -21,6 +21,20 @@ type HomeHeroSlideshowProps = {
   slides: HeroSlide[]
 }
 
+type SlideState = { activeIndex: number; previousIndex: number; waiting: boolean }
+
+// The selected tab can change while the browser is still loading its photo.
+// Keep the last complete frame visible, including through fast successive taps.
+function selectSlide(current: SlideState, next: number, count: number): SlideState {
+  const activeIndex = (next + count) % count
+  const previousIndex = (current.waiting ? current.previousIndex : current.activeIndex) % count
+  return {
+    activeIndex,
+    previousIndex,
+    waiting: activeIndex !== previousIndex && activeIndex !== current.previousIndex,
+  }
+}
+
 const fallbackSlide: HeroSlide = {
   id: 'hero-fallback',
   title: 'SEOUL MOTET YOUTH CHOIR',
@@ -260,7 +274,11 @@ export function HomeHeroSlideshow({
 }: HomeHeroSlideshowProps) {
   const { copy: copyText } = useSiteEditor()
   const { language, translate } = useSampleLanguage()
-  const [activeIndex, setActiveIndex] = useState(0)
+  const [{ activeIndex, previousIndex, waiting }, setSlide] = useState<SlideState>({
+    activeIndex: 0,
+    previousIndex: 0,
+    waiting: false,
+  })
   const [isUserPaused, setIsUserPaused] = useState(false)
   const [failedImageIds, setFailedImageIds] = useState<Set<string>>(() => new Set())
   const isDocumentVisible = useDocumentVisibility()
@@ -317,7 +335,7 @@ export function HomeHeroSlideshow({
     }
 
     const timer = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % renderedSlides.length)
+      setSlide(current => selectSlide(current, current.activeIndex + 1, renderedSlides.length))
     }, intervalMs)
 
     return () => {
@@ -332,7 +350,7 @@ export function HomeHeroSlideshow({
   ])
 
   const goToSlide = (nextIndex: number) => {
-    setActiveIndex((nextIndex + renderedSlides.length) % renderedSlides.length)
+    setSlide(current => selectSlide(current, nextIndex, renderedSlides.length))
   }
 
   return (
@@ -347,20 +365,27 @@ export function HomeHeroSlideshow({
 
       {renderedSlides.map((slide, index) => {
         const isActive = index === safeActiveIndex
+        const isOnScreen = waiting ? index === previousIndex % renderedSlides.length : isActive
         const isPrioritySlide = index === 0
         const hasImage =
           Boolean(slide.image_url) &&
           !failedImageIds.has(slide.id) &&
-          (isActive || isPrioritySlide)
+          (isActive || index === previousIndex % renderedSlides.length)
 
         return (
           <div
             aria-hidden={!isActive}
             className={[
               'home-hero-slide absolute inset-0 motion-reduce:transition-none',
-              isActive ? 'home-hero-slide-active' : '',
+              isOnScreen ? 'home-hero-slide-active' : '',
             ].join(' ')}
             key={slide.id}
+            onLoadCapture={event => {
+              if (!isActive || !(event.target instanceof HTMLImageElement)) return
+              setSlide(current => current.waiting && current.activeIndex === index
+                ? { ...current, waiting: false }
+                : current)
+            }}
           >
             {hasImage ? (
               <OptimizedImage

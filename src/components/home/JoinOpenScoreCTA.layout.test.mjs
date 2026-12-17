@@ -89,7 +89,9 @@ test('the admission CTAs are compact without dropping below a usable touch heigh
   const primary = declarations('.join-open-score .join-open-score__cta--primary')
   const secondary = declarations('.join-open-score .join-open-score__cta--secondary')
   const height = length(button.height, 1080)
-  assert.ok(height >= 44 && height <= 50, 'Keep the button compact but easy to activate')
+  const canvas = declarations(".join-open-score[data-presentation='figma-open-score'] .join-open-score__design-canvas")
+  const scale = Number(canvas.scale ?? 1)
+  assert.ok(height * scale >= 44 && height <= 50, 'Check the painted button after the desktop canvas scales')
   assert.ok(length(primary.width, 1080) <= 240)
   assert.ok(length(secondary.width, 1080) <= 228)
 })
@@ -100,9 +102,22 @@ for (const layoutWidth of [1080, 1280]) {
     const primary = declarations('.join-open-score .join-open-score__cta--primary')
     const secondary = declarations('.join-open-score .join-open-score__cta--secondary')
     const width = length(primary.width, layoutWidth) + length(secondary.width, layoutWidth) + length(actions.gap, layoutWidth)
-    const translation = actions.translate ? length(actions.translate.split(' ')[0], width) : 0
-    const left = horizontalPosition(actions, layoutWidth, width) + translation
+    // The production CSS build used to discard the centring translate next
+    // to transform:none. The reveal is free to animate the vertical axis.
+    assert.equal(actions.display, 'flex')
+    assert.equal(actions['justify-content'], 'center')
+    assert.equal(actions.width, 'auto')
+    assert.equal(actions.translate, undefined)
+    assert.equal(actions.transform, undefined)
+    const start = length(actions.left, layoutWidth)
+    const end = layoutWidth - length(actions.right, layoutWidth)
+    const left = start + (end - start - width) / 2
     assert.equal(left + width / 2, layoutWidth / 2)
     assert.ok(left >= 0 && left + width <= layoutWidth)
   })
 }
+
+test('only the two buttons can intercept pointer input across the centred row', () => {
+  assert.equal(declarations('.join-open-score__actions')['pointer-events'], 'none')
+  assert.equal(declarations('.join-open-score .join-open-score__cta')['pointer-events'], 'auto')
+})

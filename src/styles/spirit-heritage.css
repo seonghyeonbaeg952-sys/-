@@ -21,23 +21,22 @@
 
 .spirit-heritage {
   --spirit-black: #101215;
-  --spirit-stage: #245b83;
+  --spirit-stage: #255876;
   --spirit-panel: #17191d;
   --spirit-ivory: #f3efe7;
   --spirit-ivory-soft: #f3eee6;
-  --spirit-ink: #13110f;
+  --spirit-ink: var(--edition-ink, #211d20);
   --spirit-muted: #b8b4ae;
-  --spirit-ivory-muted: #615c54;
+  --spirit-ivory-muted: #514e4a;
   --spirit-orange: #f0441c;
-  --spirit-orange-deep: #b74728;
-  --spirit-burgundy: #6e2038;
+  --spirit-orange-deep: var(--edition-ember, #c4461a);
+  --spirit-burgundy: var(--edition-wine, #68233a);
   --spirit-burgundy-deep: #2c0c18;
   --spirit-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --spirit-display: "Fraunces", "Cormorant Garamond", Georgia, serif;
   --spirit-editorial: "Bodoni Moda", "Cormorant Garamond", Georgia, serif;
-  --spirit-watermark: "Cormorant Garamond", Georgia, serif;
   --spirit-condensed: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --spirit-heading: "Hahmlet", "AritaBuri", "Noto Serif KR", serif;
+  --spirit-heading: var(--font-heading-kr, "Hahmlet"), "Noto Serif KR", serif;
   --spirit-accent: "Gowun Batang", "Hahmlet", "Noto Serif KR", serif;
   --spirit-brush: "Nanum Brush Script", "Grandiflora One", cursive;
   --spirit-sans: "Noto Sans KR", var(--font-sans-kr);
@@ -46,7 +45,7 @@
   padding-top: 72px;
   background: var(--spirit-black);
   color: var(--spirit-ivory);
-  font-family: var(--spirit-sans);
+  font-family: var(--font-body-kr, var(--spirit-sans));
 }
 
 .spirit-heritage *,
@@ -61,6 +60,7 @@
 
 .spirit-heritage :is(h1, h2, h3, p, blockquote, span, strong) {
   word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .spirit-heritage > section[id] {
@@ -88,33 +88,9 @@
   text-transform: uppercase;
 }
 
+/* The date has one fine rule, with no corner decoration over the photograph. */
 .spirit-heritage__open-frame {
-  position: relative;
-  border: 1px solid rgb(243 239 231 / 0.2);
-  border-radius: 2px;
-}
-
-.spirit-heritage__open-frame::before,
-.spirit-heritage__open-frame::after {
-  position: absolute;
-  z-index: 3;
-  background: var(--spirit-orange);
-  content: '';
-  pointer-events: none;
-}
-
-.spirit-heritage__open-frame::before {
-  top: -1px;
-  left: -1px;
-  width: min(22%, 11.5rem);
-  height: 2px;
-}
-
-.spirit-heritage__open-frame::after {
-  top: -1px;
-  left: -1px;
-  width: 2px;
-  height: min(24%, 5.5rem);
+  border-top: 1px solid rgb(243 239 231 / 0.36);
 }
 
 .spirit-heritage__hero {
@@ -143,7 +119,7 @@
   width: min(47.23vw, 680px);
   height: 670px;
   overflow: hidden;
-  border-radius: 18px 0 0 18px;
+  border-radius: 0;
   transform-origin: center;
 }
 
@@ -160,11 +136,6 @@
 
 .spirit-heritage__hero-photo-image {
   object-position: 54% center;
-  transition: filter 800ms var(--spirit-ease), transform 1200ms var(--spirit-ease);
-}
-
-.spirit-heritage__hero-photo:hover .spirit-heritage__hero-photo-image {
-  transform: scale(1.018);
 }
 
 .spirit-heritage__hero-veil {
@@ -174,36 +145,26 @@
   right: max(0px, calc((100vw - 1440px) / 2));
   width: min(47.23vw, 680px);
   height: 670px;
-  border-radius: 18px 0 0 18px;
+  border-radius: 0;
   background: transparent;
   pointer-events: none;
 }
 
-.spirit-heritage__eyebrow--hero {
-  position: absolute;
-  top: 59px;
-  left: clamp(48px, 6.67vw, 96px);
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.spirit-heritage__eyebrow--hero::before {
-  width: 2px;
-  height: 52px;
-  margin-left: -24px;
-  background: var(--spirit-orange);
-  content: '';
+/* The localized heading already includes the choir name. */
+.spirit-heritage__eyebrow--hero,
+.spirit-heritage__reading-stroke,
+.spirit-heritage__community-watermark {
+  display: none;
 }
 
 .spirit-heritage__display-title {
   position: absolute;
   top: 112px;
-  left: clamp(24px, 2.64vw, 38px);
+  left: clamp(48px, 5.5vw, 80px);
   z-index: 3;
   color: rgb(243 239 231 / 0.96);
   font-family: var(--spirit-display);
-  font-size: clamp(10rem, 17.2vw, 15.5rem);
+  font-size: clamp(10rem, 14vw, 13.25rem);
   font-optical-sizing: auto;
   font-weight: 900;
   letter-spacing: -0.065em;
@@ -237,6 +198,12 @@
   line-height: 1.08;
 }
 
+/* Normalize the published red-on-blue credit and leave the slogan in its
+   authored color. Unformatted fallback copy keeps its original treatment. */
+.spirit-heritage__hero-heading > p:first-child smyc-copy[data-site-copy-color] {
+  color: #fff2de !important;
+}
+
 .spirit-heritage__hero-promise > strong {
   color: var(--spirit-orange);
   font: inherit;
@@ -255,41 +222,6 @@
 
 .spirit-heritage__hero-heading--mobile {
   display: none;
-}
-
-.spirit-heritage__reading-stroke {
-  position: absolute;
-  top: 565px;
-  left: clamp(83px, 11.52vw, 166px);
-  display: flex;
-  align-items: center;
-  width: min(356px, 28vw);
-  height: 5px;
-}
-
-.spirit-heritage__reading-stroke::before {
-  position: absolute;
-  inset: 2px 0 auto;
-  height: 1px;
-  background: rgb(243 239 231 / 0.2);
-  content: '';
-}
-
-.spirit-heritage__reading-stroke span {
-  position: relative;
-  width: 84px;
-  height: 2px;
-  background: var(--spirit-orange);
-  transform-origin: left center;
-}
-
-.spirit-heritage__reading-stroke i {
-  position: absolute;
-  right: -2px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--spirit-orange);
 }
 
 .spirit-heritage__hero-body {
@@ -312,23 +244,31 @@
   gap: 22px;
   width: min(500px, 42vw);
   height: 78px;
-  padding: 16px 24px;
-  background: rgb(243 239 231 / 0.035);
+  padding-block: 16px;
+  background: transparent;
 }
 
 .spirit-heritage__origin-card::before {
+  position: absolute;
+  top: -1px;
+  left: 0;
   width: 96px;
-}
-
-.spirit-heritage__origin-card::after {
-  height: 32px;
+  height: 1px;
+  background: var(--spirit-orange);
+  content: '';
 }
 
 .spirit-heritage__origin-card strong {
   color: var(--spirit-orange);
-  font-family: var(--spirit-heading);
-  font-size: 2.1rem;
-  line-height: 1;
+  font: italic 600 2.625rem/1 var(--font-display-en);
+}
+
+.spirit-heritage__origin-card strong small {
+  display: block;
+  margin-top: 0.35rem;
+  font: 600 0.75rem/1.4 var(--font-body-kr);
+  letter-spacing: 0;
+  white-space: nowrap;
 }
 
 .spirit-heritage__origin-card p {
@@ -339,8 +279,7 @@
 }
 
 .spirit-heritage__lineage {
-  min-height: 1420px;
-  padding: 100px 0 120px;
+  padding: 96px 0 112px;
   background: var(--spirit-ivory);
   color: var(--spirit-ink);
 }
@@ -375,6 +314,7 @@
 
 .spirit-heritage__lineage-title h2 {
   display: grid;
+  justify-items: start;
   margin-top: 0;
   font-size: 60px;
   font-weight: 900;
@@ -417,24 +357,19 @@
 
 .spirit-heritage__heritage-photo {
   width: min(100%, 448px);
-  height: 300px;
-  margin-top: 64px;
-  overflow: hidden;
-  border-radius: 12px;
+  margin-top: 48px;
 }
 
-.spirit-heritage__heritage-photo > div,
+.spirit-heritage__heritage-photo > div {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background: var(--spirit-ivory);
+}
+
 .spirit-heritage__community-photo > div {
   width: 100%;
-  height: 100%;
-}
-
-.spirit-heritage__media-image {
-  transition: filter 720ms var(--spirit-ease), transform 1000ms var(--spirit-ease);
-}
-
-.spirit-heritage__community-photo > div {
-  background: var(--spirit-black);
+  aspect-ratio: 7 / 3;
+  background: var(--spirit-ivory);
 }
 
 .spirit-heritage__community-photo .spirit-heritage__media-image {
@@ -447,25 +382,13 @@
   object-position: 50% 16%;
 }
 
-.spirit-heritage__heritage-photo:hover .spirit-heritage__media-image {
-  filter: saturate(1.04) contrast(1.02);
-  transform: scale(1.018);
-}
-
 .spirit-heritage__image-label {
-  position: absolute;
-  bottom: 20px;
-  left: 20px;
-  display: inline-flex;
-  align-items: center;
-  min-height: 42px;
-  padding: 10px 18px;
-  border-left: 3px solid var(--spirit-orange);
-  border-radius: 2px;
-  background: var(--spirit-black);
-  color: var(--spirit-ivory-soft);
-  font-size: 0.75rem;
-  font-weight: 650;
+  display: block;
+  margin-top: 12px;
+  color: var(--spirit-burgundy);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.55;
 }
 
 .spirit-heritage__lineage-track {
@@ -578,10 +501,11 @@
 }
 
 .spirit-heritage__milestone-copy p {
-  margin-top: 18px !important;
+  margin-top: 12px !important;
   color: var(--spirit-ivory-muted);
-  font-size: 0.96rem;
-  line-height: 1.68;
+  font-size: 1rem;
+  line-height: 1.75;
+  text-wrap: pretty;
 }
 
 .spirit-heritage__button:focus-visible {
@@ -595,7 +519,7 @@
   overflow: hidden;
   padding: 98px 0 86px;
   --spirit-muted: #515650;
-  background: #ffffff;
+  background: var(--edition-paper, #fcfaf5);
   color: var(--spirit-ink);
 }
 
@@ -603,49 +527,14 @@
   height: auto;
 }
 
-.spirit-heritage__community-watermark {
-  position: absolute;
-  top: -10px;
-  right: auto;
-  left: calc(50% + 40px);
-  color: rgb(36 91 131 / 0.07);
-  font-family: var(--spirit-watermark);
-  font-size: 150px;
-  font-style: italic;
-  font-weight: 300;
-  letter-spacing: -6px;
-  line-height: 1;
-}
-
 .spirit-heritage__community-heading {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 72px;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: clamp(32px, 4vw, 64px);
   align-items: start;
 }
 
-.spirit-heritage__community-heading::before,
-.spirit-heritage__community-heading::after {
-  position: absolute;
-  left: 36px;
-  content: '';
-  pointer-events: none;
-}
-
-.spirit-heritage__community-heading::before {
-  top: 184px;
-  width: 420px;
-  height: 1px;
-  background: rgb(36 91 131 / 0.2);
-}
-
-.spirit-heritage__community-heading::after {
-  top: 183px;
-  width: 100px;
-  height: 2px;
-  background: rgb(240 68 28 / 0.9);
-}
 
 .spirit-heritage__community-heading h2 {
   display: grid;
@@ -656,7 +545,7 @@
 }
 
 .spirit-heritage__community-heading h2 em {
-  color: var(--spirit-orange);
+  color: var(--spirit-burgundy);
   font-family: var(--spirit-brush);
   font-size: 47px;
   font-style: normal;
@@ -665,7 +554,7 @@
 }
 
 .spirit-heritage__community-heading h2 strong {
-  color: var(--spirit-orange);
+  color: var(--spirit-burgundy);
   font-family: var(--spirit-accent);
   font-weight: 700;
 }
@@ -678,7 +567,7 @@
 
 .spirit-heritage__community-line--middle {
   padding-left: 36px;
-  color: var(--spirit-orange);
+  color: var(--spirit-burgundy);
   font-family: var(--spirit-accent);
   font-size: 64px;
   font-weight: 700;
@@ -695,7 +584,8 @@
 }
 
 .spirit-heritage__community-heading > p {
-  width: 540px;
+  width: min(100%, 540px);
+  text-wrap: pretty;
   padding-top: 28px;
   color: var(--spirit-muted);
   font-size: 17px;
@@ -705,29 +595,17 @@
 .spirit-heritage__community-photo {
   position: relative;
   width: 100%;
-  height: auto;
-  aspect-ratio: 7 / 3;
   margin-top: 40px;
-  overflow: hidden;
-  border: 1px solid rgb(36 91 131 / 0.16);
-  border-radius: 2px;
-}
-
-.spirit-heritage__community-photo .spirit-heritage__image-label {
-  bottom: 32px;
-  left: 30px;
-  justify-content: center;
-  width: 196px;
-  min-height: 60px;
 }
 
 .spirit-heritage__community-closing {
   position: relative;
   width: min(100%, 860px);
-  margin: 64px auto 0;
+  margin: 44px auto 0;
+  text-wrap: balance;
   color: var(--spirit-ink);
   font-family: var(--spirit-heading);
-  font-size: 28px;
+  font-size: clamp(1.25rem, 1.7vw, 1.625rem);
   line-height: 1.54;
   text-align: center;
   white-space: pre-line;
@@ -740,25 +618,21 @@
   min-width: 142px;
   min-height: 52px;
   padding: 12px 22px;
-  border-radius: 999px;
+  border-radius: 4px;
   color: var(--spirit-ink);
   font-size: 0.88rem;
   font-weight: 800;
   text-decoration: none;
-  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms var(--spirit-ease);
-}
-
-.spirit-heritage__button:hover {
-  transform: translateY(-2px);
+  transition: background-color 180ms ease, border-color 180ms ease;
 }
 
 .spirit-heritage__button--primary {
-  background: var(--spirit-orange);
-  color: var(--spirit-ink);
+  background: var(--spirit-burgundy);
+  color: var(--edition-paper, #fcfaf5);
 }
 
 .spirit-heritage__button--primary:hover {
-  background: #ec6a45;
+  background: #50182a;
 }
 
 .spirit-heritage__button--secondary {
@@ -766,16 +640,38 @@
 }
 
 .spirit-heritage__button--secondary:hover {
-  border-color: var(--spirit-orange);
-}
-
-@media (max-width: 1365px), (min-height: 551px) and (max-width: 1600px) and (any-pointer: coarse) {
-  .spirit-heritage__lineage-grid {
-    grid-template-columns: minmax(320px, 0.8fr) minmax(500px, 1.2fr);
-  }
+  border-color: var(--spirit-burgundy);
 }
 
 @media (min-width: 1366px) and (pointer: fine) and (not (any-pointer: coarse)) {
+  /* The saved desktop composition places two lines of fine print above
+     SPIRIT. Reserve a gutter without overriding the editor's coordinates. */
+  .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__hero-inner:has(.spirit-heritage__hero-heading--desktop smyc-edit-target) {
+    top: -48px;
+  }
+
+  .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__hero-inner:has(.spirit-heritage__hero-heading--desktop smyc-edit-target) .spirit-heritage__display-title {
+    margin-top: 30px;
+  }
+
+  .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__hero-heading--desktop > p:first-child:has(smyc-edit-target) {
+    padding-left: 32px;
+  }
+
+  /* Keep the narrow English credit clear of the photo at 1366px. */
+  .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__hero-heading--desktop > p:first-child smyc-edit-target smyc-copy[data-site-copy-size] {
+    font-size: min(var(--site-copy-size), 1.18rem) !important;
+    letter-spacing: -0.01em;
+    word-spacing: 0.06em;
+  }
+
+  .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__hero-promise > strong smyc-edit-target smyc-copy[data-site-copy-size] {
+    /* Stop the large Korean heading's tracking from closing the spaces here. */
+    font-size: min(var(--site-copy-size), 1.25rem) !important;
+    letter-spacing: 0;
+    word-spacing: 0.06em;
+  }
+
   .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__lineage-grid {
     position: relative;
     display: block;
@@ -970,27 +866,17 @@
     left: 24px;
     width: auto;
     height: 306px;
-    border-radius: 12px;
+    border-radius: 0;
   }
 
   .spirit-heritage__hero-veil {
     background: transparent;
   }
 
-  .spirit-heritage__eyebrow--hero {
-    top: 44px;
-    left: 24px;
-    font-size: 0.68rem;
-  }
-
-  .spirit-heritage__eyebrow--hero::before {
-    display: none;
-  }
-
   .spirit-heritage__display-title {
     top: 72px;
     left: 16px;
-    font-size: clamp(5.6rem, 24vw, 8rem);
+    font-size: clamp(4.9rem, 24vw, 8rem);
   }
 
   .spirit-heritage__hero-heading--desktop {
@@ -1014,9 +900,8 @@
     display: block;
     width: max-content;
     max-width: calc(100vw - 48px);
-    margin-top: 4px !important;
+    margin-top: 18px !important;
     padding-left: 18px;
-    border-left: 2px solid var(--spirit-orange);
     font-size: 1.95rem;
     line-height: 1.12;
   }
@@ -1035,10 +920,6 @@
     padding-left: 1.2em;
   }
 
-  .spirit-heritage__reading-stroke {
-    display: none;
-  }
-
   .spirit-heritage__hero-body {
     top: 330px;
     left: 24px;
@@ -1055,12 +936,12 @@
     width: min(270px, calc(100% - 80px));
     min-height: 68px;
     gap: 14px;
-    padding: 12px 14px;
-    background: #204f73;
+    padding-block: 16px;
+    background: transparent;
   }
 
   .spirit-heritage__origin-card strong {
-    font-size: 1.55rem;
+    font-size: 2.125rem;
   }
 
   .spirit-heritage__origin-card p {
@@ -1111,7 +992,7 @@
   }
 
   .spirit-heritage__heritage-photo {
-    display: none;
+    margin-top: 32px;
   }
 
   .spirit-heritage__lineage-track {
@@ -1163,7 +1044,7 @@
 
   .spirit-heritage__community {
     min-height: auto;
-    padding-block: 72px 88px;
+    padding-block: 40px 68px;
   }
 
   .spirit-heritage__community-heading h2 {
@@ -1192,20 +1073,8 @@
     line-height: inherit;
   }
 
-  .spirit-heritage__community-watermark {
-    top: -12px;
-    right: -20px;
-    left: auto;
-    font-size: 8rem;
-  }
-
   .spirit-heritage__community-heading {
     gap: 20px;
-  }
-
-  .spirit-heritage__community-heading::before,
-  .spirit-heritage__community-heading::after {
-    display: none;
   }
 
   .spirit-heritage__community-heading > p {
@@ -1215,15 +1084,11 @@
   }
 
   .spirit-heritage__community-photo {
-    aspect-ratio: 16 / 9;
-    margin-top: 44px;
+    margin-top: 32px;
   }
 
-  .spirit-heritage__community-photo .spirit-heritage__image-label {
-    bottom: 18px;
-    left: 18px;
-    width: auto;
-    min-height: 42px;
+  .spirit-heritage__community-photo > div {
+    aspect-ratio: 16 / 9;
   }
 
   .spirit-heritage__community-closing {
@@ -1257,6 +1122,18 @@
 
   .spirit-heritage__hero-heading--mobile .spirit-heritage__hero-promise {
     font-size: 1.72rem;
+  }
+
+  /* Allow for the inset and the independently positioned CMS text on narrow screens. */
+  .spirit-heritage:lang(ko) .spirit-heritage__hero-heading--mobile .spirit-heritage__hero-promise {
+    max-width: calc(100vw - 32px);
+  }
+
+  .spirit-heritage:lang(ko) .spirit-heritage__community-line--last {
+    min-height: 45px;
+    align-content: end;
+    padding-left: clamp(40px, calc(120px - 20vw), 56px);
+    font-size: clamp(1.5rem, calc(16vw - 27px), 2.25rem);
   }
 
   .spirit-heritage__hero-body {
@@ -1331,9 +1208,6 @@
   }
 
   .spirit-heritage__hero-veil,
-  .spirit-heritage__reading-stroke { display: none; }
-
-  .spirit-heritage__eyebrow--hero,
   .spirit-heritage__display-title,
   .spirit-heritage__hero-heading--desktop,
   .spirit-heritage__hero-body,
@@ -1342,8 +1216,6 @@
     inset: auto;
     max-width: 100%;
   }
-
-  .spirit-heritage__eyebrow--hero::before { height: 24px; }
 
   .spirit-heritage__display-title {
     font-size: clamp(76px, 11vw, 130px);
@@ -1378,6 +1250,24 @@
 
 @media (min-width: 900px) and (max-width: 1365px),
   (min-width: 900px) and (min-height: 551px) and (max-width: 1600px) and (any-pointer: coarse) {
+  .spirit-heritage__lineage-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 3.5vw;
+  }
+
+  .spirit-heritage:lang(ko) .spirit-heritage__lineage-title h2 {
+    font-size: clamp(42px, 4.6vw, 52px);
+  }
+
+  .spirit-heritage:lang(ko) .spirit-heritage__lineage-title h2 span {
+    font-size: clamp(48px, 5.25vw, 66px);
+    padding-left: clamp(44px, 5vw, 60px);
+  }
+
+  .spirit-heritage:lang(ko) .spirit-heritage__community-line--last {
+    font-size: min(4.4vw, 49px);
+  }
+
   .spirit-heritage__milestone-year {
     font-size: clamp(49px, 6.4vw, 78px);
     padding-inline-end: 0.12em;
@@ -1392,8 +1282,9 @@
     min-height: 876px;
   }
 
-  html[data-sample-language='en'] .spirit-heritage__hero-heading--desktop {
-    width: min(640px, calc(50vw - 96px));
+  html[data-sample-language='en'] .public-shell .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__hero-heading--desktop {
+    width: min(42rem, 50vw);
+    max-width: calc(100% - 96px);
   }
 
   html[data-sample-language='en'] .spirit-heritage__hero-promise > span {
@@ -1433,7 +1324,6 @@
     padding: 44px 24px 354px;
   }
 
-  .spirit-heritage__eyebrow--hero,
   .spirit-heritage__display-title,
   .spirit-heritage__hero-heading--mobile,
   .spirit-heritage__hero-body {
@@ -1443,7 +1333,7 @@
   }
 
   .spirit-heritage .spirit-heritage__display-title {
-    margin: 20px 0 0 -8px;
+    margin: 0 0 0 -4px;
   }
 
   .spirit-heritage__hero-heading--mobile {
@@ -1460,6 +1350,7 @@
     width: min(320px, 100%);
     margin-top: 22px;
     text-wrap: pretty;
+    font-size: 0.9375rem;
   }
 
   .spirit-heritage__hero-photo,
@@ -1469,9 +1360,16 @@
   }
 
   .spirit-heritage__origin-card {
-    top: auto;
-    bottom: 42px;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    margin-top: 20px;
     height: auto;
+    background: transparent;
+  }
+
+  .spirit-heritage__origin-card p {
+    font-size: 0.8125rem;
   }
 }
 
@@ -1505,7 +1403,7 @@
   }
 
   .spirit-heritage[data-spirit-device='tablet'] :is(
-    .spirit-heritage__eyebrow--hero, .spirit-heritage__display-title,
+    .spirit-heritage__display-title,
     .spirit-heritage__hero-heading--desktop, .spirit-heritage__hero-body,
     .spirit-heritage__origin-card
   ) {
@@ -1514,13 +1412,8 @@
     max-width: 100%;
   }
 
-  .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__eyebrow--hero::before {
-    height: 36px;
-    margin-left: 0;
-  }
-
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__display-title {
-    margin: 32px 0 28px;
+    margin: 0 0 26px;
     font-size: clamp(90px, 12vw, 172px);
   }
 
@@ -1534,25 +1427,26 @@
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-heading > p:first-child {
-    font-size: 28px;
+    font-size: 22px;
     line-height: 1.25;
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-promise {
-    margin-top: 12px !important;
+    margin-top: 0 !important;
     font-size: 42px;
     line-height: 1.22;
   }
 
+  .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-promise > strong {
+    font-size: 26px;
+  }
+
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-promise > span {
+    margin-top: 20px;
     display: flex;
     flex-direction: column;
     gap: 8px;
     padding-left: 0;
-  }
-
-  .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__reading-stroke {
-    display: none;
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__hero-body {
@@ -1578,7 +1472,7 @@
     height: 100%;
     min-height: 480px;
     margin: 0;
-    border-radius: 14px;
+    border-radius: 0;
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__milestones {
@@ -1587,7 +1481,7 @@
   }
 
   .spirit-heritage[data-spirit-device='tablet'] .spirit-heritage__milestone {
-    grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
+    grid-template-columns: minmax(max-content, 0.6fr) minmax(0, 1.4fr);
     gap: 20px;
   }
 
@@ -1606,19 +1500,6 @@ html[data-sample-language='en'] .spirit-heritage :is(h1, h2, h3) smyc-copy[data-
   line-height: 1.2;
 }
 
-html[data-sample-language='en'] .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__reading-stroke {
-  top: 616px;
-  left: 96px;
-}
-
-/* Retain the large-screen overlap, but give the English display title a
-   visible outer margin when the desktop canvas has no centered side gutter. */
-@media (min-width: 1366px) and (max-width: 1631px) {
-  html[data-sample-language='en'] .spirit-heritage[data-spirit-device='desktop'] .spirit-heritage__display-title {
-    left: 76px;
-  }
-}
-
 html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > span {
   display: flex;
   flex-direction: column;
@@ -1628,9 +1509,7 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
 /* One editable message, followed by its explanation and actions in normal flow. */
 
 .spirit-heritage__closing {
-  --spirit-orange: #dc4823;
-  --spirit-closing-surface: #dce9ef;
-  --spirit-closing-rule: rgb(19 17 15 / 0.2);
+  --spirit-closing-surface: #e0ebee;
   position: relative;
   padding: clamp(64px, 6vw, 96px) 48px;
   background: var(--spirit-closing-surface);
@@ -1644,13 +1523,7 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
   gap: clamp(32px, 4vw, 64px);
   width: min(100%, 1296px);
   margin-inline: auto;
-  padding: clamp(32px, 4vw, 56px);
-  border-color: var(--spirit-closing-rule);
 }
-
-.spirit-heritage__closing-card::before { width: 96px; }
-
-.spirit-heritage__closing-card::after { height: 48px; }
 
 .spirit-heritage__closing-copy { min-width: 0; }
 
@@ -1662,10 +1535,12 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
   letter-spacing: -0.03em;
   white-space: pre-line;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .spirit-heritage__closing-copy > p {
-  max-width: 46ch;
+  max-width: 38em;
+  text-wrap: pretty;
   margin-top: 24px;
   font-size: 16px;
   line-height: 1.85;
@@ -1680,9 +1555,10 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
 }
 
 .spirit-heritage__closing-mark {
+  pointer-events: none;
   display: grid;
   justify-items: end;
-  gap: 40px;
+  gap: 24px;
   min-width: 0;
 }
 
@@ -1697,7 +1573,7 @@ html[data-sample-language='en'] .public-shell .spirit-heritage__hero-promise > s
   flex: 0 0 auto;
   width: max-content;
   max-width: 100%;
-  color: var(--spirit-ink);
+  color: var(--spirit-stage);
   font-family: var(--spirit-editorial);
   font-size: clamp(74px, 8vw, 118px);
   font-style: italic;
@@ -1717,7 +1593,7 @@ html[data-sample-language='en'] .spirit-heritage__closing-copy h2 {
 
 @media (max-width: 899px) {
   .spirit-heritage__closing { padding-inline: 24px; }
-  .spirit-heritage__closing-card { grid-template-columns: minmax(0, 1fr); padding: 32px; gap: 40px; }
+  .spirit-heritage__closing-card { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .spirit-heritage__closing-copy h2 { font-size: clamp(26px, 4.4vw, 36px); }
   .spirit-heritage__closing-mark { display: flex; flex-direction: row-reverse; align-items: end; justify-content: space-between; gap: 24px; }
   .spirit-heritage__closing-logo { width: 56px; height: 62px; }
@@ -1726,9 +1602,9 @@ html[data-sample-language='en'] .spirit-heritage__closing-copy h2 {
 
 @media (max-width: 479px) {
   .spirit-heritage__closing { padding: 56px 20px; }
-  .spirit-heritage__closing-card { padding: 28px 20px; gap: 36px; }
+  .spirit-heritage__closing-card { gap: 36px; }
   .spirit-heritage__closing-copy h2 { font-size: clamp(18px, 6vw, 27px); }
-  .spirit-heritage__closing-copy > p { font-size: 14px; line-height: 1.8; margin-top: 20px; }
+  .spirit-heritage__closing-copy > p { font-size: 15px; line-height: 1.8; margin-top: 20px; }
   .spirit-heritage__closing-actions { margin-top: 24px; gap: 8px; }
   .spirit-heritage__closing-actions > a { min-width: 0; flex: 1; padding-inline: 14px; }
   .spirit-heritage__closing-mark { gap: 16px; }

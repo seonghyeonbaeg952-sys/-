@@ -3,13 +3,15 @@ import { useRef, useState } from 'react'
 import { downloadNoticeAttachment } from '../../lib/noticeAttachmentStorage'
 import { getNoticeAttachmentName } from '../../lib/noticeResources'
 import type { Notice } from '../../types/content'
+import { FormattedCopy } from '../site-editor/FormattedCopy'
+import { usePageCopy } from '../site-editor/usePageCopy'
 
 type NoticeResourcesProps = {
-  english: boolean
   notice: Notice
 }
 
-export function NoticeResources({ english, notice }: NoticeResourcesProps) {
+export function NoticeResources({ notice }: NoticeResourcesProps) {
+  const t = usePageCopy('notice-detail')
   const downloadLock = useRef(false)
   const [downloading, setDownloading] = useState('')
   const [downloadError, setDownloadError] = useState('')
@@ -32,13 +34,13 @@ export function NoticeResources({ english, notice }: NoticeResourcesProps) {
   }
 
   return (
-    <section aria-label={english ? 'Notice links and attachments' : '공지 링크와 첨부 파일'} className="notices-page__resources">
+    <section aria-label={t('resources')} className="notices-page__resources">
       {notice.external_url ? <a className="notices-page__action" href={notice.external_url} rel="noopener noreferrer" target="_blank">
-        {english ? 'Open related link' : '관련 링크 열기'} <span aria-hidden="true">↗</span>
-        <span className="sr-only">{english ? ' (opens in a new tab)' : ' (새 탭에서 열림)'}</span>
+        <FormattedCopy page="notice-detail" id="notice-detail.relatedLink" text={t('relatedLink')} /> <span aria-hidden="true">↗</span>
+        <span className="sr-only">{t('newTab')}</span>
       </a> : null}
       {notice.attachments?.length ? <div className="notices-page__attachments">
-        <h2>{english ? 'Attachments' : '첨부 파일'}</h2>
+        <h2><FormattedCopy page="notice-detail" id="notice-detail.attachments" text={t('attachments')} /></h2>
         <ul>
           {notice.attachments.map(path => <li key={path}>
             <button
@@ -48,10 +50,15 @@ export function NoticeResources({ english, notice }: NoticeResourcesProps) {
               type="button"
             >
               <span>{getNoticeAttachmentName(path)}</span>
-              <span>{downloading === path ? (english ? 'Downloading…' : '다운로드 중…') : (english ? 'Download' : '다운로드')} <span aria-hidden="true">↓</span></span>
+              <span>
+                {downloading === path
+                  ? <FormattedCopy page="notice-detail" id="notice-detail.downloading" text={t('downloading')} />
+                  : <FormattedCopy page="notice-detail" id="notice-detail.download" text={t('download')} />}
+                {' '}<span aria-hidden="true">↓</span>
+              </span>
             </button>
             {downloadError === path ? <p className="notices-page__attachment-error" role="alert">
-              {english ? 'The file could not be downloaded. Try again.' : '파일을 다운로드하지 못했습니다. 다시 눌러 주세요.'}
+              <FormattedCopy page="notice-detail" id="notice-detail.downloadError" text={t('downloadError')} />
             </p> : null}
           </li>)}
         </ul>

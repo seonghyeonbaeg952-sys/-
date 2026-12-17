@@ -22,7 +22,7 @@ import {
 import { JoinCTA } from '../../components/home/JoinCTA'
 import { JoinOpenScoreCTA } from '../../components/home/JoinOpenScoreCTA'
 import { PerformanceNewsPreview } from '../../components/home/PerformanceNewsPreview'
-import { ScrollScoreBookReveal } from '../../components/home/ScrollScoreBookReveal'
+import { HomeGallery } from '../../components/home/HomeGallery'
 import { ResponsiveHomeScore } from '../../components/home/ResponsiveHomeScore'
 import { SponsorQuietMarquee } from '../../components/home/SponsorQuietMarquee'
 import { useHomeResponsiveViewport } from '../../components/home/useHomeResponsiveViewport'
@@ -31,7 +31,8 @@ import { useHomeData } from '../../hooks/usePublicData'
 import { normalizeHomeContentV2 } from '../../lib/homeContent'
 import { applyHomeEditorOverrides, resolveHomeEditorContent } from '../../lib/homeEditorOverrides'
 import { useSiteEditor } from '../../components/site-editor/useSiteEditor'
-import type { Concert, GalleryImage } from '../../types/content'
+import { selectUpcomingConcerts } from '../../lib/publicData'
+import type { GalleryImage } from '../../types/content'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 
 type HomePageMode = 'default' | 'section-flow-sample'
@@ -126,23 +127,6 @@ function getVisibleGalleryImages(images: GalleryImage[]) {
     .sort((first, second) => first.display_order - second.display_order)
 }
 
-function getNextConcert(concerts: Concert[]) {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  return [...concerts]
-    .filter((concert) => {
-      if (!concert.is_visible || !concert.date || concert.status === 'cancelled') {
-        return false
-      }
-
-      const concertDate = new Date(`${concert.date}T00:00:00`)
-
-      return !Number.isNaN(concertDate.getTime()) && concertDate >= today
-    })
-    .sort((first, second) => first.date.localeCompare(second.date))[0]
-}
-
 export function HomePage({
   aboutPresentation = 'default',
   joinOpenScorePresentation = 'default',
@@ -185,7 +169,7 @@ export function HomePage({
   const galleryPreviewImages = aboutVisualImage
     ? gallery.filter((image) => image.id !== aboutVisualImage.id)
     : gallery
-  const nextConcert = getNextConcert(concerts)
+  const [nextConcert] = selectUpcomingConcerts(concerts.filter(concert => concert.status !== 'closed'), { limit: 1 })
   const seoSlide = [...heroSlides]
     .filter((slide) => slide.is_visible && slide.image_url.trim())
     .sort((first, second) => first.display_order - second.display_order)[0]
@@ -238,7 +222,7 @@ export function HomePage({
               enabled={mode === 'section-flow-sample'}
               tone="warm"
             >
-              <FloatingInfoCards cards={homeContent.quickActions.items} />
+              <FloatingInfoCards cards={homeContent.quickActions.items} concert={nextConcert} />
               {homeData.error ? (
                 <Container className="relative z-30 py-6">
                   <ErrorState
@@ -370,8 +354,15 @@ export function HomePage({
                 title={homeContent.concertProgram.title}
               />
               {performancePresentation === 'figma-template-carousel'
-                ? <ResponsiveHomeScore content={homeContent.scoreBook} />
-                : <ScrollScoreBookReveal content={homeContent.scoreBook} />}
+                ? (
+                  <HomeGallery
+                    images={visibleGalleryImages}
+                    videos={videos}
+                    posters={posters}
+                    pending={homeData.isLoading && !gallery.length && !videos.length && !posters.length}
+                  />
+                )
+                : <ResponsiveHomeScore content={homeContent.scoreBook} />}
               <HomeFlowSampleHold
                 enabled={mode === 'section-flow-sample'}
                 variant="full"
@@ -389,22 +380,23 @@ export function HomePage({
               enabled={mode === 'section-flow-sample'}
               tone="finale"
             >
-              <GalleryPreview
-                approvedResponsive={performancePresentation === 'figma-template-carousel'}
-                buttonLabel={homeContent.archive.ctaLabel}
-                collapseLabel={homeContent.archive.collapseLabel}
-                description={homeContent.archive.description}
-                eyebrow={homeContent.archive.eyebrowEn}
-                emptyDescription={homeContent.archive.emptyDescription}
-                emptyTitle={homeContent.archive.emptyTitle}
-                expandLabel={homeContent.archive.expandLabel}
-                images={galleryPreviewImages}
-                posters={posters}
-                title={homeContent.archive.title}
-                desktopTitle={homeContent.archive.desktopTitle}
-                leadDescription={homeContent.archive.leadDescription}
-                videos={videos}
-              />
+              {performancePresentation !== 'figma-template-carousel' && (
+                <GalleryPreview
+                  buttonLabel={homeContent.archive.ctaLabel}
+                  collapseLabel={homeContent.archive.collapseLabel}
+                  description={homeContent.archive.description}
+                  eyebrow={homeContent.archive.eyebrowEn}
+                  emptyDescription={homeContent.archive.emptyDescription}
+                  emptyTitle={homeContent.archive.emptyTitle}
+                  expandLabel={homeContent.archive.expandLabel}
+                  images={galleryPreviewImages}
+                  posters={posters}
+                  title={homeContent.archive.title}
+                  desktopTitle={homeContent.archive.desktopTitle}
+                  leadDescription={homeContent.archive.leadDescription}
+                  videos={videos}
+                />
+              )}
               {(performancePresentation !== 'figma-template-carousel' || viewport === 'desktop') && (
                 <SponsorQuietMarquee
                   content={homeContent.sponsors}

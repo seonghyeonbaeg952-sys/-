@@ -55,3 +55,17 @@ test('a later sentence ending stops the old article repair even when two fragmen
   assert.deepEqual(fixed.deviceCopy.desktop, current.deviceCopy.desktop)
   assert.deepEqual(fixed.textLayouts.desktop, current.textLayouts.desktop)
 })
+
+test('the old English origin caption is updated as a pair without changing custom wording', () => {
+  const first = 'spirit.spiritHero.text12'
+  const last = 'spirit.spiritHero.text13'
+  const stock = { [first]: 'Rooted in honest music,', [last]: 'we nurture the next generation.' }
+  const custom = { ...stock, [last]: 'A new editorial line.' }
+  const source = { ...old, copy: stock, deviceCopy: { mobile: custom, desktop: stock } }
+  const result = repairLegacyEnglishDocument('spirit', source)
+  assert.equal(source.copy[first], 'Rooted in honest music,')
+  assert.equal(result.copy[first], 'One choral tradition,')
+  assert.equal(result.deviceCopy.desktop[last], 'carried on by many voices.')
+  assert.deepEqual(result.deviceCopy.mobile, custom)
+  assert.equal(repairLegacyEnglishDocument('spirit', result), result)
+})

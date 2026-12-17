@@ -984,7 +984,7 @@
 }
 
 .home-flow-body [data-flow-section="score-book"] {
-  margin-block: clamp(28px, 4vw, 54px);
+  margin-block: 0;
 }
 
 .home-flow-body [data-flow-section="about"],
@@ -1434,13 +1434,12 @@
 
 .home-hero-overlay {
   background:
-    radial-gradient(circle at 88% 16%, rgb(201 164 92 / 0.12), transparent 28rem),
     linear-gradient(
       90deg,
-      rgb(7 17 31 / 0.72) 0%,
-      rgb(7 17 31 / 0.58) 32%,
-      rgb(7 17 31 / 0.24) 62%,
-      rgb(7 17 31 / 0.08) 100%
+      rgb(11 16 25 / 0.76) 0%,
+      rgb(11 16 25 / 0.62) 26%,
+      rgb(11 16 25 / 0.18) 60%,
+      rgb(11 16 25 / 0.05) 100%
     ),
     linear-gradient(0deg, rgb(7 17 31 / 0.22) 0%, transparent 42%) !important;
 }
@@ -1503,6 +1502,38 @@
   max-width: 100%;
   opacity: 0.58;
   transform: none;
+}
+
+/* One continuous strip leaves the orchestra visible between the controls and quick links. */
+.home-hero-copy .home-hero-controls {
+  background: #100f14;
+  border-radius: 3px;
+  gap: 0;
+}
+
+.home-hero-controls :is(.home-hero-dots, .home-hero-arrow-group) {
+  background: none;
+  border: 0;
+  backdrop-filter: none;
+}
+
+.home-hero-controls .home-hero-arrow {
+  border: 0;
+  color: white;
+}
+
+.home-hero-controls .home-hero-arrow svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.home-hero-controls .home-hero-dot:not(.home-hero-dot-active)::before {
+  background: #fffaf6;
+}
+
+.home-hero-controls :is(.home-hero-arrow, .home-hero-dot):focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
 }
 
 /* Preserve physical touch bounds inside the home's density-scaled layout. */

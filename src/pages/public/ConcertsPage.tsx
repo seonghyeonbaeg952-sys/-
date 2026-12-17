@@ -121,6 +121,16 @@ function PosterPlate({ concert }: { concert: Concert }) {
   )
 }
 
+function ConcertTitle({ value, english }: { value: string; english: boolean }) {
+  const { title, subtitle } = getConcertTitleParts(value)
+  return (
+    <>
+      <span lang={workflowTextLanguage(title, english)}>{title}</span>
+      {subtitle && <>{' '}<span className="concerts-page__subtitle" lang={workflowTextLanguage(subtitle, english)}>{subtitle}</span></>}
+    </>
+  )
+}
+
 function FeaturedStage({ concert, today }: { concert: Concert | null; today: string }) {
   const { enabled, language, translate } = useSampleLanguage()
   const english = enabled && language === 'en'
@@ -141,22 +151,12 @@ function FeaturedStage({ concert, today }: { concert: Concert | null; today: str
 
   const dateParts = getDateParts(concert.date, english ? 'en-GB' : 'ko-KR')
   const period = getConcertPeriod(concert, today)
-  const { title, subtitle } = getConcertTitleParts(concert.title)
-
   return (
     <div className="concerts-page__stage">
-      <SiteImage alt="" aria-hidden="true" src={FEATURED_ARCHIVE_IMAGE} />
-      <div className="concerts-page__stage-wash" />
-      <div aria-hidden="true" className="concerts-page__stage-orbit" />
       <div className="concerts-page__stage-copy">
         <p>{period === 'upcoming' ? <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.3548dbe981" text={copyText("concerts", "concerts.fixed.ConcertsPage.3548dbe981", "NEXT PERFORMANCE")}>{copyText("concerts", "concerts.fixed.ConcertsPage.3548dbe981", "NEXT PERFORMANCE")}</FormattedCopy> : <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.92a738581a" text={copyText("concerts", "concerts.fixed.ConcertsPage.92a738581a", "LATEST RECORD")}>{copyText("concerts", "concerts.fixed.ConcertsPage.92a738581a", "LATEST RECORD")}</FormattedCopy>}</p>
         <strong className="concerts-page__stage-date">{dateParts.monthDay}</strong>
-        <h2>
-          <span lang={workflowTextLanguage(title, english)}>{title}</span>
-          {subtitle ? (
-            <>{' '}<span className="concerts-page__stage-subtitle" lang={workflowTextLanguage(subtitle, english)}>{subtitle}</span></>
-          ) : null}
-        </h2>
+        <h2><ConcertTitle value={concert.title} english={english} /></h2>
         <span>
           {[dateParts.weekday, workflowTime(concert.time.trim(), english) || translate('시간 미정')]
             .filter(Boolean)
@@ -217,7 +217,7 @@ function ConcertRow({ concert, today, now }: { concert: Concert; today: string; 
             <FormattedCopy page="concerts" id={`concerts.category.${concert.category}`} text={copyText('concerts', `concerts.category.${concert.category}`, getCategoryLabel(concert.category))}>{copyText('concerts', `concerts.category.${concert.category}`, getCategoryLabel(concert.category))}</FormattedCopy> ·{' '}
             <FormattedCopy page="concerts" id={statusKey} text={copyText('concerts', statusKey, getConcertStatusLabel(rowStatus, period))}>{copyText('concerts', statusKey, getConcertStatusLabel(rowStatus, period))}</FormattedCopy>
           </p>
-          <h3 lang={workflowTextLanguage(concert.title, english)}>{concert.title}</h3>
+          <h3><ConcertTitle value={concert.title} english={english} /></h3>
           <span>{concert.location.trim() || <FormattedCopy page="concerts" id="concerts.fixed.ConcertsPage.660394603a" text={copyText("concerts", "concerts.fixed.ConcertsPage.660394603a", "장소 추후 안내")}>{copyText("concerts", "concerts.fixed.ConcertsPage.660394603a", "장소 추후 안내")}</FormattedCopy>}</span>
         </div>
 

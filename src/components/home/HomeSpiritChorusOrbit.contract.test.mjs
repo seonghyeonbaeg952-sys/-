@@ -36,7 +36,9 @@ test('데스크톱 정신 섹션은 CMS 교체 가능한 고화질 배경 영상
   assert.match(componentSource, /prefersReducedMotion/)
   assert.match(componentSource, /video\.pause\(\)/)
   assert.match(componentSource, /video\.play\(\)/)
-  assert.match(cssSource, /object-fit: contain;/)
+  assert.match(cssSource, /object-fit: cover;/)
+  assert.match(componentSource, /aria-label=\{playbackLabel\}/)
+  assert.match(componentSource, /if \(entry.isIntersecting\) start\(\)/)
   assert.match(cssSource, /home-spirit-chorus-orbit__video-scrim/)
   assert.match(homeContentSource, /backgroundVideoUrl/)
   assert.match(homeContentSource, /backgroundPosterUrl/)
@@ -71,13 +73,11 @@ test('모션은 한 번 실행되는 6.2초 타임라인이며 reduced motion을
   assert.match(cssSource, /\.home-spirit-chorus-orbit__voice-path \{[\s\S]*display: none;/)
 })
 
-test('정신 섹션은 4:3 영상 비율과 하단 전환 여백을 유지한다', () => {
-  assert.match(
-    cssSource,
-    /min-height: clamp\(860px, 52vw, 930px\);/,
-  )
-  assert.match(cssSource, /margin-bottom: clamp\(172px, 14vw, 232px\) !important;/)
+test('공연 영상은 화면 높이를 채우고 갤러리로 바로 이어진다', () => {
+  assert.match(cssSource, /min-height: 100svh;/)
+  assert.match(cssSource, /margin-bottom: 0 !important;/)
   assert.match(cssSource, /padding-block: 0 !important;/)
+  assert.match(v4Source, /setOverFilm/)
 })
 
 test('정신 섹션 우측 하단의 개발용 모션 문구를 노출하지 않는다', () => {

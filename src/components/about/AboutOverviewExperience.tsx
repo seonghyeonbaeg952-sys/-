@@ -3,6 +3,7 @@ import { SiteImage } from '../../features/site-photos/SiteImage'
 import { FormattedCopy } from '../site-editor/FormattedCopy'
 import { SiteCopy } from '../site-editor/SiteCopy'
 import { useSiteEditor } from '../site-editor/useSiteEditor'
+import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 import {
   MotionConfig,
   motion,
@@ -97,8 +98,8 @@ function RevealBlock({ children, className, delay = 0 }: RevealProps) {
   return (
     <motion.div
       className={className}
-      initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
-      transition={{ delay, duration: 0.7, ease: EASE_OUT }}
+      initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+      transition={{ delay, duration: 0.35, ease: EASE_OUT }}
       viewport={{ amount: 0.18, once: true }}
       whileInView={prefersReducedMotion ? undefined : { opacity: 1, y: 0 }}
     >
@@ -126,90 +127,46 @@ function EditorialLabel({
 
 function Introduction() {
   const { copy: copyText } = useSiteEditor()
-  const { copy: editorCopy } = useSiteEditor()
-  const sectionRef = useRef<HTMLElement | null>(null)
-  const prefersReducedMotion = useReducedMotion()
-  const { scrollYProgress } = useScroll({
-    offset: ['start start', 'end start'],
-    target: sectionRef,
-  })
-  const imageY = useTransform(scrollYProgress, [0, 1], [0, 22])
+  const { language } = useSampleLanguage()
 
   return (
     <section
       aria-labelledby="about-overview-title"
       className="about-overview__intro"
       id="overview"
-      ref={sectionRef}
     >
       <div className="about-overview__shell about-overview__intro-stage">
         <div className="about-overview__intro-copy">
-          <motion.div
-            animate={{ opacity: 1, y: 0 }}
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            transition={{ duration: 0.58, ease: EASE_OUT }}
-          >
-            <EditorialLabel secondary={editorCopy("about", "about.introduction.english1", "MAKING VOICES MATTER")}><SiteCopy page="about" id="about.introduction.english2" fallback={"ABOUT SMYC"} /></EditorialLabel>
-          </motion.div>
+          <EditorialLabel secondary={copyText("about", "about.introduction.english1", "MAKING VOICES MATTER")}><SiteCopy page="about" id="about.introduction.english2" fallback={"ABOUT SMYC"} /></EditorialLabel>
 
           <EditableLayout id="about.intro.title"><h1 id="about-overview-title">
             <span className="about-overview__title-mask">
-              <motion.span
-                animate={{ opacity: 1, y: 0 }}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: '105%' }}
-                transition={{ delay: 0.06, duration: 0.82, ease: EASE_OUT }}
-              ><SiteCopy page="about" id="about.introduction.text1" fallback={"청소년의 목소리로"} /></motion.span>
+              <SiteCopy page="about" id="about.introduction.text1" fallback={"청소년의 목소리로"} />
             </span>
             <span className="about-overview__title-mask">
-              <motion.span
-                animate={{ opacity: 1, y: 0 }}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: '105%' }}
-                transition={{ delay: 0.12, duration: 0.82, ease: EASE_OUT }}
-              ><SiteCopy page="about" id="about.introduction.text2" fallback={"세상과 이웃을"} /></motion.span>
+              <SiteCopy page="about" id="about.introduction.text2" fallback={"세상과 이웃을"} />
             </span>
             <span className="about-overview__title-mask about-overview__title-focus">
-              <motion.span
-                animate={{ opacity: 1, y: 0 }}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: '105%' }}
-                transition={{ delay: 0.18, duration: 0.82, ease: EASE_OUT }}
-              >
-                <strong><SiteCopy page="about" id="about.introduction.text3" fallback={"이어"} /></strong> <em><SiteCopy page="about" id="about.introduction.text4" fallback={"갑니다."} /></em>
-              </motion.span>
+              <strong><SiteCopy page="about" id="about.introduction.text3" fallback={"이어"} /></strong>{language === 'en' ? ' ' : null}<em><SiteCopy page="about" id="about.introduction.text4" fallback={"갑니다."} /></em>
             </span>
           </h1></EditableLayout>
 
-          <EditableLayout id="about.intro.description" nativeTag="p"><motion.p
-            animate={{ opacity: 1, y: 0 }}
-            className="about-overview__intro-body"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-            transition={{ delay: 0.3, duration: 0.66, ease: EASE_OUT }}
-          ><SiteCopy page="about" id="about.introduction.text5" fallback={"2014년 서울모테트합창단이 음악재단을 설립하며 청소년아카데미 산하에 창단했습니다. 정기연주회, 뮤직캠프, 초청·봉사연주, 해외 비전투어를 통해 음악적 역량과 공동체성, 세계시민의식을 함께 기릅니다."} /></motion.p></EditableLayout>
+          <EditableLayout id="about.intro.description" nativeTag="p"><p className="about-overview__intro-body"><SiteCopy page="about" id="about.introduction.text5" fallback={"2014년 서울모테트합창단이 음악재단을 설립하며 청소년아카데미 산하에 창단했습니다. 정기연주회, 뮤직캠프, 초청·봉사연주, 해외 비전투어를 통해 음악적 역량과 공동체성, 세계시민의식을 함께 기릅니다."} /></p></EditableLayout>
 
-          <motion.dl
-            animate={{ opacity: 1, y: 0 }}
-            className="about-overview__facts"
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            transition={{ delay: 0.4, duration: 0.62, ease: EASE_OUT }}
-          >
+          <dl className="about-overview__facts">
             {facts.map((fact, index) => (
               <div key={fact.label}>
-                <dt>{fact.label === '2014' ? fact.label : editorCopy('about', `about.facts.${index}.label`, fact.label)}</dt>
-                <dd>{editorCopy('about', `about.facts.${index}.caption`, fact.caption)}</dd>
+                <dt>{fact.label === '2014' ? fact.label : copyText('about', `about.facts.${index}.label`, fact.label)}</dt>
+                <dd>{copyText('about', `about.facts.${index}.caption`, fact.caption)}</dd>
               </div>
             ))}
-          </motion.dl>
+          </dl>
           <span aria-hidden="true" className="about-overview__voices"><SiteCopy page="about" id="about.introduction.english3" fallback={"VOICES"} /></span>
         </div>
 
-        <motion.figure
-          animate={{ opacity: 1, y: 0 }}
-          className="about-overview__intro-figure"
-          initial={prefersReducedMotion ? false : { opacity: 0.55, y: 18 }}
-          style={{ y: prefersReducedMotion ? 0 : imageY }}
-          transition={{ delay: 0.1, duration: 0.96, ease: EASE_OUT }}
-        >
+        <figure className="about-overview__intro-figure">
           <OptimizedImage
-            alt={editorCopy("about", "about.introduction.alt6", "2018년 유럽 비전투어에 참여한 서울모테트청소년합창단 단체 사진")}
+            alt={copyText("about", "about.introduction.alt6", "2018년 유럽 비전투어에 참여한 서울모테트청소년합창단 단체 사진")}
             className="about-overview__intro-image"
             fallbackVariant="gallery"
             imageClassName="about-overview__image-media"
@@ -227,7 +184,7 @@ function Introduction() {
             <strong>2018</strong>
             <span><SiteCopy page="about" id="about.introduction.english4" fallback={"EUROPE TOUR"} /></span>
           </div>
-        </motion.figure>
+        </figure>
 
         <p className="about-overview__intro-lyric"><SiteCopy page="about" id="about.introduction.text9" fallback={"생명의 노래  ·  섬김의 노래  ·  희망의 노래"} /></p>
         <span aria-hidden="true" className="about-overview__bottom-rule" />

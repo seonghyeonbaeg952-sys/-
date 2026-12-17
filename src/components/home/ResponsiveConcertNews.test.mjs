@@ -48,7 +48,9 @@ function renderResponsive(props, width = 390) {
   const previousWindow = globalThis.window
   globalThis.window = {
     location: { pathname: '/' },
-    matchMedia: () => ({ matches: width >= 1024 }),
+    innerWidth: width,
+    innerHeight: 800,
+    matchMedia: () => ({ matches: false }),
   }
   try {
     return renderToStaticMarkup(createElement(MemoryRouter, null,
@@ -70,7 +72,7 @@ test('mobile and tablet ticket use the next public concert CMS date, time and re
     concert({ id: 'past-concert', date: '2000-01-01' }),
     concert(),
   ]
-  for (const width of [390, 834, 1023]) {
+  for (const width of [390, 834, 1024, 1365]) {
     const html = renderResponsive({ concerts, detailButtonLabel: 'CMS 상세 버튼' }, width)
     assert.match(html, /data-performance-presentation="responsive-editorial"/)
     assert.match(html, />09\.19</)
@@ -89,7 +91,7 @@ test('mobile and tablet ticket use the next public concert CMS date, time and re
 })
 
 test('desktop breakpoint keeps the existing carousel and never mounts responsive tickets', () => {
-  for (const width of [1024, 1440]) {
+  for (const width of [1366, 1440, 1900]) {
     const html = renderResponsive({ concerts: [concert()] }, width)
     assert.match(html, /data-performance-presentation="figma-template-carousel"/)
     assert.doesNotMatch(html, /data-performance-presentation="responsive-editorial"/)

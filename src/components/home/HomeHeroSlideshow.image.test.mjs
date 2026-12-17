@@ -162,7 +162,7 @@ test('hero playback and image selection survive language changes without resetti
     import { MemoryRouter } from 'react-router';
     import { HomeHeroSlideshow } from '/src/components/home/HomeHeroSlideshow.tsx';
     import { SampleLanguageContext } from '/src/features/sample-language/useSampleLanguage.ts';
-    const slides = ${JSON.stringify([ { ...firstSlide, image_url: '' }, { ...firstSlide, id: 'next', image_url: '', display_order: 2 } ])};
+    const slides = ${JSON.stringify([ { ...firstSlide, image_url: '/test-photo-one.svg' }, { ...firstSlide, id: 'next', image_url: '/test-photo-two.svg', display_order: 2 } ])};
     function Fixture() {
       const [language, setLanguage] = useState('en');
       const value = { enabled: true, isSample: false, language, setLanguage,
@@ -196,8 +196,21 @@ test('hero playback and image selection survive language changes without resetti
     page.on('pageerror', error => errors.push(error.message))
     const origin = new URL(server.resolvedUrls.local[0]).origin
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
+    let releasePhoto
+    const photoReady = new Promise(resolve => { releasePhoto = resolve })
+    await page.route('**/test-photo-*.svg', async route => {
+      if (route.request().url().endsWith('two.svg')) await photoReady
+      await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="navy"/></svg>' })
+    })
     await page.goto(`${origin}/__hero-controls-fixture`)
+    const frames = page.locator('.home-hero-slide')
+    await frames.first().locator('img').evaluate(image => image.decode())
     await page.getByRole('tab').nth(1).click()
+    assert.equal(await frames.first().evaluate(el => el.classList.contains('home-hero-slide-active')), true, 'the previous photograph stays until the next one loads')
+    await page.getByRole('tab').first().click()
+    await page.getByRole('tab').nth(1).click()
+    releasePhoto()
+    await page.waitForFunction(() => document.querySelectorAll('.home-hero-slide')[1].classList.contains('home-hero-slide-active'), undefined, { timeout: 5000 })
     const playback = page.locator('.home-hero-arrow-group button').first()
     await playback.click()
     assert.equal(await playback.getAttribute('aria-label'), 'Resume hero slideshow autoplay')

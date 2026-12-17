@@ -23,7 +23,7 @@
   #home-responsive-archive .home-responsive-archive__tabs a:focus-visible { outline: 2px solid #c93a07; outline-offset: 3px; }
   #home-responsive-archive .home-responsive-archive__action {
     justify-content: space-between; width: 100%; min-height: 52px; height: auto;
-    padding: 14px 20px; border: 1px solid #f0d5c8; border-radius: 26px;
+    padding: 14px 20px; border: 1px solid #f0d5c8; border-radius: 2px;
     background: transparent; color: #3b1733; box-shadow: none;
     font-size: 14px; font-weight: 700; line-height: 22px; white-space: normal; overflow-wrap: anywhere;
   }

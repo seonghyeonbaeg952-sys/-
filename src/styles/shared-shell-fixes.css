@@ -1,6 +1,15 @@
 /* Shared shell refinements extracted from the home art-direction layer.
    Keep this file limited to UI rendered on every public route. */
 
+.public-shell {
+  --edition-ink: #211d20;
+  --edition-wine: #68233a;
+  --edition-ember: #c4461a;
+  --edition-paper: #fcfaf5;
+  --edition-rule: #d8d2c7;
+  --edition-field-rule: #938b82;
+}
+
 .public-shell-home {
   --public-home-density: 1;
 }
@@ -10,7 +19,6 @@
     --public-home-density: 0.8;
   }
 
-  .public-shell-home header .max-w-content,
   .public-shell-home .home-hero-section > .max-w-content,
   .public-shell-home
     .home-flow-body

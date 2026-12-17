@@ -55,7 +55,7 @@ test('all five orbit labels and their accessible prefixes translate while nodes 
   const props = content => ({ sections: [], wrapper: content.spiritWrapper })
   const original = render(HomeSpiritChorusOrbit, props, false)
   const english = render(HomeSpiritChorusOrbit, props, true)
-  for (const source of ['이름', '정직한 음악', '교회음악', '공동체', '다음 세대']) {
+  for (const source of ['이름', '합창교육', '교회음악', '공동체', '다음 세대']) {
     assert.ok(english.includes(`aria-label="${translateEnglish(source)}:`), source)
     assert.ok(english.includes(`<span>${translateEnglish(source)}</span>`), source)
   }

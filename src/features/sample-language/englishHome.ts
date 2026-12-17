@@ -282,6 +282,7 @@ export const englishHome: readonly TranslationEntry[] = [
   { source: '정직한 음악을 함께 부르고,\n그 울림을 다음 세대에 전합니다.', target: 'We sing honest music together and share its sound with the next generation.' },
   { source: '합창단 정신 자세히 보기', target: 'Explore our spirit' },
   { source: '이름', target: 'Name' },
+  { source: '합창교육', target: 'Choral education' },
   { source: '정직한 음악', target: 'Honest music' },
   { source: '교회음악', target: 'Church music' },
   { source: '공동체', target: 'Community' },

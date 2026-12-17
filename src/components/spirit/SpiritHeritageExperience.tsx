@@ -389,8 +389,11 @@ function SpiritHero({ copy }: { copy: SpiritCopy }) {
           animate={reducedMotion ? undefined : { opacity: 1, y: 0 }}
           transition={{ delay: 1.06, duration: 0.58, ease: EASE_OUT }}
         >
-          <strong>1989</strong>
-          <p><SiteCopy page="spirit" id="spirit.spiritHero.text12" fallback={"정직한 음악에서 시작해"} /><br /><SiteCopy page="spirit" id="spirit.spiritHero.text13" fallback={"다음 세대의 성장으로 이어집니다."} /></p>
+          <strong>
+            1989
+            <small><SiteCopy page="spirit" id="spirit.spiritHero.originChoir" fallback="서울모테트합창단" /></small>
+          </strong>
+          <p><SiteCopy page="spirit" id="spirit.spiritHero.text12" fallback={"하나의 정신에서 시작된 울림,"} /><br /><SiteCopy page="spirit" id="spirit.spiritHero.text13" fallback={"수많은 목소리로 이어지는 역사."} /></p>
         </motion.div>
       </div>
     </section>
@@ -439,16 +442,15 @@ function HeritageTimeline() {
             />
           </div>
           <p className="spirit-heritage__lineage-lead"><SiteCopy page="spirit" id="spirit.heritageTimeline.text4" fallback={"한 세대의 음악적 헌신이 재단과 청소년 교육으로 이어지고, 오늘의 공동체가 되었습니다."} /></p>
-          <Reveal className="spirit-heritage__heritage-photo" scale={1.035} x={-46} y={0}>
+          <Reveal className="spirit-heritage__heritage-photo" y={8}>
             <OptimizedImage
               alt={editorCopy("spirit", "spirit.heritageTimeline.alt5", "2025 유스비전투어에서 나란히 앉아 악보를 보며 소리를 맞추는 단원들")}
               fallbackVariant="gallery"
               imageClassName="spirit-heritage__media-image"
               sizes="(max-width: 899px) calc(100vw - 48px), 36vw"
               src={HERITAGE_IMAGE}
-            >
-              <span className="spirit-heritage__image-label"><SiteCopy page="spirit" id="spirit.heritageTimeline.text6" fallback={"연습에서 삶으로 이어지는 합창교육"} /></span>
-            </OptimizedImage>
+            />
+            <span className="spirit-heritage__image-label"><SiteCopy page="spirit" id="spirit.heritageTimeline.text6" fallback={"연습에서 삶으로 이어지는 합창교육"} /></span>
           </Reveal>
         </div>
 
@@ -512,7 +514,7 @@ function CommunitySection() {
           </Reveal>
           <p><SiteCopy page="spirit" id="spirit.community.lead" fallback={voiceConstellationCopy.lead} lineBreaks={false} /></p>
         </div>
-        <Reveal className="spirit-heritage__community-photo" scale={1.032} x={-54} y={0}>
+        <Reveal className="spirit-heritage__community-photo" y={8}>
           <OptimizedImage
             alt={editorCopy("spirit", "spirit.communitySection.alt6", "2025 유스비전투어에서 야외에 모여 함께 노래하는 단원들")}
             fallbackVariant="gallery"
@@ -521,9 +523,8 @@ function CommunitySection() {
             sizes="(max-width: 899px) calc(100vw - 48px), 90vw"
             src={COMMUNITY_IMAGE}
             width={2200}
-          >
-            <span className="spirit-heritage__image-label"><SiteCopy page="spirit" id="spirit.community.centerLabel" fallback={voiceConstellationCopy.centerLabel} lineBreaks={false} /></span>
-          </OptimizedImage>
+          />
+          <span className="spirit-heritage__image-label"><SiteCopy page="spirit" id="spirit.community.centerLabel" fallback={voiceConstellationCopy.centerLabel} lineBreaks={false} /></span>
         </Reveal>
         <Reveal className="spirit-heritage__community-closing" y={24}>
           <SiteCopy page="spirit" id="spirit.community.closing" fallback={voiceConstellationCopy.closing.replace(' 서로를', '\n서로를')} lineBreaks={false} />
@@ -539,7 +540,7 @@ function ClosingCta({ copy }: { copy: SpiritCopy }) {
 
   return (
     <section className="spirit-heritage__closing" id="spirit-join" tabIndex={-1}>
-      <Reveal className="spirit-heritage__closing-card spirit-heritage__open-frame" scale={0.985} y={44}>
+      <Reveal className="spirit-heritage__closing-card" y={8}>
         <div className="spirit-heritage__closing-copy">
           <h2><SiteCopy page="spirit" id="spirit.content.cta.title" fallback={copy.title} /></h2>
           <p><SiteCopy page="spirit" id="spirit.content.cta.body" fallback={copy.body} /></p>

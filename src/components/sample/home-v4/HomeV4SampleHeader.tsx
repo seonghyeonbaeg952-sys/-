@@ -16,11 +16,13 @@ const MOBILE_MENU_ID = 'home-v4-mobile-menu'
 
 type HomeV4SampleHeaderProps = {
   mode?: 'production' | 'sample'
+  overFilm?: boolean
   transparentAtTop?: boolean
 }
 
 export function HomeV4SampleHeader({
   mode = 'sample',
+  overFilm = false,
   transparentAtTop = true,
 }: HomeV4SampleHeaderProps) {
   const { copy: copyText } = useSiteEditor()
@@ -54,7 +56,7 @@ export function HomeV4SampleHeader({
   const desktopMenuItem =
     publicNavigation.find((item) => item.href === activeDesktopMenuHref) ?? null
   const isTransparent =
-    transparentAtTop && !isScrolled && !desktopMenuOpen && !mobileMenuOpen
+    transparentAtTop && (!isScrolled || overFilm) && !desktopMenuOpen && !mobileMenuOpen
 
   const cancelDesktopClose = useCallback(() => {
     if (desktopCloseTimerRef.current === null) {
@@ -228,6 +230,7 @@ export function HomeV4SampleHeader({
       data-desktop-menu-pinned={desktopMenuPinned}
       data-mobile-menu-open={mobileMenuOpen}
       data-transparent={isTransparent}
+      data-over-film={overFilm || undefined}
       onBlur={(event) => {
         if (!desktopMenuOpen) return
         const nextFocus = event.relatedTarget

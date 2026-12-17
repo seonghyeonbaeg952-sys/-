@@ -26,14 +26,18 @@ const props = {
 }
 // Reviewed default markup; approved identity/photo/section changes are explicit below.
 const approvedMarkupHashes = {
+  // 2026-12-17: immediately visible intro and a joined Korean verb.
+  about: '63b35d50d5fac1e03b8ccb7042bd75363f99a43d3b328501876778e7203c2170',
   // 2026-10-27: requested Dr. name, artistic role and source-specific choir crop.
-  about: '84bf70717f7e9875902f9e6167e165123ce2ad67ab0a963e23779c1e873e0a97', conductor: '25d5d341506ff407bf052ebfac264811025e4741f04403480971cdcf8a429725',
+  conductor: '25d5d341506ff407bf052ebfac264811025e4741f04403480971cdcf8a429725',
   // Current members retain grouped names without the four retired SATB buttons.
   accompanist: '1b4451b43221301500ed45ce3737a0da4af8166e58063ed01311ab948b0ff46b', members: '604ef4ac15cd60216a1262567b7a310b347848c63a08e1f2e3a9ab8226aed149',
   // 2026-10-27: only hero, lineage, community and closing remain, with the
   // approved tour images. Native NOW/NEXT anchors and MOTET rail are retained.
   // The five community voice cards were explicitly removed by the owner.
-  history: '49dd95e8e8601b19c93aa4cea85853572b74afff47b6e39cc945800988ac9e49', spirit: '5db961505ecbccd399c1447f679a3034d4cda3e44c8ad3ac280598719b8921fa',
+  history: '49dd95e8e8601b19c93aa4cea85853572b74afff47b6e39cc945800988ac9e49',
+  // 2026-12-17: image labels follow their photos, the closing has no corner frame.
+  spirit: 'fe1328df2412be4d8e8bfc619bc00eb021aa953be10b5b3cb07c8805c9fbc81e',
 }
 function render(page, { copy = (_page, _key, fallback) => fallback, values = props[page], device = 'desktop', preview = false, documents = {} } = {}) {
   const canvas = preview ? { subscribe: () => () => {}, getActiveId: () => null, register: () => () => {} } : undefined
@@ -169,6 +173,12 @@ for (const [page, text] of Object.entries({ about: '청소년의 목소리로', 
     assert.equal(createHash('sha256').update(unchangedMarkup).digest('hex'), approvedMarkupHashes[page])
   })
 }
+
+test('the origin year names the founding choir and keeps the two-line caption', () => {
+  const html = render('spirit')
+  assert.match(html, /1989\s*<small>서울모테트합창단<\/small>/)
+  assert.match(html, /하나의 정신에서 시작된 울림,<br\s*\/?>(수많은 목소리로 이어지는 역사\.)/)
+})
 
 test('Spirit composition and copy share the selected CMS device instead of separate CSS breakpoints', () => {
   for (const device of ['mobile', 'tablet', 'desktop']) {

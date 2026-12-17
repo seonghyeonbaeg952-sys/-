@@ -139,7 +139,7 @@
     height: auto;
     padding: 12px 20px;
     border: 1px solid #f0d5c8;
-    border-radius: 26px;
+    border-radius: 2px;
     background: #fbf8f2;
     color: #3b1733 !important;
     box-shadow: none;
@@ -205,13 +205,14 @@
   }
 
   #home-responsive-join .responsive-join__primary {
-    border-color: #ff601a;
-    background: #ff601a;
+    border-color: var(--edition-wine);
+    background: var(--edition-wine);
+    color: var(--edition-paper) !important;
   }
 
   #home-responsive-join .responsive-join__primary:hover {
-    border-color: #ff7435;
-    background: #ff7435;
+    border-color: #441329;
+    background: #441329;
   }
 
   #home-responsive-join .responsive-join__process-label {

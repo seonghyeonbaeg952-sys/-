@@ -22,6 +22,18 @@ const legacyEnding: Record<string, string> = {
 export function repairLegacyEnglishDocument(page: EditorPageId, document: SiteEditorDocument): SiteEditorDocument {
   if (page !== 'spirit') return document
   let repaired: SiteEditorDocument | null = null
+  // Only the complete pair from the former caption is a stock translation.
+  // A change to either line indicates an intentional editorial revision.
+  const first = 'spirit.spiritHero.text12'
+  const last = 'spirit.spiritHero.text13'
+  for (const device of ['shared', 'mobile', 'tablet', 'desktop'] as const) {
+    const values = device === 'shared' ? document.copy : document.deviceCopy[device]
+    if (values?.[first] !== 'Rooted in honest music,' || values[last] !== 'we nurture the next generation.') continue
+    repaired ??= structuredClone(document)
+    const caption = device === 'shared' ? repaired.copy : repaired.deviceCopy[device]!
+    caption[first] = 'One choral tradition,'
+    caption[last] = 'carried on by many voices.'
+  }
   for (const device of ['mobile', 'tablet', 'desktop'] as const) {
     const values = document.deviceCopy[device]
     if (!values) continue

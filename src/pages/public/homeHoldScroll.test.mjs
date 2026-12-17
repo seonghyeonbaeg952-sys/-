@@ -28,7 +28,9 @@ async function hold(kind) {
     }
   }
   const track = element(1000), finale = element(3000), panel = element(0,400)
-  const header = { getBoundingClientRect: () => ({ bottom: 72 }) }
+  let overFilm = false
+  const header = { offsetHeight: 72, getBoundingClientRect: () => ({ bottom: 72 }) }
+  panel.getBoundingClientRect = () => ({ top: 1000 - window.scrollY, bottom: 1900 - window.scrollY })
   track.querySelector = () => panel
   const root = { ...element(0), querySelectorAll: () => [track], querySelector: selector => selector.includes('finale') ? finale : track }
   const shell = { querySelector: selector => selector.includes('header') ? header : root }
@@ -40,6 +42,7 @@ async function hold(kind) {
   }
   const exports = {}
   vm.runInNewContext(ts.transpileModule(`export const effect = ${effect}`, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText, {
+    setOverFilm: value => { overFilm = value },
     exports, window, document: { querySelector: () => root }, shellRef: { current: shell },
     ResizeObserver: class { observe() {} disconnect() { disconnected = true } },
   })
@@ -48,6 +51,7 @@ async function hold(kind) {
   function settle() { for(let n=0;frames.size && n<5;n++) frame(); const batch=[...timers.values()];timers.clear();batch.forEach(cb=>cb()); }
   settle(); reads = 0
   return { window, frames, timers, listeners, reduced, desktop, frame, settle, cleanup,
+    overFilm: () => overFilm,
     reads: () => reads, state: () => track.dataset[kind === 'v4' ? 'v4HoldState' : 'holdState'], disconnected: () => disconnected,
     scroll(y) { window.scrollY=y;listeners.get('scroll')?.() },
   }
@@ -81,4 +85,16 @@ test('v4: pageshow restores the latest scroll state and queued work remains canc
   assert.equal(h.state(),'ended')
   h.scroll(1000);h.listeners.get('pageshow')();h.cleanup()
   assert.equal(h.frames.size,0);assert.equal(h.timers.size,0)
+})
+
+test('v4: the menu overlays only the film and restores before the gallery reaches it', async () => {
+  const h = await hold('v4')
+  h.scroll(900); h.frame(); assert.equal(h.overFilm(), false)
+  h.scroll(1000); h.frame(); assert.equal(h.overFilm(), true)
+  h.scroll(2900); h.frame(); assert.equal(h.overFilm(), false)
+  h.reduced.matches = true
+  h.scroll(1200); h.frame(); assert.equal(h.overFilm(), true)
+  assert.equal(h.state(), undefined)
+  h.scroll(2020); h.frame(); assert.equal(h.overFilm(), false)
+  h.cleanup()
 })

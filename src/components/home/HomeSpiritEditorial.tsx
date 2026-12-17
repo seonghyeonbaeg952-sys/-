@@ -27,7 +27,7 @@ type SpiritEditorialStyle = CSSProperties & {
 
 const movementLabels = [
   '이름',
-  '정직한 음악',
+  '합창교육',
   '교회음악',
   '공동체',
   '다음 세대',

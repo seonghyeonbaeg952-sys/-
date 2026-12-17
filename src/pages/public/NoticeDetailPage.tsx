@@ -86,7 +86,7 @@ export function NoticeDetailPage() {
             {notice.content || (!notice.external_url && !notice.attachments?.length) ? (
               <div className="notices-page__body" lang={workflowTextLanguage(notice.content, english)}>{notice.content || <FormattedCopy page="notice-detail" id="notice-detail.bodyEmpty" text={t('bodyEmpty')}>{t('bodyEmpty')}</FormattedCopy>}</div>
             ) : null}
-            <NoticeResources english={english} key={notice.id} notice={notice} />
+            <NoticeResources key={notice.id} notice={notice} />
           </article>
         )}
         <div className="notices-page__back">

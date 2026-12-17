@@ -154,7 +154,7 @@
   width: auto;
   min-height: 60px;
   padding: 0 28px;
-  border-radius: 999px;
+  border-radius: 2px;
   color: var(--join-burgundy);
   font-family: var(--font-sans-kr);
   font-size: 0.94rem;
@@ -169,14 +169,14 @@
 .join-open-score .join-open-score__cta--primary {
   flex: 1.14 1 0;
   max-width: 270px;
-  border: 1px solid var(--join-orange);
-  background: var(--join-orange);
+  border: 1px solid var(--edition-wine);
+  background: var(--edition-wine);
+  color: var(--edition-paper) !important;
 }
 
 .join-open-score .join-open-score__cta--primary:hover {
-  border-color: #e83f09;
-  background: #e83f09;
-  box-shadow: 0 14px 28px rgb(255 74 14 / 0.16);
+  border-color: #441329;
+  background: #441329;
 }
 
 .join-open-score .join-open-score__cta--secondary {

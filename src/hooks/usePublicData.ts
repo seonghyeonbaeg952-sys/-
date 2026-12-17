@@ -471,7 +471,7 @@ export function useHomeData() {
       getPublicPopupNotices({ limit: 3 }),
       getPublicConcerts({ limit: 6, upcomingOnly: true }),
       getPublicNotices({ limit: 3 }),
-      getPublicGalleryImages({ limit: 6 }),
+      getPublicGalleryImages({ limit: 16 }),
       getPublicJoinData(),
       getPublicVideos({ limit: 6 }),
       getPublicPosters({ limit: 6 }),

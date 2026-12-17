@@ -10,6 +10,7 @@ export function SampleLanguageSwitch({ onLanguageChange }: { onLanguageChange?: 
   const { copy: copyText } = useSiteEditor()
   const location = useLocation()
   const [open, setOpen] = useState(false)
+  const [dismissedIssue, setDismissedIssue] = useState<string>()
   const rootRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const optionsId = useId()
@@ -47,13 +48,23 @@ export function SampleLanguageSwitch({ onLanguageChange }: { onLanguageChange?: 
       <button aria-pressed={language === 'ko'} lang="ko" onClick={() => chooseLanguage('ko')} type="button">한국어</button>
       <button aria-pressed={language === 'en'} lang="en" onClick={() => chooseLanguage('en')} type="button">English</button>
     </div> : null}
-    {contentError ? <div className="sample-language-switch__issue" lang={language} role="status">
+    {contentError && (open || dismissedIssue !== location.key + language) ? <div className="sample-language-switch__issue" lang={language} role="status">
       <p>{language === 'en'
         ? copyText('common', 'common.languageContentError', 'Some English content could not be loaded. Available content is still shown.')
         : copyText('common', 'common.sourceContentError', '일부 게시 문구를 불러오지 못했습니다. 현재 표시 가능한 내용을 보여드립니다.')}</p>
       <button disabled={contentRetrying} onClick={retryContent} type="button">{language === 'en'
         ? contentRetrying ? copyText('common', 'common.languageContentRetrying', 'Retrying…') : copyText('common', 'common.languageContentRetry', 'Retry')
         : contentRetrying ? copyText('common', 'common.sourceContentRetrying', '다시 불러오는 중…') : copyText('common', 'common.sourceContentRetry', '다시 시도')}</button>
+      <button
+        type="button"
+        aria-label={language === 'en' ? 'Dismiss notice' : '안내 닫기'}
+        className="sample-language-switch__dismiss"
+        onClick={() => {
+          setDismissedIssue(location.key + language)
+          setOpen(false)
+          triggerRef.current?.focus()
+        }}
+      >×</button>
     </div> : null}
   </div>
 }

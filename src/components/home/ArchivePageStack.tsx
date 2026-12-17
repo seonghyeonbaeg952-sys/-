@@ -633,10 +633,6 @@ export function ArchivePageStack({
       '--edge-opacity',
       `${smooth(0.08, 0.17, progress) * (1 - smooth(0.69, 0.83, progress))}`,
     )
-    section.style.setProperty(
-      '--mark-opacity',
-      smooth(0.76, 0.98, progress).toFixed(4),
-    )
 
     const nextStage = getStageInfo(progress)
     if (stageIndexRef.current !== nextStage.index) {
@@ -956,16 +952,8 @@ export function ArchivePageStack({
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       ref={sectionRef}
     >
-      <div aria-hidden="true" className="archive__topline">
-        <span>{copyText("home", "home.fixed.ArchivePageStack.de55a9a4f8", "Archive material study · ")}{primaryYear}</span>
-        <span>{copyText("home", "home.fixed.ArchivePageStack.55500b6bec", "Photo / Poster / Video")}</span>
-      </div>
-
       <div className="archive__layout">
         <div className="archive__copy">
-          <span aria-hidden="true" className="archive__ghost-year">
-            {primaryYear}
-          </span>
           <p className="archive__eyebrow"><HomeCopy sourceKey="home.current.archive.eyebrowEn" text={eyebrow} /></p>
           <span className="archive__year">{primaryYear}</span>
           <h2 className="archive__title">
@@ -986,20 +974,6 @@ export function ArchivePageStack({
             <strong><HomeCopy sourceKey="home.current.archive.leadDescription" text={leadDescription} /></strong>{' '}
             <HomeCopy sourceKey="home.current.archive.description" text={description} />
           </p>
-          <dl className="archive__meta">
-            <div>
-              <dt>{copyText("home", "home.fixed.ArchivePageStack.7b790708ff", "Collection")}</dt>
-              <dd>{copyText("home", "home.fixed.ArchivePageStack.35b92cc99d", "Seoul Motet Youth Choir")}</dd>
-            </div>
-            <div>
-              <dt>{copyText("home", "home.fixed.ArchivePageStack.616cb218a6", "Material")}</dt>
-              <dd>{copyText("home", "home.fixed.ArchivePageStack.83eb77c318", "Photo · Poster · Video / original ratio")}</dd>
-            </div>
-            <div>
-              <dt>{copyText("home", "home.fixed.ArchivePageStack.53eee2fa4f", "Archive no.")}</dt>
-              <dd>{copyText("home", "home.fixed.ArchivePageStack.119b06500b", "SMY—")}{primaryYear} / 001–003</dd>
-            </div>
-          </dl>
           <p aria-live="polite" className="archive__focus-copy">
             {selectedRecord ? localizeArchiveCopy(focusCopy[selectedRecord]) : ''}
           </p>
@@ -1022,10 +996,6 @@ export function ArchivePageStack({
             data-selected={selectedRecord ?? undefined}
             ref={apparatusRef}
           >
-            <div aria-hidden="true" className="apparatus__head">
-              <span>{copyText("home", "home.fixed.ArchivePageStack.b7f8f45d23", "SMY / Archive material system")}</span>
-              <span>03 — 03</span>
-            </div>
             <div aria-hidden="true" className="apparatus__surface" />
             <div aria-hidden="true" className="exposure-field" />
             <div aria-label={copyText("home", "home.fixed.ArchivePageStack.84f041fcae", "사진, 포스터, 영상 기록")} className="records">
@@ -1097,7 +1067,6 @@ export function ArchivePageStack({
                 </div>
               ))}
             </div>
-            <span aria-hidden="true" className="archive-mark">{copyText("home", "home.fixed.ArchivePageStack.cb8f115427", "one stage · three durations")}</span>
             <button
               aria-label={copyText("home", "home.fixed.ArchivePageStack.52a00f4577", "기록 확대 닫기")}
               className="archive__close"
@@ -1106,10 +1075,6 @@ export function ArchivePageStack({
             >
               ×
             </button>
-            <div aria-hidden="true" className="apparatus__foot">
-              <span>{copyText("home", "home.fixed.ArchivePageStack.cc9d414804", "Material registration / continuous exposure")}</span>
-              <span>{copyText("home", "home.fixed.ArchivePageStack.7db8d8308b", "SMY — ")}{primaryYear}</span>
-            </div>
           </div>
         </div>
       </div>

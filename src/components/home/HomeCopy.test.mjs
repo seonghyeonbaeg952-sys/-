@@ -10,6 +10,7 @@ after(() => vite.close())
 const { SiteEditorContext } = await vite.ssrLoadModule('/src/components/site-editor/useSiteEditor.ts')
 const { ResponsiveSupportLetter } = await vite.ssrLoadModule('/src/components/home/ResponsiveSupportLetter.tsx')
 const { HomeDisplayTitleText } = await vite.ssrLoadModule('/src/components/home/HomeDisplayTitleText.tsx')
+const { HomeGallery } = await vite.ssrLoadModule('/src/components/home/HomeGallery.tsx')
 const { HomeCopy } = await vite.ssrLoadModule('/src/components/home/HomeCopy.tsx')
 const { ScrollScoreBookReveal } = await vite.ssrLoadModule('/src/components/home/ScrollScoreBookReveal.tsx')
 const { AboutPreview } = await vite.ssrLoadModule('/src/components/home/AboutPreview.tsx')
@@ -131,4 +132,35 @@ test('normalized adjacent colors retain their independent source styles', () => 
   assert.match(render(child, 'desktop', { shared: { 'home.current.about.paragraphs.1': { text: '함께', runs: [
     { start: 0, end: 1, style: { color: '#123456' } }, { start: 1, end: 2, style: { color: '#abcdef' } },
   ] } } }), /color:#123456[^>]*>함<\/smyc-copy><smyc-copy[^>]*color:#abcdef[^>]*>께<\/smyc-copy>/)
+})
+
+test('home photo spread shows three distinct public images and counts the whole selection', () => {
+  const image = (id, src = '/' + id + '.jpg') => ({
+    id, title: id, image_alt: id, image_url: src, is_visible: true, category: 'concert',
+  })
+  const images = [
+    { ...image('private'), is_visible: false }, image('empty', ' '),
+    image('first'), image('duplicate', '/first.jpg'), image('second'), image('third'), image('fourth'),
+  ]
+  const html = render(createElement(HomeGallery, { images }), 'desktop')
+  assert.equal((html.match(/class="home-gallery__open"/g) ?? []).length, 3)
+  assert.match(html, /first[^"]+\(1\/4\)/)
+  assert.match(html, /third[^"]+\(3\/4\)/)
+  assert.doesNotMatch(html, /private.jpg|fourth.jpg|duplicate|empty.jpg/)
+  assert.match(html, /href="\/gallery\?tab=photos"/)
+})
+
+test('home gallery keeps its tabs and full gallery link without public photos', () => {
+  const html = render(createElement(HomeGallery, { images: [] }), 'mobile')
+  assert.equal((html.match(/role="tab"/g) ?? []).length, 3)
+  assert.match(html, /role="status"/)
+  assert.match(html, /href="\/gallery\?tab=photos"/)
+  assert.doesNotMatch(html, /home-gallery__controls|home-gallery__open/)
+})
+
+test('gallery anchor waits for the initial data without losing the section monitored for scroll', () => {
+  const html = render(createElement(HomeGallery, { images: [], pending: true }), 'desktop')
+  assert.match(html, /aria-busy="true"/)
+  assert.match(html, /data-flow-section="home-gallery"/)
+  assert.doesNotMatch(html, /id="home-gallery"|role="status"/)
 })

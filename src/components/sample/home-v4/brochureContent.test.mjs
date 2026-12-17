@@ -11,40 +11,18 @@ const vite = await createServer({
 })
 after(() => vite.close())
 
-const { buildBrochurePreview, readBrochureDate } = await vite.ssrLoadModule(
+const { buildBrochurePreview } = await vite.ssrLoadModule(
   '/src/components/sample/home-v4/brochureContent.ts',
 )
 
-test('a long CMS description becomes a word-safe teaser with a clear continuation flag', () => {
-  const preview = buildBrochurePreview(
-    'This is a long description about listening together and making music with the choir for our neighbours and future generations.',
-    [],
-    true,
-  )
-  assert.ok(preview.note.length <= 103)
-  assert.match(preview.note, /…$/)
-  assert.equal(preview.hasMore, true)
-  assert.ok(!preview.note.includes('generatio…'))
+test('complete work titles retain order, repeats, punctuation and final entry', () => {
+  const long = 'The Many Moods of Christmas'.repeat(6)
+  const preview = buildBrochurePreview('', ['One', long, ' ', ' Mozart ', 'One', '끝'], true)
+  assert.deepEqual(preview.program, ['One', long, 'Mozart', 'One', '끝'])
 })
 
-test('CMS repertoire preview preserves order and indicates hidden entries', () => {
-  const preview = buildBrochurePreview('', ['First work', 'Second work', 'Third work'], true)
-  assert.deepEqual(preview.program, ['First work', 'Second work'])
-  assert.equal(preview.hasMore, true)
-  assert.match(preview.note, /programme/i)
-})
-
-test('an unusually long work title is shortened on the printed leaf, never silently lost', () => {
-  const preview = buildBrochurePreview('', [
-    'An exceptionally long work title with a subtitle that will not fit on one brochure leaf',
-  ], true)
-  assert.ok(preview.program[0].length <= 43)
-  assert.match(preview.program[0], /…$/)
-  assert.equal(preview.hasMore, true)
-})
-
-test('date extraction is stable for ISO dates and gracefully handles missing dates', () => {
-  assert.deepEqual(readBrochureDate('2026-12-21', true), { day: '21', month: 'December', year: '2026' })
-  assert.deepEqual(readBrochureDate('2026-12-21', false), { day: '21', month: '12월', year: '2026' })
-  assert.deepEqual(readBrochureDate('', true), { day: '—', month: '', year: '' })
+test('when works are pending, use a whole paragraph or a localized announcement', () => {
+  assert.equal(buildBrochurePreview('첫 문장입니다.\n\n둘째 문장입니다.', [], false).note, '첫 문장입니다.')
+  assert.match(buildBrochurePreview('긴 글'.repeat(150), [], false).note, /추후 안내/)
+  assert.match(buildBrochurePreview('', [], true).note, /programme/i)
 })

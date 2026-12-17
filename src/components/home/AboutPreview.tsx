@@ -243,15 +243,6 @@ function CollectivePortrait({
                 transform={HOME_DESKTOP_HERO_IMAGE_TRANSFORM}
                 width={960}
               />
-              <span
-                aria-hidden="true"
-                className="home-about-portrait__blueprint-frame"
-              >
-                <i data-corner="top-left" />
-                <i data-corner="top-right" />
-                <i data-corner="bottom-left" />
-                <i data-corner="bottom-right" />
-              </span>
               <figcaption>{portraitImage.caption}</figcaption>
             </figure>
           </Reveal>

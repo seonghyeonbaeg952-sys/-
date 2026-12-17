@@ -1,5 +1,6 @@
 import { useSiteEditor } from '../site-editor/useSiteEditor'
 import { HomeCopy } from './HomeCopy'
+import type { Concert } from '../../types/content'
 import type { HomeQuickActionItem } from '../../types/homeContent'
 import { Container } from '../common/Container'
 import { HomeSectionStaffCue } from '../common/HomeSectionStaffCue'
@@ -39,9 +40,10 @@ function ResponsiveQuickActions({ cards }: { cards: HomeQuickActionItem[] }) {
 }
 
 export function FloatingInfoCards({
-  cards,
+  cards, concert,
 }: {
   cards: HomeQuickActionItem[]
+  concert?: Concert
 }) {
   const { copy: copyText } = useSiteEditor()
   const { href: sampleHref } = useSampleLanguage()
@@ -92,11 +94,16 @@ export function FloatingInfoCards({
                 </div>
                 <div className="home-quick-action-copy">
                   <p className="home-quick-action-eyebrow">
-                  {card.code}
+                    {card.code}
                   </p>
                   <h2 className="text-xl font-semibold leading-7 text-navy-deep">
                     <HomeCopy sourceKey={`home.quickActions.${card.id}.title`} text={card.title} />
                   </h2>
+                  {card.id === 'concert' && concert && (
+                    <time className="home-quick-action-date" dateTime={concert.date}>
+                      {concert.date.slice(5, 10).replace('-', '.')} {concert.time}
+                    </time>
+                  )}
                   <p className="mt-3 text-sm leading-6 text-text-muted">
                     <HomeCopy sourceKey={`home.quickActions.${card.id}.description`} text={card.description} />
                   </p>

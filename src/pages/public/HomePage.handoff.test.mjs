@@ -18,6 +18,9 @@ let currentLoad
 // Replace network/browser-motion hooks and unrelated large child sections only:
 // this is a page-layout/interaction contract, not a CSS or Supabase integration test.
 const boundaries = new Map([
+  // Keep the production calendar selector while isolating its network client.
+  [pathFor('src/lib/auth.ts'), {}],
+  [pathFor('src/lib/intakeApi.ts'), {}],
   [pathFor('src/hooks/usePublicData.ts'), { useHomeData: () => currentLoad.homeData }],
   [pathFor('src/components/home/useHomeResponsiveViewport.ts'), { useHomeResponsiveViewport: () => currentLoad.viewport }],
   [pathFor('src/components/site-editor/useSiteEditor.ts'), { useSiteEditor: () => ({ documents: {}, copy: (_page, _key, fallback) => fallback }) }],
@@ -29,13 +32,19 @@ const boundaries = new Map([
 for (const [folder, names] of [
   ['src/components/common', ['SeoHead', 'StaffFlowRail', 'TransitionLink']],
   ['src/components/home', [
-    'AboutPreview', 'FloatingInfoCards', 'GalleryPreview', 'HomeHeroIntroOverlay',
-    'HomeHeroSlideshow', 'HomePopupManager', 'HomeSpiritScoreBook', 'JoinCTA',
-    'JoinOpenScoreCTA', 'PerformanceNewsPreview', 'ScrollScoreBookReveal',
-    'ResponsiveHomeScore', 'SponsorQuietMarquee', 'SupportLetterFold',
+    'AboutPreview', 'FloatingInfoCards', 'HomeHeroIntroOverlay',
+    'HomeHeroSlideshow', 'HomePopupManager', 'JoinCTA',
+    'JoinOpenScoreCTA', 'SponsorQuietMarquee', 'SupportLetterFold',
   ]],
 ]) {
   for (const name of names) boundaries.set(pathFor(`${folder}/${name}.tsx`), { [name]: () => null })
+}
+
+// Track section order without coupling the handoff test to the media network.
+for (const name of ['PerformanceNewsPreview', 'HomeGallery', 'ResponsiveHomeScore', 'HomeSpiritScoreBook', 'GalleryPreview']) {
+  boundaries.set(pathFor(`src/components/home/${name}.tsx`), {
+    [name]: () => React.createElement('section', { 'data-test-section': name }),
+  })
 }
 
 function loadProductionModule(path) {
@@ -54,8 +63,8 @@ function loadProductionModule(path) {
   vm.runInNewContext(source, {
     module,
     exports: module.exports,
-    structuredClone,
-    window: { location: { origin: 'https://layout-regression.invalid' } },
+    structuredClone, URL, URLSearchParams, TextDecoder, TextEncoder,
+    window: { location: { origin: 'https://layout-regression.invalid', pathname: '/', search: '' } },
     require(specifier) {
       if (specifier === 'react') return {
         ...React,
@@ -153,3 +162,13 @@ for (const viewport of ['desktop', 'tablet', 'mobile']) {
     }
   }
 }
+
+test('the public concert leads into one gallery and then the film at every width', () => {
+  for (const viewport of ['desktop', 'tablet', 'mobile']) {
+    const { nodes } = renderPage({ error: false, viewport, mode: 'section-flow-sample' })
+    const sections = find(nodes, node => node.props['data-test-section'])
+    assert.deepEqual(Array.from(sections, node => node.props['data-test-section']), [
+      'PerformanceNewsPreview', 'HomeGallery', 'HomeSpiritScoreBook',
+    ])
+  }
+})

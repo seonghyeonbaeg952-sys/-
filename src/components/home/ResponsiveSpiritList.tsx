@@ -1,3 +1,4 @@
+import { OptimizedImage } from '../common/OptimizedImage'
 import type { HomeContentV2 } from '../../types/homeContent'
 import { HomeCopy } from './HomeCopy'
 import { Button } from '../common/Button'
@@ -23,6 +24,16 @@ export function ResponsiveSpiritList({ wrapper }: ResponsiveSpiritListProps) {
       data-flow-section="spirit"
       id="home-responsive-spirit"
     >
+      {wrapper.backgroundPosterUrl && (
+        <OptimizedImage
+          alt=""
+          decorative
+          className="home-responsive-spirit__still"
+          loading="lazy"
+          objectFit="cover"
+          src={wrapper.backgroundPosterUrl}
+        />
+      )}
       <Container className="home-responsive-spirit__container">
         <p className="home-responsive-spirit__eyebrow">
           <HomeCopy sourceKey="home.spiritWrapper.responsiveEyebrow" text={wrapper.responsiveEyebrow} />

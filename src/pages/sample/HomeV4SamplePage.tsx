@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { HomeV4SampleHeader } from '../../components/sample/home-v4/HomeV4SampleHeader'
 import { useHomeResponsiveViewport } from '../../components/home/useHomeResponsiveViewport'
@@ -19,6 +19,7 @@ type HomeV4ExperienceProps = {
 function HomeV4Experience({ mode }: HomeV4ExperienceProps) {
   const isSample = mode === 'sample'
   const viewport = useHomeResponsiveViewport()
+  const [overFilm, setOverFilm] = useState(false)
   const shellRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
@@ -97,13 +98,22 @@ function HomeV4Experience({ mode }: HomeV4ExperienceProps) {
     }
 
     const reset = () => {
+      setOverFilm(false)
       fullTrack.removeAttribute('data-v4-hold-state')
       flowRoot.style.removeProperty('--sample-header-offset')
     }
 
     const update = () => {
-      if (!desktopQuery.matches || reducedMotionQuery.matches) {
+      if (!desktopQuery.matches) {
         reset()
+        return
+      }
+
+      if (reducedMotionQuery.matches) {
+        fullTrack.removeAttribute('data-v4-hold-state')
+        flowRoot.style.removeProperty('--sample-header-offset')
+        const film = fullTrack.querySelector('.home-spirit-chorus-orbit')?.getBoundingClientRect()
+        setOverFilm(Boolean(film && film.top <= 0 && film.bottom > sampleHeader.offsetHeight))
         return
       }
 
@@ -118,7 +128,7 @@ function HomeV4Experience({ mode }: HomeV4ExperienceProps) {
         `${safeHeaderOffset}px`,
       )
 
-      const fixedStart = trackTop - safeHeaderOffset
+      const fixedStart = trackTop - 1
       const fixedEnd = finaleTop - safeHeaderOffset
 
       const holdState =
@@ -128,7 +138,10 @@ function HomeV4Experience({ mode }: HomeV4ExperienceProps) {
             ? 'fixed'
             : 'ended'
 
-      fullTrack.dataset.v4HoldState = holdState
+      // The fixed film extends under the transparent navigation. Restore
+      // its solid surface before the support section reaches the controls.
+      setOverFilm(holdState === 'fixed' && window.scrollY < fixedEnd - 48)
+      if (fullTrack.dataset.v4HoldState !== holdState) fullTrack.dataset.v4HoldState = holdState
     }
 
     const queueUpdate = () => {
@@ -177,7 +190,7 @@ function HomeV4Experience({ mode }: HomeV4ExperienceProps) {
       reducedMotionQuery.removeEventListener('change', queueUpdate)
       reset()
     }
-  }, [])
+  }, [viewport])
 
   useLayoutEffect(() => {
     const shell = shellRef.current
@@ -497,7 +510,7 @@ function HomeV4Experience({ mode }: HomeV4ExperienceProps) {
       >
         <SiteCopy page="common" id="common.skip" fallback="본문으로 바로가기" />
       </a>
-      <HomeV4SampleHeader mode={mode} transparentAtTop={viewport === 'desktop'} />
+      <HomeV4SampleHeader mode={mode} overFilm={overFilm} transparentAtTop={viewport === 'desktop'} />
       <main id="main-content" tabIndex={-1}>
         <HomeRoute
           aboutPresentation="collective-portrait"

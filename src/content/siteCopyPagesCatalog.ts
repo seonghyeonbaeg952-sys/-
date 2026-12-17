@@ -14,6 +14,9 @@ export const pageCopyDefaults = {
     connection: '연결 상태를 확인한 뒤 다시 시도해 주세요.', retry: '다시 시도', missing: '공지사항을 찾을 수 없습니다',
     missingHelp: '공개된 공지 목록에서 다른 소식을 확인해 주세요.', imageError: '이미지를 불러오지 못했습니다.', imageRetry: '이미지 다시 보기',
     bodyEmpty: '등록된 본문이 없습니다.', back: '목록으로 돌아가기',
+    resources: '공지 링크와 첨부 파일', relatedLink: '관련 링크 열기', newTab: ' (새 탭에서 열림)',
+    attachments: '첨부 파일', download: '다운로드', downloading: '다운로드 중…',
+    downloadError: '파일을 다운로드하지 못했습니다. 다시 눌러 주세요.',
   },
   concerts: {
     title: '공연 일정과 지난 기록을\n한눈에 확인합니다.', description: '공연 날짜, 시간, 장소와 신청·예매 여부를 확인하세요.',
