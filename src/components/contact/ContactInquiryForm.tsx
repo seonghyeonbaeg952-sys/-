@@ -12,6 +12,7 @@ import { FilterSelect } from '../common/FilterSelect'
 import { buildContactMessageInput, inquiryTypes as defaultInquiryTypes, validateContactForm, type ContactFieldErrors, type ContactFormValues } from './contactFormModel'
 import { usePageCopy } from '../site-editor/usePageCopy'
 import { CopyLines } from '../site-editor/SiteCopy'
+import { FormPrivacyNotice } from './FormPrivacyNotice'
 
 const fields = [
   { name: 'name', label: '이름', required: true, type: 'text', autoComplete: 'name', placeholder: '이름을 입력해 주세요' },
@@ -131,11 +132,13 @@ export function ContactInquiryForm({ initialType, hidden = false, onDirtyChange 
             {errors.message ? <p className="contact-atelier__field-error" id="contact-message-error">{translate(errors.message)}</p> : null}
           </div>
           <div>
+            <FormPrivacyNotice form="inquiry" id="contact-privacy-notice">
+              <FormattedCopy page="contact" id="contact.fixed.ContactInquiryForm.59fc2fb46e" text={copyText("contact", "contact.fixed.ContactInquiryForm.59fc2fb46e", "입력한 정보는 문의 확인 목적으로만 사용합니다.")}>{copyText("contact", "contact.fixed.ContactInquiryForm.59fc2fb46e", "입력한 정보는 문의 확인 목적으로만 사용합니다.")}</FormattedCopy>
+            </FormPrivacyNotice>
             <label className="contact-atelier__consent">
-              <input id="contact-privacy_agreed" type="checkbox" required checked={values.privacy_agreed} disabled={submitting} onChange={e => setValue('privacy_agreed', e.target.checked)} aria-invalid={Boolean(errors.privacy_agreed)} aria-describedby={errors.privacy_agreed ? 'contact-privacy-error' : 'contact-privacy-notice'} />
+              <input id="contact-privacy_agreed" type="checkbox" required checked={values.privacy_agreed} disabled={submitting} onChange={e => setValue('privacy_agreed', e.target.checked)} aria-invalid={Boolean(errors.privacy_agreed)} aria-describedby={errors.privacy_agreed ? 'contact-privacy-error contact-privacy-notice-purpose contact-privacy-notice' : 'contact-privacy-notice-purpose contact-privacy-notice'} />
               <span>{translate('문의 접수를 위한 개인정보 수집 및 이용에 동의합니다. (필수)')}</span>
             </label>
-            <p className="contact-atelier__hint" id="contact-privacy-notice">{<FormattedCopy page="contact" id="contact.fixed.ContactInquiryForm.59fc2fb46e" text={copyText("contact", "contact.fixed.ContactInquiryForm.59fc2fb46e", "입력한 정보는 문의 확인 목적으로만 사용합니다.")}>{copyText("contact", "contact.fixed.ContactInquiryForm.59fc2fb46e", "입력한 정보는 문의 확인 목적으로만 사용합니다.")}</FormattedCopy>}</p>
             {errors.privacy_agreed ? <p className="contact-atelier__field-error" id="contact-privacy-error">{translate(errors.privacy_agreed)}</p> : null}
           </div>
           {submitError || success ? <p className="contact-atelier__feedback" ref={feedbackRef} tabIndex={-1} role={submitError ? 'alert' : 'status'}>{translate(submitError || success || '')}</p> : null}

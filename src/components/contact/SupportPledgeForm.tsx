@@ -19,6 +19,8 @@ import { Button } from '../common/Button'
 import { useFormErrorFocus } from '../common/useFormErrorFocus'
 import { useSiteEditor } from '../site-editor/useSiteEditor'
 import { formatSupportAmount } from './contactFormModel'
+import { FormPrivacyNotice } from './FormPrivacyNotice'
+import { PrivacyPolicyLink } from '../common/PrivacyPolicyLink'
 import '../../styles/support-pledge.css'
 
 type SupportPledgeFormProps = {
@@ -833,10 +835,12 @@ export function SupportPledgeForm({
               </div>
             </fieldset>
             <div className="support-pledge__privacy">
-              <p className="support-pledge__copy">{settings.privacy_notice}</p>
               <p className="support-pledge__copy">{settings.print_note}</p>
+              <FormPrivacyNotice form="pledge" id="support-privacy-notice">{settings.privacy_notice}</FormPrivacyNotice>
               <label className="support-pledge__consent">
-                <input {...errorProps('privacyAgreed')} id="support-privacy" checked={values.privacyAgreed} onChange={(event) => setValue('privacyAgreed', event.target.checked)} required type="checkbox" />
+                <input id="support-privacy" checked={values.privacyAgreed} onChange={(event) => setValue('privacyAgreed', event.target.checked)} required type="checkbox"
+                  aria-invalid={Boolean(fieldErrors.privacyAgreed)}
+                  aria-describedby={fieldErrors.privacyAgreed ? 'pledge-error-privacyAgreed support-privacy-notice-purpose support-privacy-notice' : 'support-privacy-notice-purpose support-privacy-notice'} />
                 <span>{translate('개인정보 수집 및 이용에 동의합니다.')}</span>
               </label>
               {inlineError('privacyAgreed')}
@@ -854,6 +858,7 @@ export function SupportPledgeForm({
               {hasCompleteBankAccount ? <dl className="support-pledge__review-list"><div><dt>{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.1f1859979a" text={copyText("contact", "contact.fixed.SupportPledgeForm.1f1859979a", "은행명")}>{copyText("contact", "contact.fixed.SupportPledgeForm.1f1859979a", "은행명")}</FormattedCopy>}</dt><dd>{bankName}</dd></div><div><dt>{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.e93f44ec04" text={copyText("contact", "contact.fixed.SupportPledgeForm.e93f44ec04", "계좌번호")}>{copyText("contact", "contact.fixed.SupportPledgeForm.e93f44ec04", "계좌번호")}</FormattedCopy>}</dt><dd>{bankAccountNumber}</dd></div><div><dt>{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.71b9138c69" text={copyText("contact", "contact.fixed.SupportPledgeForm.71b9138c69", "예금주")}>{copyText("contact", "contact.fixed.SupportPledgeForm.71b9138c69", "예금주")}</FormattedCopy>}</dt><dd>{bankAccountHolder}</dd></div></dl> : null}
               {hasCompleteBankAccount && bankNote ? <p className="support-pledge__copy">{bankNote}</p> : null}
               <p className="support-pledge__copy">{settings.privacy_notice}</p>
+              <PrivacyPolicyLink />
               <p className="support-pledge__copy">{settings.print_note}</p>
             </section>
           ) : null}

@@ -124,6 +124,7 @@ const tests = [
   'src/components/home/ArchivePageStack.motion.test.mjs',
   'src/components/home/ScrollScoreBookReveal.motion.test.mjs',
   'src/components/home/HomeHeroIntroOverlay.motion.test.mjs',
+  'src/components/common/PrivacyPolicyLink.test.mjs',
   'src/components/home/HomeSpiritChorusOrbit.motion.test.mjs',
   'src/types/siteEditor.test.mjs',
   'src/lib/siteEditorModel.test.mjs',

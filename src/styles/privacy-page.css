@@ -1,0 +1,58 @@
+.privacy-page {
+  padding: 72px 0 clamp(56px, 7vw, 104px);
+  background: var(--edition-paper);
+  color: var(--edition-ink);
+  font: 400 16px/1.85 var(--font-body-kr, var(--font-sans-kr));
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.privacy-page:lang(en) { word-break: normal; }
+.privacy-page__body { width: min(920px, 100% - 48px); margin-inline: auto; }
+.privacy-page header { padding-block: var(--edition-intro-space) 26px; border-bottom: 1px solid currentColor; }
+.privacy-page :is(h1, h2) {
+  margin: 0;
+  font-family: var(--font-heading-kr);
+  line-height: 1.45;
+  letter-spacing: -.03em;
+}
+.privacy-page h1 { font-size: var(--edition-page-title); font-weight: 700; margin-block: 10px 16px; }
+.privacy-page header > p:first-child { font-weight: 600; color: var(--edition-wine); }
+.privacy-page time { font-size: 14px; color: #625a56; }
+.privacy-page section { padding-block: clamp(26px, 3vw, 40px); border-bottom: 1px solid var(--edition-rule); }
+.privacy-page h2 { font-weight: 650; font-size: clamp(21px, 2vw, 26px); margin-bottom: 16px; color: var(--edition-wine); }
+.privacy-page :is(p, dl, dd) { margin: 0; }
+.privacy-page p + p { margin-top: 10px; }
+.privacy-page dl { margin-block: 24px; border-bottom: 1px solid var(--edition-rule); }
+.privacy-page dl > div {
+  display: grid;
+  grid-template-columns: minmax(130px, 18%) minmax(0, 1fr);
+  gap: 12px 28px;
+  border-top: 1px solid var(--edition-rule);
+  padding-block: 22px;
+}
+.privacy-page dt { font-size: 17px; font-weight: 700; }
+.privacy-page dd strong { font-weight: 600; color: var(--edition-wine); }
+.privacy-page address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+  margin-block: 22px;
+  padding: 18px 22px 12px;
+  font-style: normal;
+  background: #f3efe7;
+}
+.privacy-page address strong { width: 100%; }
+.privacy-page address a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--edition-wine);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.privacy-page address a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (max-width: 650px) {
+  .privacy-page dl > div { grid-template-columns: minmax(0, 1fr); }
+  .privacy-page address { padding-inline: 16px; }
+}

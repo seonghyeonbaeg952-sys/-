@@ -1,0 +1,36 @@
+.form-privacy {
+  padding: 8px 0 14px;
+  border-block: 1px solid var(--edition-rule, #d8d2c7);
+  margin-bottom: 12px;
+  color: var(--contact-muted, #5e5753);
+  font-size: 14px;
+  line-height: 1.65;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.form-privacy__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  color: var(--edition-ink, #211d20);
+  font-size: 15px;
+}
+
+.form-privacy__heading strong { padding-block: 6px; }
+.form-privacy :is(p, dd) { margin: 0; }
+.form-privacy dl { display: grid; gap: 5px; margin: 12px 0; }
+.form-privacy dl > div {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  gap: 12px;
+}
+
+.form-privacy dt { color: var(--edition-ink, #211d20); font-weight: 600; }
+.form-privacy dd { text-wrap: pretty; }
+
+@media print {
+  .form-privacy { break-inside: avoid; color: black; font-size: 10pt; }
+}

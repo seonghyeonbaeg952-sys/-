@@ -9,6 +9,8 @@ import { createServer } from 'vite'
 const vite = await createServer({ configFile: false, appType: 'custom', logLevel: 'silent', server: { middlewareMode: true } })
 after(() => vite.close())
 const formattedCopy = await vite.ssrLoadModule('/src/components/site-editor/FormattedCopy.tsx')
+const privacyLink = await vite.ssrLoadModule('/src/components/common/PrivacyPolicyLink.tsx')
+const formNotice = await vite.ssrLoadModule('/src/components/contact/FormPrivacyNotice.tsx')
 const workflowHelpers = await vite.ssrLoadModule('/src/components/common/workflowCopy.ts')
 const sampleSubmission = await vite.ssrLoadModule('/src/lib/sampleSubmissionGuard.ts')
 const contactFormModel = await vite.ssrLoadModule('/src/components/contact/contactFormModel.ts')
@@ -46,6 +48,8 @@ async function loadForm(overrides = {}, submit = async () => ({ data: true, erro
   const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText
   const exports = {}
   const imports = {
+    '../common/PrivacyPolicyLink': privacyLink,
+    './FormPrivacyNotice': formNotice,
     '../common/useFormErrorFocus': { useFormErrorFocus: () => () => {} },
     react, 'react/jsx-runtime': require('react/jsx-runtime'),
     '../../lib/publicData': { createSupportPledge: async (payload, requestId, settingsId) => { writes.push(payload); requests.push({ requestId, settingsId }); return submit(payload) } },
@@ -346,7 +350,8 @@ test('pledge errors identify all affected fields and correcting one preserves ot
   await form.submitForm()
   for (const id of ['support-name', 'support-phone', 'support-email', 'support-privacy']) {
     assert.equal(field(id).props['aria-invalid'], true)
-    assert.ok(form.text(field(field(id).props['aria-describedby'])).trim())
+    const [errorId] = field(id).props['aria-describedby'].split(' ')
+    assert.ok(form.text(field(errorId)).trim())
   }
   form.field('support-name', 'Example')
   assert.equal(field('support-name').props['aria-invalid'], false)

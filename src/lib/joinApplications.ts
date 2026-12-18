@@ -4,9 +4,13 @@ import { getSampleSubmissionMessage } from './sampleSubmissionGuard'
 import { isSiteEditorPreview, PREVIEW_SUBMISSION_MESSAGE } from './siteEditorPreview'
 import {
   buildJoinApplicationPayload,
+  canProvideJoinApplicationReligion,
   getJoinApplicationFileMediaType,
   getJoinApplicationReligion as getConsentedReligion,
   joinApplicationPhotoRequiredMessage,
+  joinDepartmentRequiredMessage,
+  joinRecommendationRequiredMessage,
+  joinReligionChoiceMessage,
   joinApplicationFileRules,
   validateJoinApplicationValues,
   type JoinApplicationAttachmentKind,
@@ -86,20 +90,14 @@ export async function submitJoinApplication(values: JoinApplicationValues, joinI
       encodeAttachment(values.photo_file, 'photo'),
       encodeAttachment(values.recommendation_file, 'recommendation'),
     ])
-    const basePayload = {
+    const { data, error } = await client.data.rpc('submit_join_application_v5', {
       ...buildJoinApplicationPayload(values, joinInfoId, submissionId),
       p_photo: photo,
       p_recommendation: recommendation,
-    }
-    const paperFields = normalizeJoinApplicationPaperFields(values.paper_fields)
-    const religion = getConsentedReligion(values, now)
-    const extendedPayload = { ...basePayload, p_paper_fields: paperFields }
-    let { data, error } = religion
-      ? await client.data.rpc('submit_join_application_v5', { ...extendedPayload, p_religion: religion, p_religion_agreed: true })
-      : await client.data.rpc('submit_join_application_v4', extendedPayload)
-    if (!religion && isMissingRpc(error?.code) && Object.keys(paperFields).length === 0) {
-      ({ data, error } = await client.data.rpc('submit_join_application_v3', basePayload))
-    }
+      p_paper_fields: normalizeJoinApplicationPaperFields(values.paper_fields),
+      p_religion: getConsentedReligion(values, now),
+      p_religion_agreed: canProvideJoinApplicationReligion(values.birth_date, now) ? values.religion_agreed : null,
+    })
     if (error) {
       if (isMissingRpc(error.code)) {
         return { data: null, error: '새 지원서의 서버 연결을 준비하고 있습니다. 잠시 후 다시 시도하거나 입단 문의를 이용해 주세요.' }
@@ -109,6 +107,11 @@ export async function submitJoinApplication(values: JoinApplicationValues, joinI
         '같은 제출 요청의 내용이 변경되었습니다. 새 요청으로 다시 제출해 주세요.',
         '필수 항목과 입력 내용을 확인해 주세요.',
         '추가 작성 항목의 내용을 확인해 주세요.',
+        '한자명과 영문명을 제외한 추가 작성 항목을 모두 입력해 주세요.',
+        '최신 입단지원서를 열고 필수 항목을 모두 작성해 주세요.',
+        joinDepartmentRequiredMessage,
+        joinRecommendationRequiredMessage,
+        joinReligionChoiceMessage,
         '종교 항목과 별도 동의 내용을 확인해 주세요.',
         '개인정보 수집 및 이용에 동의해 주세요.',
         '접수 요청이 많습니다. 한 시간 후 다시 시도해 주세요.',

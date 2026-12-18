@@ -4,49 +4,98 @@ import { crc32, deflateSync } from 'node:zlib'
 import { createServer } from 'vite'
 const vite = await createServer({ configFile: false, appType: 'custom', logLevel: 'silent', server: { middlewareMode: true } })
 after(() => vite.close())
-let model
-try { model = await vite.ssrLoadModule('/src/components/join/joinApplicationModel.ts') } catch { /* RED: module not created yet */ }
-const values = { ...model.createInitialJoinApplicationValues(), applicant_name: '테스트', birth_date: '2010-01-01', school: '테스트학교', school_level: 'high', grade: '2학년', gender: 'not_specified', applicant_phone: '010-1234-5678', guardian_phone: '02-123-4567', desired_parts: ['alto', 'soprano', 'alto'], motivation: '합창에 참여하고 싶습니다.', privacy_agreed: true, photo_file: new File(['fixture'], '사진.jpg', { type: 'image/jpeg' }) }
+const model = await vite.ssrLoadModule('/src/components/join/joinApplicationModel.ts')
+const paperFields = {
+  telephone: '02-123-4567', address: '예시 주소', email: 'sample@example.invalid', parentOccupation: '예시 직업',
+  elementary: '예시 초등학교', middle: '예시 중학교', high: '예시 고등학교', awards: '해당 없음',
+  applicantSignature: '테스트 지원자', guardianSignature: '테스트 보호자',
+  experience: '합창 활동', vision: '음악가', recommendedName: '테스트 지원자', recommendationSchool: '예시 고등학교',
+  recommendationGrade: '2', recommendationClass: '1', recommendationReason: '예시 추천 내용',
+  recommendationDate: '2026-09-07', recommender: '테스트 추천인',
+}
+const values = {
+  ...model.createInitialJoinApplicationValues(),
+  applicant_name: '테스트', birth_date: '2010-01-01', school: '테스트학교', school_level: 'high', grade: '2학년',
+  gender: 'not_specified', applicant_phone: '010-1234-5678', guardian_phone: '02-123-4567',
+  desired_parts: ['alto', 'soprano', 'alto'], motivation: '합창에 참여하고 싶습니다.', privacy_agreed: true,
+  photo_file: new File(['fixture'], '사진.jpg', { type: 'image/jpeg' }),
+  recommendation_file: new File(['%PDF-fixture'], '추천서.pdf', { type: 'application/pdf' }),
+  paper_fields: paperFields, religion_agreed: false,
+}
 const now = new Date('2026-09-08T00:00:00Z')
-test('school, grade and gender use separate required fields; applicants need a photo and may omit the recommendation', () => {
+test('the initial application requires separate school, grade, gender, paper answers and both attachments', () => {
   const errors = model.validateJoinApplicationValues(model.createInitialJoinApplicationValues(), now)
-  assert.deepEqual(Object.keys(errors).sort(), ['applicant_name','birth_date','school','school_level','grade','gender','applicant_phone','guardian_phone','desired_parts','motivation','privacy_agreed','photo_file'].sort())
+  assert.deepEqual(Object.keys(errors).sort(), [
+    'applicant_name', 'birth_date', 'school', 'school_level', 'grade', 'gender', 'applicant_phone', 'guardian_phone',
+    'desired_parts', 'motivation', 'privacy_agreed', 'photo_file', 'recommendation_file', ...Object.keys(paperFields),
+  ].sort())
   assert.deepEqual(model.validateJoinApplicationValues({ ...values, photo_file: null }, now), { photo_file: '지원자 사진을 첨부해 주세요.' })
+  assert.deepEqual(model.validateJoinApplicationValues({ ...values, recommendation_file: null }, now), { recommendation_file: '추천서 PDF를 첨부해 주세요.' })
   assert.deepEqual(model.validateJoinApplicationValues(values, now), {})
 })
-test('paper-form answers are optional and the localized review includes only entered supported values', () => {
+test('all 19 paper answers reject missing, empty and whitespace values except for the two alternate names', () => {
   assert.deepEqual(model.createInitialJoinApplicationValues().paper_fields, {})
+  const keys = Object.keys(paperFields)
+  assert.equal(keys.length, 19)
+  assert.deepEqual(Object.keys(model.validateJoinApplicationValues({ ...values, paper_fields: undefined }, now)).sort(), keys.sort())
+  for (const key of keys) {
+    for (const blank of [undefined, '', ' \t\n ']) {
+      const paper_fields = { ...paperFields, [key]: blank }
+      const errors = model.validateJoinApplicationValues({ ...values, paper_fields }, now)
+      assert.deepEqual(Object.keys(errors), [key])
+      assert.ok(errors[key]?.trim(), key)
+    }
+  }
+  for (const key of ['hanjaName', 'englishName']) {
+    const paper_fields = { ...paperFields, [key]: '  ' }
+    assert.deepEqual(model.validateJoinApplicationValues({ ...values, paper_fields }, now), {})
+    paper_fields[key] = 'a'.repeat(101)
+    assert.ok(model.validateJoinApplicationValues({ ...values, paper_fields }, now)[key])
+  }
+})
+test('the localized review includes only entered supported values', () => {
   const paper = { englishName: '  Sample Applicant  ', email: 'sample@example.com', vision: '  ', recommendationDate: '2026-09-07', religion: 'do not use' }
-  assert.deepEqual(model.validateJoinApplicationValues({ ...values, paper_fields: paper }, now), {})
   assert.deepEqual(model.getJoinApplicationPaperReview(paper, 'en'), [
     ['Name in English', 'Sample Applicant'], ['Email address', 'sample@example.com'], ['Date of recommendation', '2026-09-07'],
   ])
   assert.deepEqual(model.getJoinApplicationPaperReview(undefined, 'ko'), [])
   assert.deepEqual(model.getJoinApplicationPaperReview({ englishName: 'Sample Applicant' }, 'ko'), [['성명 (영문)', 'Sample Applicant']])
 })
-test('paper-form answers validate format and individual field length only when supplied', () => {
-  const paper_fields = { email: 'invalid-address', telephone: 'abcdefg', recommendationDate: '2026-02-30', address: 'a'.repeat(251) }
+test('paper-form answers retain format and individual length checks', () => {
+  const paper_fields = { ...paperFields, email: 'invalid-address', telephone: 'abcdefg', recommendationDate: '2026-02-30', address: 'a'.repeat(251) }
   assert.deepEqual(Object.keys(model.validateJoinApplicationValues({ ...values, paper_fields }, now)).sort(), ['address', 'email', 'recommendationDate', 'telephone'])
 })
-test('optional religion consent opens at the applicant’s 14th birthday in Seoul', () => {
+test('the religion choice becomes required at the applicant’s 14th birthday in Seoul', () => {
   const before = new Date('2026-09-07T14:59:59.999Z')
   const birthday = new Date('2026-09-07T15:00:00.000Z')
   assert.equal(model.canProvideJoinApplicationReligion('2012-09-08', before), false)
   assert.equal(model.canProvideJoinApplicationReligion('2012-09-08', birthday), true)
+  const pending = { ...values, birth_date: '2012-09-08', religion_agreed: null }
+  assert.deepEqual(model.validateJoinApplicationValues(pending, before), {})
+  assert.deepEqual(Object.keys(model.validateJoinApplicationValues(pending, birthday)), ['religion_agreed'])
   assert.equal(model.canProvideJoinApplicationReligion('2012-09-08', null), false)
   assert.equal(model.canProvideJoinApplicationReligion('2013-02-29', birthday), false)
   assert.equal(model.canProvideJoinApplicationReligion('2012-02-29', new Date('2026-02-28T14:59:59.999Z')), false)
   assert.equal(model.canProvideJoinApplicationReligion('2012-02-29', new Date('2026-02-28T15:00:00.000Z')), true)
 })
-test('optional religion is trimmed for review only when consent and age checks pass', () => {
+test('applicants aged 14 and above must explicitly accept or decline, with text required only after acceptance', () => {
   assert.equal(model.createInitialJoinApplicationValues().religion, '')
-  assert.equal(model.createInitialJoinApplicationValues().religion_agreed, false)
+  assert.equal(model.createInitialJoinApplicationValues().religion_agreed, null)
+  for (const religion_agreed of [null, undefined]) {
+    assert.deepEqual(Object.keys(model.validateJoinApplicationValues({ ...values, religion_agreed }, now)), ['religion_agreed'])
+  }
+  for (const religion of [undefined, '', '  ']) {
+    assert.deepEqual(Object.keys(model.validateJoinApplicationValues({ ...values, religion_agreed: true, religion }, now)), ['religion'])
+  }
+  assert.deepEqual(model.validateJoinApplicationValues({ ...values, religion_agreed: true, religion: '종'.repeat(100) }, now), {})
+  assert.deepEqual(model.validateJoinApplicationValues({ ...values, religion_agreed: false, religion: '종'.repeat(101) }, now), {})
+})
+test('religion is trimmed for review only when consent and age checks pass', () => {
   assert.equal(model.getJoinApplicationReligion({ ...values, religion_agreed: false, religion: '표시하지 않음' }, now), null)
   assert.equal(model.getJoinApplicationReligion({ ...values, religion_agreed: true, religion: '  ' }, now), null)
   assert.equal(model.getJoinApplicationReligion({ ...values, religion_agreed: true, religion: '  테스트 종교  ' }, now), '테스트 종교')
   assert.equal(model.getJoinApplicationReligion({ ...values, birth_date: '2020-01-01', religion_agreed: true, religion: '표시하지 않음' }, now), null)
   assert.ok(model.validateJoinApplicationValues({ ...values, religion_agreed: true, religion: '종'.repeat(101) }, now).religion)
-  assert.deepEqual(model.validateJoinApplicationValues({ ...values, religion_agreed: false, religion: '종'.repeat(101) }, now), {})
 })
 test('malformed/future birthdays, unsupported parts, malformed phone numbers and oversize copy are rejected', () => {
   for (const birth_date of ['2026-02-29', '2099-01-01', '10.1.1']) assert.ok(model.validateJoinApplicationValues({ ...values, birth_date }, now).birth_date)
@@ -67,16 +116,24 @@ test('the RPC payload includes separate answers, deduplicated parts and stable s
   assert.equal(payload.p_department, null)
   assert.equal(Object.hasOwn(payload, 'photo_file'), false)
 })
-test('department belongs only to a university and is optional', () => {
+test('university applications alone require a department', () => {
   const build = values => model.buildJoinApplicationPayload(values, 'guide', 'request')
   assert.equal(build({ ...values, department: '음악학과' }).p_department, null)
   assert.equal(build({ ...values, school_level: 'university', department: ' 음악학과 ' }).p_department, '음악학과')
-  assert.deepEqual(model.validateJoinApplicationValues({ ...values, school_level: 'university' }, now), {})
+  for (const department of ['', '  ']) {
+    assert.deepEqual(Object.keys(model.validateJoinApplicationValues({ ...values, school_level: 'university', department }, now)), ['department'])
+  }
+  assert.deepEqual(model.validateJoinApplicationValues({ ...values, school_level: 'university', department: '음악학과' }, now), {})
+  for (const school_level of ['elementary', 'middle', 'high', 'other']) {
+    assert.deepEqual(model.validateJoinApplicationValues({ ...values, school_level }, now), {})
+  }
   assert.ok(model.validateJoinApplicationValues({ ...values, school_level: 'university', department: 'a'.repeat(121) }, now).department)
 })
 test('file validation gives per-field guidance for format, empty, and oversized selections', () => {
   assert.equal(model.getJoinApplicationFileError(new File(['data'], '사진.JPG', { type: 'image/jpeg' }), 'photo'), undefined)
   assert.equal(model.getJoinApplicationFileError(new File(['data'], '추천서.pdf'), 'recommendation'), undefined)
+  assert.match(model.getJoinApplicationFileError(new File(['data'], '추천서.png', { type: 'image/png' }), 'recommendation'), /PDF/)
+  assert.match(model.getJoinApplicationFileError(new File(['data'], '추천서.pdf', { type: 'image/png' }), 'recommendation'), /PDF/)
   assert.match(model.getJoinApplicationFileError(new File(['data'], '사진.png', { type: 'text/html' }), 'photo'), /JPG 또는 PNG/)
   assert.match(model.getJoinApplicationFileError(new File([], '추천서.pdf'), 'recommendation'), /3MB/)
   assert.match(model.getJoinApplicationFileError(new File([new Uint8Array(2 * 1024 * 1024 + 1)], '사진.png'), 'photo'), /2MB/)

@@ -270,10 +270,20 @@
 
 .site-footer--utility .footer-utility__legal {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 16px;
   padding-top: 12px;
+}
+
+.site-footer.site-footer--utility .footer-utility__privacy {
+  justify-self: start;
+  color: var(--footer-utility-ivory) !important;
+  font-weight: 700;
+}
+
+.site-footer--utility .footer-utility__privacy > span:first-child {
+  text-decoration-color: var(--footer-utility-orange);
 }
 
 .site-footer--utility .footer-utility__legal p,
@@ -497,6 +507,10 @@
   .site-footer--utility .footer-utility__legal p {
     grid-column: 1 / -1;
     padding-bottom: 4px;
+  }
+
+  .site-footer--utility .footer-utility__privacy {
+    grid-column: 1 / -1;
   }
 
   .site-footer--utility .footer-utility__admin-link {

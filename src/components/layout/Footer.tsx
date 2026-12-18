@@ -4,6 +4,7 @@ import { NavLink } from 'react-router'
 import { mockSiteSettings } from '../../constants/mockData'
 import { useContactData } from '../../hooks/usePublicData'
 import { BrandLogo } from '../common/BrandLogo'
+import { PrivacyPolicyLink } from '../common/PrivacyPolicyLink'
 import { useSiteEditor } from '../site-editor/useSiteEditor'
 import { navigationCopyKey, navigationLabelKey } from '../../content/siteCopyCommonCatalog'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
@@ -270,6 +271,7 @@ export function Footer() {
 
         <div className="footer-utility__legal">
           <p>© {currentYear}{<FormattedCopy page="common" id="common.fixed.Footer.189e34321f" text={copyText("common", "common.fixed.Footer.189e34321f", " Seoul Motet Youth Choir. All rights reserved.")}>{copyText("common", "common.fixed.Footer.189e34321f", " Seoul Motet Youth Choir. All rights reserved.")}</FormattedCopy>}</p>
+          <PrivacyPolicyLink className="footer-utility__privacy" />
           {isSample ? (
             <a className="footer-utility__admin-link" href={sampleHref('/admin/login')}>{adminLabel}</a>
           ) : (

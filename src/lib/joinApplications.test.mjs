@@ -42,10 +42,20 @@ const joinId = '11111111-1111-4111-8111-111111111111'
 const submissionId = '22222222-2222-4222-8222-222222222222'
 const portraitBase64 = 'iVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAAKElEQVR4nO3MMQ0AAAwDoPo33anosQQEkM5ErVar1Wq1Wq1Wq9V9Xx+qjQLDZ78qAQAAAABJRU5ErkJggg=='
 const portrait = new File([Buffer.from(portraitBase64, 'base64')], 'photo.png', { type: 'image/png' })
+const recommendation = new File(['%PDF-fixture'], 'recommendation.pdf', { type: 'application/pdf' })
+const paperFields = {
+  telephone: '02-123-4567', address: 'TEST ADDRESS', email: 'sample@example.invalid', parentOccupation: 'TEST JOB',
+  elementary: 'TEST PRIMARY', middle: 'TEST MIDDLE', high: 'TEST HIGH', awards: 'NONE',
+  applicantSignature: 'TEST APPLICANT', guardianSignature: 'TEST GUARDIAN', experience: 'TEST HISTORY', vision: 'TEST VISION',
+  recommendedName: 'TEST APPLICANT', recommendationSchool: 'TEST SCHOOL', recommendationGrade: '2', recommendationClass: '1',
+  recommendationReason: 'TEST REASON', recommendationDate: '2026-09-07', recommender: 'TEST REFEREE',
+}
+const now = new Date('2026-09-08T00:00:00Z')
 const values = {
   applicant_name: '  TEST  ', birth_date: '2010-01-01', school: ' TEST SCHOOL ',
   school_level: 'university', grade: ' 2 ', department: ' MUSIC ', gender: 'not_specified',
-  photo_file: portrait, recommendation_file: null,
+  photo_file: portrait, recommendation_file: recommendation, religion_agreed: false,
+  paper_fields: { ...paperFields, vision: ' TEST VISION ' },
   applicant_phone: '+82 (10) 1234-5678', guardian_phone: '010-1234-5678',
   desired_parts: ['bass', 'soprano', 'bass'], motivation: ' TEST MOTIVATION ',
   privacy_agreed: true, website: '',
@@ -82,7 +92,7 @@ test('legacy server keeps the form visible but never accepts a submission missin
     : { data: null, error: { code: 'PGRST202', message: 'private SQL detail' } })
   assert.equal((await api.getJoinApplicationConfig(joinId)).data.form_version, 2)
   assert.match((await api.submitJoinApplication(values, joinId, submissionId)).error, /서버 연결을 준비하고/)
-  assert.deepEqual(calls.map(([name]) => name), ['get_join_application_config_v3', 'get_join_application_config', 'submit_join_application_v4', 'submit_join_application_v3'])
+  assert.deepEqual(calls.map(([name]) => name), ['get_join_application_config_v3', 'get_join_application_config', 'submit_join_application_v5'])
 })
 
 test('missing migration, invisible guide and invalid capability never become a ready form', async () => {
@@ -100,55 +110,66 @@ test('missing migration, invisible guide and invalid capability never become a r
 
 test('submission preserves the opaque request ID and emits normalized individual answers', async () => {
   reset({ data: true, error: null })
-  const original = structuredClone(values)
-  assert.deepEqual(await api.submitJoinApplication(values, joinId, submissionId), { data: true, error: null })
-  assert.deepEqual(calls[0], ['submit_join_application_v4', {
+  const original = structuredClone({ ...values, photo_file: null, recommendation_file: null })
+  assert.deepEqual(await api.submitJoinApplication(values, joinId, submissionId, now), { data: true, error: null })
+  assert.deepEqual(calls[0], ['submit_join_application_v5', {
     p_join_info_id: joinId, p_submission_id: submissionId, p_applicant_name: 'TEST',
     p_birth_date: '2010-01-01', p_applicant_phone: '+821012345678', p_guardian_phone: '01012345678',
     p_school: 'TEST SCHOOL', p_school_level: 'university', p_grade: '2', p_department: 'MUSIC', p_gender: 'not_specified',
     p_desired_parts: ['soprano', 'bass'], p_motivation: 'TEST MOTIVATION', p_privacy_agreed: true,
-    p_photo: { media_type: 'image/png', base64: portraitBase64 }, p_recommendation: null, p_paper_fields: {},
+    p_photo: { media_type: 'image/png', base64: portraitBase64 },
+    p_recommendation: { media_type: 'application/pdf', base64: btoa('%PDF-fixture') },
+    p_paper_fields: paperFields, p_religion_agreed: false, p_religion: null,
   }])
-  await api.submitJoinApplication(values, joinId, submissionId)
-  assert.deepEqual(calls[1], calls[0]); assert.deepEqual({ ...values, photo_file: null }, { ...original, photo_file: null })
+  await api.submitJoinApplication(values, joinId, submissionId, now)
+  assert.equal(calls.length, 2)
+  assert.deepEqual(calls[1], calls[0])
+  assert.deepEqual({ ...values, photo_file: null, recommendation_file: null }, original)
   assert.equal(values.photo_file, portrait)
+  assert.equal(values.recommendation_file, recommendation)
 })
 
-test('optional written answers travel with the photo and cannot be silently dropped on a legacy server', async () => {
-  const input = { ...values, paper_fields: { englishName: ' TEST APPLICANT ', vision: '가상 장래희망', high: '' } }
+test('only supplied alternate names accompany the 19 required answers and religion stays separate', async () => {
+  const input = { ...values, paper_fields: { ...paperFields, englishName: ' TEST APPLICANT ', hanjaName: '  ', religion: 'ignored' } }
   reset({ data: true, error: null })
-  assert.equal((await api.submitJoinApplication(input, joinId, submissionId)).data, true)
-  assert.equal(calls[0][0], 'submit_join_application_v4')
-  assert.deepEqual(calls[0][1].p_paper_fields, { englishName: 'TEST APPLICANT', vision: '가상 장래희망' })
-  assert.deepEqual(calls[0][1].p_photo, { media_type: 'image/png', base64: portraitBase64 })
-
-  reset(name => name.endsWith('_v4') ? { data: null, error: { code: 'PGRST202' } } : { data: true, error: null })
-  assert.match((await api.submitJoinApplication(input, joinId, submissionId)).error, /서버 연결을 준비하고/)
-  assert.deepEqual(calls.map(([name]) => name), ['submit_join_application_v4'])
-
-  calls.length = 0
-  assert.equal((await api.submitJoinApplication(values, joinId, submissionId)).data, true)
-  assert.deepEqual(calls.map(([name]) => name), ['submit_join_application_v4', 'submit_join_application_v3'])
-  assert.ok(!Object.hasOwn(calls[1][1], 'p_paper_fields'))
-})
-
-test('a separately consented optional religion goes only to the sensitive submit RPC', async () => {
-  const input = { ...values, religion: '  가상 입력  ', religion_agreed: true }
-  reset({ data: true, error: null })
-  assert.deepEqual(await api.submitJoinApplication(input, joinId, submissionId), { data: true, error: null })
-  assert.equal(calls[0][0], 'submit_join_application_v5')
-  assert.equal(calls[0][1].p_religion, '가상 입력')
-  assert.equal(calls[0][1].p_religion_agreed, true)
-  assert.deepEqual(calls[0][1].p_paper_fields, {})
-
-  reset({ data: null, error: { code: 'PGRST202' } })
-  assert.ok((await api.submitJoinApplication(input, joinId, submissionId)).error)
+  assert.equal((await api.submitJoinApplication(input, joinId, submissionId, now)).data, true)
   assert.deepEqual(calls.map(([name]) => name), ['submit_join_application_v5'])
+  assert.deepEqual(calls[0][1].p_paper_fields, { ...paperFields, englishName: 'TEST APPLICANT' })
+  assert.equal(calls[0][1].p_religion, null)
+})
 
-  reset({ data: true, error: null })
-  assert.equal((await api.submitJoinApplication({ ...input, religion_agreed: false }, joinId, submissionId)).data, true)
-  assert.equal(calls[0][0], 'submit_join_application_v4')
-  assert.ok(!Object.hasOwn(calls[0][1], 'p_religion'))
+test('every age and consent branch uses v5 once and withholds religion without eligible consent', async () => {
+  const input = { ...values, birth_date: '2012-09-08', religion: '  가상 입력  ' }
+  const before = new Date('2026-09-07T14:59:59.999Z')
+  const birthday = new Date('2026-09-07T15:00:00.000Z')
+  for (const [clock, religion_agreed, expectedDecision, expectedReligion] of [
+    [before, null, null, null], [before, false, null, null], [before, true, null, null],
+    [birthday, false, false, null], [birthday, true, true, '가상 입력'],
+  ]) {
+    reset({ data: true, error: null })
+    const answer = await api.submitJoinApplication({ ...input, religion_agreed }, joinId, submissionId, clock)
+    assert.deepEqual(answer, { data: true, error: null })
+    assert.deepEqual(calls.map(([name]) => name), ['submit_join_application_v5'])
+    const payload = calls[0][1]
+    assert.equal(payload.p_religion_agreed, expectedDecision)
+    assert.equal(payload.p_religion, expectedReligion)
+    assert.deepEqual(payload.p_paper_fields, paperFields)
+  }
+})
+
+test('a missing v5 RPC never retries an older submission contract', async () => {
+  for (const answers of [
+    { religion_agreed: true, religion: '가상 입력' }, { religion_agreed: false },
+    { birth_date: '2013-01-01', religion_agreed: null },
+  ]) {
+    for (const code of ['PGRST202', '42883']) {
+      reset(name => name === 'submit_join_application_v5' ? { data: null, error: { code } } : { data: true, error: null })
+      const response = await api.submitJoinApplication({ ...values, ...answers }, joinId, submissionId, now)
+      assert.equal(response.data, null)
+      assert.match(response.error, /서버 연결을 준비하고/)
+      assert.deepEqual(calls.map(([name]) => name), ['submit_join_application_v5'])
+    }
+  }
 })
 
 test('the administrator retrieves the religion separately by application ID', async () => {
@@ -160,13 +181,19 @@ test('the administrator retrieves the religion separately by application ID', as
   assert.deepEqual(await api.getSavedJoinApplicationReligion(submissionId), { data: null, error: null })
 })
 
-test('the required photo and optional recommendation are sent in the same request', async () => {
+test('incomplete mandatory answers cannot reach v5 or trigger a legacy submission', async () => {
   reset({ data: true, error: null })
-  const recommendation = new File(['%PDF-fixture'], 'recommendation.pdf', { type: 'application/pdf' })
-  assert.deepEqual(await api.submitJoinApplication({ ...values, recommendation_file: recommendation }, joinId, submissionId), { data: true, error: null })
-  assert.deepEqual(calls[0][1].p_photo, { media_type: 'image/png', base64: portraitBase64 })
-  assert.deepEqual(calls[0][1].p_recommendation, { media_type: 'application/pdf', base64: btoa('%PDF-fixture') })
-  assert.equal(calls.length, 1)
+  for (const changes of [
+    { department: '  ' }, { grade: '' }, { school_level: '' }, { gender: '' }, { paper_fields: {} },
+    { paper_fields: { ...paperFields, recommendationReason: '  ' } },
+    { religion_agreed: null }, { religion_agreed: true, religion: '  ' },
+    { recommendation_file: portrait },
+  ]) {
+    const answer = await api.submitJoinApplication({ ...values, ...changes }, joinId, submissionId, now)
+    assert.equal(answer.data, null)
+    assert.ok(answer.error)
+    assert.equal(calls.length, 0)
+  }
 })
 
 test('the submitted portrait can be read back for the administrator preview', async () => {
@@ -195,18 +222,22 @@ test('previously saved attachments remain available as bounded administrator dow
   assert.equal((await api.getJoinApplicationAttachment(submissionId, 'recommendation')).data, null)
 })
 
-test('an application without a photo cannot reach the server', async () => {
+test('an application missing either required attachment cannot reach the server', async () => {
   reset({ data: true, error: null })
   assert.deepEqual(await api.submitJoinApplication({ ...values, photo_file: null }, joinId, submissionId), {
     data: null, error: '지원자 사진을 첨부해 주세요.',
   })
+  assert.deepEqual(await api.submitJoinApplication({ ...values, recommendation_file: null }, joinId, submissionId), {
+    data: null, error: '추천서 PDF를 첨부해 주세요.',
+  })
   assert.equal(calls.length, 0)
 })
 
-test('the database photo requirement returns its actionable error', async () => {
-  const message = '지원자 사진을 첨부해 주세요.'
-  reset({ data: null, error: { code: '22023', message } })
-  assert.deepEqual(await api.submitJoinApplication(values, joinId, submissionId), { data: null, error: message })
+test('the database attachment requirements return actionable errors', async () => {
+  for (const message of ['지원자 사진을 첨부해 주세요.', '추천서 PDF를 첨부해 주세요.']) {
+    reset({ data: null, error: { code: '22023', message } })
+    assert.deepEqual(await api.submitJoinApplication(values, joinId, submissionId), { data: null, error: message })
+  }
 })
 
 test('legacy seeded PostgreSQL guide UUIDs remain valid independently of generated submission UUID versions', async () => {

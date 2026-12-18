@@ -1,4 +1,4 @@
-import { joinApplicationPaperFieldGroups, normalizeJoinApplicationPaperFields, type JoinApplicationPaperFieldKey, type JoinApplicationPaperValues } from '../../lib/joinApplicationPaperFields'
+import { isJoinApplicationPaperFieldRequired, joinApplicationPaperFieldGroups, normalizeJoinApplicationPaperFields, type JoinApplicationPaperFieldKey, type JoinApplicationPaperValues } from '../../lib/joinApplicationPaperFields'
 
 export const joinPartOptions = [
   { value: 'soprano', label: '소프라노' },
@@ -13,6 +13,9 @@ export type JoinGender = 'female' | 'male' | 'not_specified'
 export type JoinApplicationAttachmentKind = 'photo' | 'recommendation'
 
 export const joinApplicationPhotoRequiredMessage = '지원자 사진을 첨부해 주세요.'
+export const joinRecommendationRequiredMessage = '추천서 PDF를 첨부해 주세요.'
+export const joinDepartmentRequiredMessage = '대학생은 학과를 입력해 주세요.'
+export const joinReligionChoiceMessage = '종교 정보 제공 여부를 선택해 주세요.'
 export const joinApplicationReligionMaxLength = 100
 
 export const joinApplicationFileRules = {
@@ -38,7 +41,7 @@ export type JoinApplicationValues = {
   website: string
   paper_fields?: JoinApplicationPaperValues
   religion?: string
-  religion_agreed?: boolean
+  religion_agreed: boolean | null
 }
 
 export type JoinApplicationBaseFieldKey = Exclude<keyof JoinApplicationValues, 'paper_fields'>
@@ -50,7 +53,7 @@ export function createInitialJoinApplicationValues(): JoinApplicationValues {
     applicant_name: '', birth_date: '', school: '', school_level: '', grade: '',
     department: '', gender: '', photo_file: null, recommendation_file: null,
     applicant_phone: '', guardian_phone: '', desired_parts: [], motivation: '',
-    privacy_agreed: false, website: '', paper_fields: {}, religion: '', religion_agreed: false,
+    privacy_agreed: false, website: '', paper_fields: {}, religion: '', religion_agreed: null,
   }
 }
 
@@ -166,12 +169,17 @@ export function validateJoinApplicationValues(values: JoinApplicationValues, now
   if (!values.school_level || !schoolLevels.includes(values.school_level)) errors.school_level = '학교 구분을 선택해 주세요.'
   if (!values.school.trim() || values.school.trim().length > 200) errors.school = '학교를 200자 이내로 입력해 주세요.'
   if (!values.grade.trim() || values.grade.trim().length > 24) errors.grade = '학년을 24자 이내로 입력해 주세요.'
-  if (values.school_level === 'university' && values.department.trim().length > 120) errors.department = '학과를 120자 이내로 입력해 주세요.'
+  if (values.school_level === 'university') {
+    if (!values.department.trim()) errors.department = joinDepartmentRequiredMessage
+    else if (values.department.trim().length > 120) errors.department = '학과를 120자 이내로 입력해 주세요.'
+  }
   if (!values.gender || !genders.includes(values.gender)) errors.gender = '성별을 선택해 주세요.'
   const photoError = values.photo_file
     ? getJoinApplicationFileError(values.photo_file, 'photo')
     : joinApplicationPhotoRequiredMessage
-  const recommendationError = getJoinApplicationFileError(values.recommendation_file, 'recommendation')
+  const recommendationError = values.recommendation_file
+    ? getJoinApplicationFileError(values.recommendation_file, 'recommendation')
+    : joinRecommendationRequiredMessage
   if (photoError) errors.photo_file = photoError
   if (recommendationError) errors.recommendation_file = recommendationError
   if (!validPhone(values.applicant_phone)) errors.applicant_phone = '연락 가능한 본인 전화번호를 입력해 주세요.'
@@ -179,13 +187,22 @@ export function validateJoinApplicationValues(values: JoinApplicationValues, now
   if (!values.desired_parts.length || values.desired_parts.length > 4 || values.desired_parts.some(part => !joinPartOptions.some(option => option.value === part))) errors.desired_parts = '지원 파트를 한 개 이상 선택해 주세요.'
   if (!values.motivation.trim() || values.motivation.trim().length > 5000) errors.motivation = '지원 동기를 5,000자 이내로 입력해 주세요.'
   if (values.privacy_agreed !== true) errors.privacy_agreed = '개인정보 수집 및 이용에 동의해 주세요.'
-  const religion = getJoinApplicationReligion(values, now)
-  if (religion && religion.length > joinApplicationReligionMaxLength) errors.religion = '종교는 100자 이내로 입력해 주세요.'
+  if (canProvideJoinApplicationReligion(values.birth_date, now)) {
+    if (typeof values.religion_agreed !== 'boolean') errors.religion_agreed = joinReligionChoiceMessage
+    else if (values.religion_agreed) {
+      const religion = values.religion?.trim()
+      if (!religion) errors.religion = '종교를 입력하거나 동의하지 않음을 선택해 주세요.'
+      else if (religion.length > joinApplicationReligionMaxLength) errors.religion = '종교는 100자 이내로 입력해 주세요.'
+    }
+  }
   const paper = normalizeJoinApplicationPaperFields(values.paper_fields)
   for (const group of joinApplicationPaperFieldGroups) {
     for (const { key, maxLength, type } of group.fields) {
       const value = paper[key]
-      if (!value) continue
+      if (!value) {
+        if (isJoinApplicationPaperFieldRequired(key)) errors[key] = '이 항목을 입력해 주세요.'
+        continue
+      }
       if (value.length > maxLength) errors[key] = '이 항목의 입력 한도를 초과했습니다.'
       else if (type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) errors[key] = '올바른 이메일 주소를 입력해 주세요.'
       else if (type === 'tel' && !validPhone(value)) errors[key] = '올바른 전화번호를 입력해 주세요.'

@@ -1,0 +1,24 @@
+.privacy-policy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  color: var(--edition-wine, #68233a);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.privacy-policy-link > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.privacy-policy-link:hover > span:first-child { text-decoration-thickness: 2px; }
+.privacy-policy-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+@media print {
+  .privacy-policy-link { display: none; }
+}

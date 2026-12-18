@@ -1,0 +1,174 @@
+-- Isolated PostgreSQL fixture only. All records and test settings roll back.
+begin;
+set local statement_timeout = '20s';
+set local plpgsql.check_asserts = on;
+
+insert into public.join_info(id, title, is_visible)
+values ('0c0de000-0000-4000-8000-000000000060', 'QA required answers', true);
+
+do $$
+declare
+  writer constant regprocedure := 'cms_intake_private.submit_join_application_v3(uuid,uuid,text,date,text,text,text,text[],text,boolean,text,text,text,text,jsonb,jsonb)'::regprocedure;
+  photo constant jsonb := '{"media_type":"image/png","base64":"iVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAAKElEQVR4nO3MMQ0AAAwDoPo33anosQQEkM5ErVar1Wq1Wq1Wq9V9Xx+qjQLDZ78qAQAAAABJRU5ErkJggg=="}';
+begin
+  assert not has_function_privilege('anon', writer, 'execute');
+  assert not has_function_privilege('authenticated', writer, 'execute');
+  perform set_config('qa.join_photo', photo::text, true);
+  -- Simulate an existing v3 receipt with no additional answers or recommendation.
+  assert cms_intake_private.submit_join_application_v3(
+    '0c0de000-0000-4000-8000-000000000061', '0c0de000-0000-4000-8000-000000000060',
+    'QA prior', '2009-01-01', '01000000011', '01000000002', 'QA school', array['alto'],
+    'QA', true, 'university', '1', null, 'female', photo, null);
+end $$;
+
+set local role anon;
+do $$
+declare
+  guide constant uuid := '0c0de000-0000-4000-8000-000000000060';
+  prior constant uuid := '0c0de000-0000-4000-8000-000000000061';
+  request constant uuid := '0c0de000-0000-4000-8000-000000000062';
+  photo constant jsonb := current_setting('qa.join_photo')::jsonb;
+  pdf constant jsonb := jsonb_build_object('media_type', 'application/pdf',
+    'base64', encode(convert_to(E'%PDF-1.4\n%%EOF\n', 'UTF8'), 'base64'));
+  fields constant jsonb := '{
+    "telephone":"01000000002","address":"QA","email":"fixture@example.invalid","parentOccupation":"QA",
+    "elementary":"QA","middle":"QA","high":"QA","awards":"QA","experience":"QA","vision":"QA",
+    "applicantSignature":"QA","guardianSignature":"QA","recommendedName":"QA","recommendationSchool":"QA",
+    "recommendationGrade":"1","recommendationClass":"A","recommendationReason":"QA",
+    "recommendationDate":"2026-01-01","recommender":"QA"
+  }';
+  birthday constant date := ((clock_timestamp() at time zone 'Asia/Seoul')::date - interval '14 years')::date;
+  missing constant text := '한자명과 영문명을 제외한 추가 작성 항목을 모두 입력해 주세요.';
+  retired constant text := '최신 입단지원서를 열고 필수 항목을 모두 작성해 주세요.';
+  invalid_religion constant text := '종교 항목과 별도 동의 내용을 확인해 주세요.';
+  changed constant text := '같은 제출 요청의 내용이 변경되었습니다. 새 요청으로 다시 제출해 주세요.';
+  answer_key text;
+  sample record;
+begin
+  assert public.submit_join_application_v3(prior, guide, 'QA prior', '2009-01-01',
+    '01000000011', '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', null, 'female', photo, null);
+  assert public.submit_join_application_v4(prior, guide, 'QA prior', '2009-01-01',
+    '01000000011', '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', null, 'female', photo, null, null);
+  assert public.submit_join_application_v5(prior, guide, 'QA prior', '2009-01-01',
+    '01000000011', '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', null, 'female', photo, null, null);
+
+  begin
+    perform public.submit_join_application_v2(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
+      '01000000002', 'QA school', array['alto'], 'QA', true);
+    raise exception 'A new v2 submission was accepted';
+  exception when sqlstate '22023' then
+    if sqlerrm <> '지원자 사진을 첨부해 주세요.' then raise; end if;
+  end;
+  begin
+    perform public.submit_join_application_v3(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
+      '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female', photo, pdf);
+    raise exception 'A new v3 submission was accepted';
+  exception when sqlstate '22023' then
+    if sqlerrm <> retired then raise; end if;
+  end;
+  begin
+    perform public.submit_join_application_v4(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
+      '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female', photo, pdf, fields);
+    raise exception 'A new v4 submission was accepted';
+  exception when sqlstate '22023' then
+    if sqlerrm <> retired then raise; end if;
+  end;
+
+  assert (select count(*) from jsonb_object_keys(fields)) = 19;
+  for answer_key in select jsonb_object_keys(fields) loop
+    begin
+      perform public.submit_join_application_v5(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
+        '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female',
+        photo, pdf, fields - answer_key, null, false);
+      raise exception 'Missing answer accepted: %', answer_key;
+    exception when sqlstate '22023' then
+      if sqlerrm <> missing then raise; end if;
+    end;
+  end loop;
+
+  for sample in select * from (values
+    (null::jsonb, photo, pdf, 'Music', missing),
+    (fields || '{"high":"   "}', photo, pdf, 'Music', missing),
+    (fields || '{"awards":null}', photo, pdf, 'Music', missing),
+    (fields, photo, pdf, E' \t ', '대학생은 학과를 입력해 주세요.'),
+    (fields, photo, pdf, null, '대학생은 학과를 입력해 주세요.'),
+    (fields, null, pdf, 'Music', '지원자 사진을 첨부해 주세요.'),
+    (fields, photo, null, 'Music', '추천서 PDF를 첨부해 주세요.'),
+    (fields, photo, 'null'::jsonb, 'Music', '추천서 PDF를 첨부해 주세요.'),
+    (fields, photo, photo, 'Music', '추천서는 3MB 이하의 PDF 파일을 선택해 주세요.')
+  ) as cases(answers, portrait, letter, department, expected) loop
+    begin
+      perform public.submit_join_application_v5(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
+        '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', sample.department,
+        'female', sample.portrait, sample.letter, sample.answers, null, false);
+      raise exception 'Incomplete application accepted';
+    exception when sqlstate '22023' then
+      if sqlerrm <> sample.expected then raise; end if;
+    end;
+  end loop;
+
+  begin
+    perform public.submit_join_application_v5(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
+      '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female', photo, pdf, fields);
+    raise exception 'Omitted religion choice defaulted to refusal';
+  exception when sqlstate '22023' then
+    if sqlerrm <> '종교 정보 제공 여부를 선택해 주세요.' then raise; end if;
+  end;
+  for sample in select * from (values
+    (birthday, null::text, true), (birthday, '   ', true), (birthday, 'QA', false),
+    (birthday + 1, 'QA', true), (birthday + 1, null, false)
+  ) as cases(birth, answer, agreed) loop
+    begin
+      perform public.submit_join_application_v5(gen_random_uuid(), guide, 'QA', sample.birth, '01000000001',
+        '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female',
+        photo, pdf, fields, sample.answer, sample.agreed);
+      raise exception 'Invalid age or consent accepted';
+    exception when sqlstate '22023' then
+      if sqlerrm <> invalid_religion then raise; end if;
+    end;
+  end loop;
+
+  assert public.submit_join_application_v5(request, guide, 'QA', birthday, '01000000001',
+    '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female', photo, pdf, fields, ' QA ', true);
+  assert public.submit_join_application_v5(request, guide, 'QA', birthday, '01000000001',
+    '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female', photo, pdf, fields, 'QA', true);
+  for sample in select * from (values
+    (fields || '{"awards":"Changed"}', 'QA'), (fields, 'Changed')
+  ) as cases(answers, answer) loop
+    begin
+      perform public.submit_join_application_v5(request, guide, 'QA', birthday, '01000000001',
+        '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female',
+        photo, pdf, sample.answers, sample.answer, true);
+      raise exception 'Changed retry accepted';
+    exception when sqlstate '22023' then
+      if sqlerrm <> changed then raise; end if;
+    end;
+  end loop;
+  assert public.submit_join_application_v5(gen_random_uuid(), guide, 'QA minor', birthday + 1, '01000000003',
+    '01000000002', 'QA school', array['alto'], 'QA', true, 'middle', '1', null, 'female', photo, pdf, fields, null, null);
+  assert public.submit_join_application_v5(gen_random_uuid(), guide, 'QA student', '2001-01-01', '01000000004',
+    '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', 'Music', 'female',
+    photo, pdf, fields || '{"englishName":"QA","hanjaName":"QA"}', null, false);
+end $$;
+
+reset role;
+do $$
+declare
+  guide constant uuid := '0c0de000-0000-4000-8000-000000000060';
+begin
+  assert (select count(*) from public.join_applications where join_info_id = guide) = 4;
+  assert (select count(*) from public.join_applications a join cms_intake_private.receipts r
+    on r.request_id = a.submission_id and r.kind = 'join' where a.join_info_id = guide) = 4;
+  assert (select count(*) from public.join_applications a join cms_intake_private.join_application_attachments f
+    on f.application_id = a.id where a.join_info_id = guide) = 7;
+  assert (select count(*) from public.join_applications a join cms_intake_private.join_application_religion r
+    on r.application_id = a.id where a.join_info_id = guide) = 1;
+  assert (select r.religion = 'QA' and r.expires_at = a.created_at + interval '2160 hours'
+    from public.join_applications a join cms_intake_private.join_application_religion r on r.application_id = a.id
+    where a.submission_id = '0c0de000-0000-4000-8000-000000000062');
+  assert (select paper_fields is null from public.join_applications
+    where submission_id = '0c0de000-0000-4000-8000-000000000061');
+  assert not exists (select from public.join_applications where join_info_id = guide and paper_fields ? 'religion');
+end $$;
+
+rollback;

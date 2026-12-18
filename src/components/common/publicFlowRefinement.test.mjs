@@ -76,8 +76,10 @@ test('the explicit application return goes to the guide heading, not the previou
 test('the admissions description replaces retired photo-optional defaults in both languages', () => {
   const joinInfo = { id: 'offline-fixture', title: '입단', recruitment_status: 'always', is_visible: true }
   const variants = [
-    ['ko', '* 표시된 항목을 작성해 주세요. 사진과 추천서는 선택입니다.', '* 표시된 항목은 필수입니다. 추천서는 선택입니다.'],
-    ['en', 'Complete the fields marked *. The photo and recommendation letter are optional.', 'Fields marked * are required. The recommendation letter is optional.'],
+    ['ko', '* 표시된 항목을 작성해 주세요. 사진과 추천서는 선택입니다.', '한자명과 영문명만 선택 사항입니다.'],
+    ['ko', '* 표시된 항목은 필수입니다. 추천서는 선택입니다.', '반명함판 사진과 추천서 PDF를 미리 준비해 주세요.'],
+    ['en', 'Complete the fields marked *. The photo and recommendation letter are optional.', 'Only your names in Chinese characters and English are optional.'],
+    ['en', 'Fields marked * are required. The recommendation letter is optional.', 'recommendation letter (PDF) ready.'],
   ]
   for (const [language, retired, expected] of variants) {
     const html = render(JoinApplicationForm, { joinInfo }, language, `/join?lang=${language}#application`,
@@ -87,30 +89,43 @@ test('the admissions description replaces retired photo-optional defaults in bot
   }
 })
 
-test('paper-form fields are discoverable in both languages without marking them required', () => {
+test('paper fields open by default with only Hanja and English names optional in both languages', () => {
   const props = { values: { englishName: 'Sample Applicant' }, errors: { email: '올바른 이메일 주소를 입력해 주세요.' }, onChange() {} }
   const ko = render(JoinApplicationPaperEditor, props, 'ko', '/join#application')
   const en = render(JoinApplicationPaperEditor, props, 'en', '/join?lang=en#application')
-  assert.match(ko, /종이 원서 추가 항목 \(선택\)/)
-  assert.match(en, /Additional paper-form fields \(optional\)/)
+  assert.match(ko, /종이 원서 추가 항목<\/summary>/)
+  assert.match(en, /Additional paper-form fields<\/summary>/)
   assert.match(en, /Enter a valid email address\./)
   assert.match(en, /id="join-paper-englishName"/)
   assert.match(en, /aria-describedby="join-paper-email-error"/)
   assert.match(en, /<textarea[^>]+id="join-paper-recommendationReason"/)
-  assert.doesNotMatch(en, /\brequired="|\bid="join-paper-(?:religion|examNumber|age|date)"/)
+  for (const html of [ko, en]) {
+    assert.match(html, /<details[^>]* open=""/)
+    const fields = html.match(/<(?:input|textarea)\b[^>]+>/g)
+    assert.equal(fields.length, 21)
+    assert.deepEqual(fields.filter(field => !field.includes('required=""')).map(field => field.match(/id="join-paper-(\w+)"/)[1]), ['hanjaName', 'englishName'])
+    assert.doesNotMatch(html, /\bid="join-paper-(?:religion|examNumber|age|date)"/)
+  }
 })
 
-test('religion has its own unchecked opt-in and exposes a bounded input only after consent', () => {
-  const props = { value: '', agreed: false, eligibility: 'eligible', onConsentChange() {}, onChange() {} }
+test('the required religion choice defaults to neither answer and only consent reveals a required input', () => {
+  const props = { value: '', agreed: null, eligibility: 'eligible', onConsentChange() {}, onChange() {} }
   const ko = render(JoinApplicationReligionConsent, props, 'ko', '/join#application')
-  assert.match(ko, /접수일로부터 90일간 보관합니다/)
+  assert.match(ko, /온라인 종교 정보는 접수 후 90일간/)
+  assert.match(ko, /종교가 기재된 종이 원서는 지원자의 평생/)
   assert.match(ko, /동의하지 않아도 지원에 불이익이 없습니다/)
   assert.doesNotMatch(ko, /checked="|id="join-v3-religion"/)
+  assert.equal(ko.match(/type="radio"/g).length, 2)
+  assert.equal(ko.match(/required=""/g).length, 2)
+  const declined = render(JoinApplicationReligionConsent, { ...props, agreed: false, value: '비공개 응답' }, 'ko', '/join#application')
+  assert.match(declined, /checked=""/)
+  assert.doesNotMatch(declined, /비공개 응답|id="join-v3-religion"/)
   const en = render(JoinApplicationReligionConsent, { ...props, agreed: true }, 'en', '/join?lang=en#application')
-  assert.match(en, /retain it for 90 days from receipt/)
+  assert.match(en, /online answer for 90 days from receipt/)
+  assert.match(en, /paper application containing this answer is kept for the applicant’s lifetime/)
   assert.match(en, /id="join-v3-religion"/)
   assert.match(en, /maxLength="100"/i)
-  assert.doesNotMatch(en, /\brequired="/)
+  assert.equal(en.match(/required=""/g).length, 3)
 })
 
 test('religion is visible before age verification and cannot collect an ineligible answer', () => {
@@ -118,9 +133,9 @@ test('religion is visible before age verification and cannot collect an ineligib
   const pending = render(JoinApplicationReligionConsent, { ...props, eligibility: 'pending' }, 'ko', '/join#application')
   const underage = render(JoinApplicationReligionConsent, { ...props, eligibility: 'unavailable' }, 'en', '/join?lang=en#application')
 
-  assert.match(pending, /<legend>종교 \(선택\)<\/legend>/)
+  assert.match(pending, /<legend>종교 정보 제공 여부<\/legend>/)
   assert.match(pending, /생년월일을 입력하면 종교 항목을 작성할 수 있는지 확인합니다/)
-  assert.match(underage, /<legend>Religion \(optional\)<\/legend>/)
+  assert.match(underage, /<legend>Consent to share your religion<\/legend>/)
   assert.match(underage, /only available to applicants aged 14 or older/)
   assert.doesNotMatch(pending, /<input|비공개 응답/)
   assert.doesNotMatch(underage, /<input|비공개 응답/)

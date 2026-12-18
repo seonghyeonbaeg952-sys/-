@@ -70,6 +70,7 @@ const GalleryPage = lazy(() =>
 const JoinPage = lazy(() =>
   import('./pages/public/JoinPage').then((module) => ({ default: module.JoinPage })),
 )
+const PrivacyPage = lazy(() => import('./pages/public/PrivacyPage'))
 const ContactPage = lazy(() =>
   import('./pages/public/ContactPage').then((module) => ({ default: module.ContactPage })),
 )
@@ -255,6 +256,7 @@ function AppRouteContent() {
             <Route path="notices/:noticeId" element={<NoticeDetailPage />} />
             <Route path="gallery" element={<GalleryPage />} />
             <Route path="join" element={<JoinPage />} />
+            <Route path="privacy" element={<PrivacyPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>

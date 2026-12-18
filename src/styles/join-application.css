@@ -88,11 +88,12 @@ html[data-sample-language='en'] .join-application__field .sample-date-input sele
 .join-application__file-summary { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0; font-size: 14px; }
 .join-application__file-summary figcaption { min-width: 0; overflow-wrap: anywhere; }
 .join-application__photo-preview { width: 96px; height: auto; aspect-ratio: 3 / 4; flex: 0 0 auto; object-fit: contain; border: 1px solid var(--application-border); border-radius: 4px; }
-.join-application__paper-details { min-width: 0; border-block: 1px solid var(--application-border); }
-.join-application__paper-details > summary { min-height: 44px; padding-block: 12px; color: var(--application-burgundy); font-weight: 600; cursor: pointer; }
+.join-application__paper-details { min-width: 0; scroll-margin-top: 104px; border-top: 1px solid var(--application-border); }
+.join-application__paper-details > summary { min-height: 44px; padding-block: 22px 12px; color: var(--application-burgundy); font-family: var(--font-heading-kr); font-size: clamp(20px, 1.7vw, 25px); font-weight: 700; cursor: pointer; }
 .join-application__paper-details > summary:focus-visible { outline: 2px solid var(--application-burgundy); outline-offset: 3px; }
-.join-application__paper-body { display: grid; gap: 22px; padding: 8px 0 24px; }
-.join-application__paper-group > legend { margin-bottom: 12px; font-weight: 600; }
+.join-application__paper-body { display: grid; gap: 28px; padding-top: 4px; }
+.join-application__paper-group > legend { width: 100%; margin-bottom: 16px; color: var(--application-burgundy); font-size: 17px; font-weight: 600; }
+.join-application__paper-group + .join-application__paper-group > legend { padding-top: 24px; border-top: 1px solid var(--application-border); }
 .join-application__paper-wide { grid-column: 1 / -1; }
 .join-application__religion { display: grid; gap: 10px; }
 .join-application__religion > legend { margin-bottom: 8px; font-weight: 700; }
@@ -117,11 +118,15 @@ html[data-sample-language='en'] .join-application__field .sample-date-input sele
   border-color: currentColor;
   background: #f3efe7;
 }
-.join-application input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; accent-color: var(--application-burgundy); }
-.join-application__privacy { display: grid; gap: 12px; padding-top: 22px; border-top: 1px solid var(--application-border); }
+.join-application :is(input[type="checkbox"], input[type="radio"]) { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; accent-color: var(--application-burgundy); }
+.join-application__privacy { display: grid; gap: 12px; padding-top: 22px; border-top: 1px solid var(--application-border); scroll-margin-top: 104px; }
+.join-application__privacy h2 { font-family: var(--font-heading-kr); color: var(--application-burgundy); font-size: clamp(20px, 1.7vw, 25px); font-weight: 700; }
 .join-application__privacy label { display: flex; min-height: 44px; gap: 12px; align-items: flex-start; color: var(--application-muted); font-size: 14px; line-height: 24px; cursor: pointer; }
 .join-application__privacy input { margin-top: 3px; }
 .join-application__privacy strong { color: var(--application-ink); font-weight: 600; }
+.join-application__privacy-notice { font-size: 14px; line-height: 1.75; color: var(--application-muted); word-break: keep-all; overflow-wrap: anywhere; }
+.join-application__privacy-notice p + p { margin-top: 6px; }
+.join-application__privacy .privacy-policy-link { justify-self: start; }
 .join-application .join-application__primary,
 .join-application .join-application__secondary { display: inline-flex; width: 240px; max-width: 100%; min-height: 48px; align-items: center; justify-content: center; padding: 12px 16px; border: 0; border-radius: 2px; font-size: 15px; font-weight: 600; line-height: 22px; text-align: center; text-decoration: none; cursor: pointer; }
 .join-application .join-application__primary { background: var(--application-burgundy); color: var(--application-paper); }
@@ -152,7 +157,7 @@ html[data-sample-language='en'] .join-application__field .sample-date-input sele
   .join-application__container { width: calc(100% - 64px); }
   .join-application__body { grid-template-columns: minmax(0,1fr); gap: 26px; padding-bottom: 44px; }
   .join-application__heading { margin-bottom: 0; border-bottom: 0; padding-bottom: 22px; }
-  .join-application__sidebar { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 22px; }
+  .join-application__sidebar { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; }
   .join-application__sidebar button { min-height: 44px; font-size: 14px; }
 }
 @media (max-width: 720px) {
