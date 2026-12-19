@@ -132,3 +132,23 @@ pnpm build
 - 관리자 로그아웃 후 `/admin` 접근 차단
 - 공개 화면에 비공개 문의, 답변, 메모가 노출되지 않는지
 - 테스트 데이터만 삭제하거나 보관 처리했는지
+
+## 입단지원서 자동 파기
+
+운영 DB에서 `join-application-retention` 작업은 10분마다 한국 시간 기준 접수 시각에 달력상 1년을 더한 시점이 지난 지원서를 정리합니다. 2월 29일 접수분은 이듬해 2월 28일 같은 시각부터 대상입니다. 편집·보관·입단 여부는 기준일을 바꾸지 않습니다.
+
+지원서 삭제 시 비공개 테이블의 사진·추천서 원본은 외래 키로 함께 삭제됩니다. 같은 트랜잭션에서 삭제한 지원서의 입단 접수 확인 기록만 지웁니다. 예전 Storage 경로가 지원서에 남은 환경에서는 먼저 참조 관계를 확인하고 Storage API로 정리해야 합니다. 이 작업은 Storage 버킷, 관리자 기기의 다운로드 파일, 출력물을 일괄 삭제하지 않습니다.
+
+종교 정보는 기존 `join-application-religion-retention` 작업이 처리합니다. 접수 90일 후부터 열람이 차단되고 일일 작업이 만료된 답변을 삭제합니다.
+
+아래 쿼리는 개인정보를 읽지 않고 두 작업의 활성 상태와 최근 실행 결과를 점검합니다. 실패하거나 실행 이력이 끊기면 권한과 스케줄을 확인하세요. `supabase/tests/join_application_retention.sql`은 접수 데이터가 없는 격리된 테스트 DB에서만 실행합니다.
+
+```sql
+select j.jobname, j.active, j.schedule, last_run.status, last_run.end_time
+from cron.job j
+left join lateral (
+  select status, end_time from cron.job_run_details
+  where jobid = j.jobid order by runid desc limit 1
+) last_run on true
+where j.jobname in ('join-application-retention', 'join-application-religion-retention');
+```

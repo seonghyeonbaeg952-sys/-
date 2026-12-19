@@ -999,7 +999,7 @@ export function AdminJoinApplicationsPage() {
           ],
         },
       ]}
-      info="지원서 원문은 관리자만 확인합니다. 기록과 첨부파일 보호를 위해 여기서는 영구 삭제하지 않습니다. 상세의 ‘보관 처리’를 켜서 보관하고, 다시 끄면 복원됩니다."
+      info="온라인 지원서와 첨부파일은 접수 후 1년, 종교 정보는 접수 후 90일이 지나면 자동 삭제됩니다. ‘보관 처리’를 해도 삭제 시점은 바뀌지 않습니다."
       order={{ column: 'created_at', ascending: false }}
       preparePayload={preparePayload}
       validatePayload={validatePayload}
