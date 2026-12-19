@@ -71,6 +71,29 @@ function heroImage(html) {
   return html.match(/<img\b[^>]*class="size-full object-cover object-center"[^>]*>/)?.[0] ?? ''
 }
 
+test('hero photos carry the CMS description, a trimmed title, or a localized fallback', () => {
+  for (const width of [390, 834, 1440]) {
+    assert.match(heroImage(render(width)), /alt="CMS choir photo"/)
+    const missing = { ...firstSlide, image_alt: '   ', title: '  Choir rehearsal  ' }
+    assert.match(heroImage(render(width, [missing])), /alt="Choir rehearsal"/)
+    const blank = { ...missing, title: '' }
+    assert.match(heroImage(render(width, [blank])), /alt="서울모테트청소년합창단"/)
+    assert.match(heroImage(render(width, [blank], { language: 'en' })), /alt="Seoul Motet Youth Choir"/)
+  }
+})
+
+test('the shared performance caption also fits a group portrait and is announced by the selected panel only', () => {
+  for (const [language, image_alt, description] of [
+    ['ko', '함께 노래하는 서울모테트청소년합창단의 공연 장면', '공연복을 입고 함께 선 서울모테트청소년합창단 단원들'],
+    ['en', 'Seoul Motet Youth Choir singing together in concert', 'Members of Seoul Motet Youth Choir in concert attire'],
+  ]) {
+    const html = render(390, [{ ...firstSlide, image_alt }, { ...firstSlide, id: 'second', display_order: 2 }], { language })
+    assert.ok(heroImage(html).includes('alt="' + description + '"'))
+    assert.ok(html.includes('role="tabpanel" aria-label="' + description + '"'))
+    assert.match(html, /<div aria-hidden="true" class="size-full"><div[^>]*home-hero-background-image[^>]*><img\b/)
+  }
+})
+
 test('the hero shows its main wordmark and accent rule without a duplicate eyebrow', () => {
   for (const language of ['ko', 'en']) {
     const html = render(1440, [firstSlide], { language })
@@ -205,6 +228,8 @@ test('hero playback and image selection survive language changes without resetti
     await page.goto(`${origin}/__hero-controls-fixture`)
     const frames = page.locator('.home-hero-slide')
     await frames.first().locator('img').evaluate(image => image.decode())
+    assert.equal(await page.getByRole('tabpanel', { name: firstSlide.image_alt }).count(), 1)
+    assert.equal(await page.getByRole('img', { name: firstSlide.image_alt }).count(), 0)
     await page.getByRole('tab').nth(1).click()
     assert.equal(await frames.first().evaluate(el => el.classList.contains('home-hero-slide-active')), true, 'the previous photograph stays until the next one loads')
     await page.getByRole('tab').first().click()

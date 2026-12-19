@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 import { useSitePhoto } from '../../features/site-photos/useSitePhoto'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
+import { isPublicSearchPage } from '../../lib/publicSearch'
 
 type JsonLdEntry = Record<string, unknown>
 
@@ -51,8 +52,8 @@ export function SeoHead({
 }: SeoHeadProps) {
   const photo = useSitePhoto(image || defaultImagePath)
   const { enabled, isSample, language, translate, href: sampleHref } = useSampleLanguage()
-  const { pathname, search } = useLocation()
-  const isHomepageAddress = pathname === '/' && !search
+  const { pathname, search, hash } = useLocation()
+  const isSearchPage = isPublicSearchPage(pathname, search) && !(pathname === '/join' && hash === '#application')
   useEffect(() => {
     const origin = window.location.origin
     const canonicalPath = path || window.location.pathname
@@ -116,7 +117,7 @@ export function SeoHead({
     document.title = pageTitle
     setMeta('name', 'description', pageDescription)
     const pageRobots = noIndex || isSample ? 'noindex, nofollow' : 'noindex, follow'
-    if (!isHomepageAddress || noIndex || isSample) setMeta('name', 'robots', pageRobots)
+    if (!isSearchPage || noIndex || isSample) setMeta('name', 'robots', pageRobots)
     if (enabled) setMeta('property', 'og:locale', language === 'en' ? 'en_GB' : 'ko_KR')
     if (enabled) setMeta('property', 'og:site_name', displaySiteName)
     setMeta('property', 'og:title', pageTitle)
@@ -145,7 +146,7 @@ export function SeoHead({
       structuredDataScript.remove()
       restorers.reverse().forEach((restore) => restore())
     }
-  }, [description, enabled, isHomepageAddress, isSample, image, photo.src, jsonLd, language, noIndex, path, sampleHref, title, translate, type])
+  }, [description, enabled, isSearchPage, isSample, image, photo.src, jsonLd, language, noIndex, path, sampleHref, title, translate, type])
 
   return null
 }

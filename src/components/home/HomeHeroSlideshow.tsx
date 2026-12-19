@@ -23,6 +23,18 @@ type HomeHeroSlideshowProps = {
 
 type SlideState = { activeIndex: number; previousIndex: number; waiting: boolean }
 
+function heroImageAlt(slide: HeroSlide, language: 'ko' | 'en') {
+  const description = slide.image_alt?.trim()
+  // The original performance caption also accompanies a posed group portrait.
+  if (description === '함께 노래하는 서울모테트청소년합창단의 공연 장면'
+    || description === 'Seoul Motet Youth Choir singing together in concert') {
+    return language === 'en'
+      ? 'Members of Seoul Motet Youth Choir in concert attire'
+      : '공연복을 입고 함께 선 서울모테트청소년합창단 단원들'
+  }
+  return description || slide.title?.trim() || (language === 'en' ? 'Seoul Motet Youth Choir' : '서울모테트청소년합창단')
+}
+
 // The selected tab can change while the browser is still loading its photo.
 // Keep the last complete frame visible, including through fast successive taps.
 function selectSlide(current: SlideState, next: number, count: number): SlideState {
@@ -366,6 +378,7 @@ export function HomeHeroSlideshow({
 
       {renderedSlides.map((slide, index) => {
         const isActive = index === safeActiveIndex
+        const imageAlt = heroImageAlt(slide, language)
         const isOnScreen = waiting ? index === previousIndex % renderedSlides.length : isActive
         const isPrioritySlide = index === 0
         const hasImage =
@@ -378,7 +391,7 @@ export function HomeHeroSlideshow({
             aria-hidden={!isActive}
             id={hasMultipleSlides ? `${carouselId}-slide-${index}` : undefined}
             role={hasMultipleSlides ? 'tabpanel' : undefined}
-            aria-label={hasMultipleSlides ? slide.image_alt || slide.title : undefined}
+            aria-label={hasMultipleSlides ? imageAlt : undefined}
             className={[
               'home-hero-slide absolute inset-0 motion-reduce:transition-none',
               isOnScreen ? 'home-hero-slide-active' : '',
@@ -391,27 +404,29 @@ export function HomeHeroSlideshow({
                 : current)
             }}
           >
+            {/* The tab panel already announces the image description. */}
             {hasImage ? (
-              <OptimizedImage
-                alt=""
-                className="home-hero-background-image absolute inset-0 size-full !bg-none"
-                decorative
-                fallbackVariant="hero"
-                imageClassName="object-center"
-                loading={isPrioritySlide ? 'eager' : 'lazy'}
-                objectFit="cover"
-                onError={() => {
-                  setFailedImageIds((current) => {
-                    const next = new Set(current)
-                    next.add(slide.id)
-                    return next
-                  })
-                }}
-                priority={isPrioritySlide}
-                sizes={HOME_DESKTOP_HERO_IMAGE_SIZES}
-                src={slide.image_url}
-                transform={useOriginalImage ? undefined : HOME_DESKTOP_HERO_IMAGE_TRANSFORM}
-              />
+              <div aria-hidden="true" className="size-full">
+                <OptimizedImage
+                  alt={imageAlt}
+                  className="home-hero-background-image absolute inset-0 size-full !bg-none"
+                  fallbackVariant="hero"
+                  imageClassName="object-center"
+                  loading={isPrioritySlide ? 'eager' : 'lazy'}
+                  objectFit="cover"
+                  onError={() => {
+                    setFailedImageIds((current) => {
+                      const next = new Set(current)
+                      next.add(slide.id)
+                      return next
+                    })
+                  }}
+                  priority={isPrioritySlide}
+                  sizes={HOME_DESKTOP_HERO_IMAGE_SIZES}
+                  src={slide.image_url}
+                  transform={useOriginalImage ? undefined : HOME_DESKTOP_HERO_IMAGE_TRANSFORM}
+                />
+              </div>
             ) : null}
           </div>
         )

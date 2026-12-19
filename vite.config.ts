@@ -3,6 +3,7 @@ import { defineConfig, type Connect } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import deployment from './vercel.json' with { type: 'json' }
+import { publicSearchPages } from './scripts/publicSearchPages.ts'
 
 // Exercise the deployment policy locally too; keep one canonical definition.
 const securityHeaders = Object.fromEntries(deployment.headers.filter(rule => rule.source === '/(.*)').flatMap(rule =>
@@ -54,7 +55,7 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react(), tailwindcss(), {
+  plugins: [react(), tailwindcss(), publicSearchPages(), {
     name: 'smyc-local-font-headers',
     configureServer: useFontHeaders,
     configurePreviewServer: useFontHeaders,

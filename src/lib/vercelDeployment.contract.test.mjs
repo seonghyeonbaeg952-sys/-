@@ -7,6 +7,8 @@ import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+const indexable = ['/', '/spirit', '/about', '/concerts', '/notices', '/gallery', '/join', '/contact']
+const origin = 'https://seoulmotetyouthchoir.com'
 const configPath = fileURLToPath(new URL('../../vercel.json', import.meta.url))
 
 test('explicit Vite build settings target the existing SPA output', () => {
@@ -30,18 +32,13 @@ test('only main triggers automatic deployment after production release approval'
   assert.equal(config.git?.deploymentEnabled?.['**'], false)
 })
 
-test('Vercel serves the Vite entry point for public, sample, and admin deep links', () => {
-  assert.ok(existsSync(configPath), 'Vercel SPA routing configuration is missing')
-
-  const config = JSON.parse(readFileSync(configPath, 'utf8'))
-  const rewrite = config.rewrites?.find(({ source }) =>
-    ['/spirit', '/join', '/sample/spirit', '/admin/login'].every((path) =>
-      new RegExp(`^${source}$`).test(path),
-    ),
-  )
-
-  assert.ok(rewrite, 'Vercel must route public, sample, and admin deep links')
-  assert.equal(rewrite.destination, '/index.html')
+test('public documents take precedence over the shell for deep links', () => {
+  const { rewrites } = JSON.parse(readFileSync(configPath, 'utf8'))
+  const destination = path => rewrites.find(rule => new RegExp('^' + rule.source + '$').test(path))?.destination
+  for (const path of indexable.slice(1)) assert.equal(destination(path), path + '.html')
+  for (const path of ['/sample/spirit', '/admin/login', '/notices/abc', '/concerts/abc', '/privacy', '/unknown']) {
+    assert.equal(destination(path), '/app.html', path)
+  }
 })
 
 function headersFor(path) {
@@ -54,52 +51,62 @@ function headersFor(path) {
   ).flatMap(rule => rule.headers.map(({ key, value }) => [key.toLowerCase(), value])))
 }
 
-test('internal pages and site-hosted media remain out of search', () => {
-  for (const path of ['/spirit', '/about', '/about?section=members', '/join', '/contact', '/admin/login', '/index.html', '/images/brand/smyc-symbol-vector.svg']) {
-    assert.equal(headersFor(path)['x-robots-tag'], 'noindex', path)
-  }
-})
-
-test('Google, Naver, and Daum can index the canonical production homepage', async () => {
+test('all user agents get the same indexable response only on canonical public pages', async () => {
   const config = JSON.parse(readFileSync(configPath, 'utf8'))
-  assert.deepEqual(config.proxy, { entrypoint: 'search-indexing-proxy.ts', matcher: ['/'] })
-  assert.equal(headersFor('/')['x-robots-tag'], undefined, 'The generic noindex would override the crawler exceptions')
+  assert.deepEqual(config.proxy, { entrypoint: 'search-indexing-proxy.ts', matcher: indexable })
   const { default: proxy } = await import('../../search-indexing-proxy.ts')
-  const origin = 'https://seoulmotetyouthchoir.com'
-  const google = 'Mozilla/5.0 (Linux; Android 6.0.1) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
-  const inspection = 'Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)'
-  const naver = 'Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)'
-  const daum = 'Mozilla/5.0 (compatible; Daum/4.1; +https://cs.daum.net/faq/service/15/category/4118/detail/28966)'
   const request = (url, agent, method = 'GET') => proxy(new Request(url, { method, headers: { 'User-Agent': agent } }))
-  for (const agent of [google, inspection, naver, daum, 'Googlebot/2.1 (+http://www.google.com/bot.html)']) {
-    const response = request(origin, agent)
-    assert.equal(response.headers.get('X-Robots-Tag'), 'noimageindex, max-image-preview: none, max-video-preview: 0, max-snippet: 80', agent)
-    assert.match(response.headers.get('Vary') ?? '', /User-Agent/i)
-    assert.equal(response.headers.get('Cache-Control'), 'private, no-store')
-    assert.match(response.headers.get('Link') ?? '', /CormorantGaramond-Variable\.woff2/)
-    assert.match(response.headers.get('Link') ?? '', /<https:\/\/seoulmotetyouthchoir\.com\/>; rel="canonical"/)
-  }
-  for (const agent of ['Mozilla/5.0', 'bingbot/2.0', 'Googlebot-Image/1.0', 'NotGooglebot/2.1', 'GoogleOther/1.0', 'NotYeti/1.1', 'Blueno/1.0', 'Daum-Preview/1.0', 'NotDaum/4.1', '']) {
-    assert.equal(request(origin, agent).headers.get('X-Robots-Tag'), 'noindex', agent)
-  }
-  for (const agent of [google, naver, daum]) {
-    for (const url of [origin + '/?lang=en', origin + '/?lang=ko', origin + '/?anything=1', origin + '/?motionBenchmark=1', origin + '/?site-editor-preview=1', origin + '/spirit', 'https://motet-homepage.vercel.app/', 'http://seoulmotetyouthchoir.com/']) {
-      assert.equal(request(url, agent).headers.get('X-Robots-Tag'), 'noindex', url)
-      assert.equal(request(url, agent).headers.get('Link'), null, url)
+  for (const path of indexable) {
+    assert.equal(headersFor(path)['x-robots-tag'], undefined, path)
+    for (const agent of ['Mozilla/5.0', 'Googlebot/2.1', 'Google-InspectionTool/1.0', 'Yeti', 'Yeti/1.1', 'Daum/4.1', 'bingbot/2.0', '']) {
+      for (const method of ['GET', 'HEAD']) {
+        const response = request(origin + path, agent, method)
+        assert.equal(response.headers.get('X-Robots-Tag'), 'index, follow, noimageindex, max-image-preview: none, max-video-preview: 0')
+        assert.doesNotMatch(response.headers.get('Vary') ?? '', /User-Agent/i)
+      }
     }
-    assert.equal(request(origin, agent, 'POST').headers.get('X-Robots-Tag'), 'noindex')
-    assert.match(request(origin, agent, 'HEAD').headers.get('X-Robots-Tag') ?? '', /max-snippet: 80/)
+    assert.equal(request(origin + path, 'Yeti', 'POST').headers.get('X-Robots-Tag'), 'noindex')
+    for (const url of [origin + path + '?section=members', origin + path + '?section=contact#application',
+      origin + path + '?lang=en', origin + path + '?site-editor-preview=1', origin + path + '?motionBenchmark=1',
+      'https://motet-homepage.vercel.app' + path, 'http://seoulmotetyouthchoir.com' + path]) {
+      assert.equal(request(url, 'Googlebot/2.1').headers.get('X-Robots-Tag'), 'noindex', url)
+    }
+  }
+  for (const path of ['/about/', '/sample', '/admin', '/admin/login', '/sample/about', '/join.html', '/app.html',
+    '/index.html', '/privacy', '/concerts/missing', '/notices/item', '/images/brand/smyc-symbol-vector.svg', '/videos/example.mp4']) {
+    assert.equal(headersFor(path)['x-robots-tag'], 'noindex', path)
+    assert.equal(request(origin + path, 'Yeti/1.1').headers.get('X-Robots-Tag'), 'noindex')
   }
 })
 
-test('the crawlable sitemap advertises just the approved Korean homepage', () => {
+test('the sitemap and public HTML expose the same eight landing pages without JavaScript', async () => {
   const robots = readFileSync(new URL('../../public/robots.txt', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
   assert.match(robots, /^User-agent: \*\nDisallow:\n/m)
   assert.deepEqual(robots.match(/^Sitemap: .+$/gm), ['Sitemap: https://seoulmotetyouthchoir.com/sitemap.xml'])
-
   const sitemap = readFileSync(new URL('../../public/sitemap.xml', import.meta.url), 'utf8')
   assert.match(sitemap, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/)
-  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url), ['https://seoulmotetyouthchoir.com/'])
+  assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url), indexable.map(path => origin + path))
+  const { publicDocument } = await import('../../scripts/publicSearchPages.ts')
+  const template = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+  const titles = new Set()
+  const descriptions = new Set()
+  for (const path of indexable) {
+    const html = publicDocument(template, path)
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1]
+    assert.ok(title?.includes('서울모테트청소년합창단'))
+    assert.ok(description?.includes('서울모테트청소년합창단'))
+    titles.add(title)
+    descriptions.add(description)
+    assert.equal(html.match(/rel="canonical"/g)?.length, 1)
+    assert.ok(html.includes('<link rel="canonical" href="' + origin + path + '"'))
+    assert.ok(html.includes('<meta property="og:url" content="' + origin + path + '"'))
+    assert.match(html, /<div id="root">\s*<main[^>]*>[\s\S]+<h1>[^<]+<\/h1>/)
+    assert.deepEqual([...html.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href), indexable)
+    assert.doesNotMatch(html, /<form|section=members|section=contact|\/admin\b/)
+  }
+  assert.equal(titles.size, indexable.length)
+  assert.equal(descriptions.size, indexable.length)
 })
 
 test('the initial HTML identifies the official website and its publisher to search engines', () => {
@@ -211,9 +218,9 @@ test('public font and cache headers leave search policy and document routing int
     assert.equal(headersFor(path)['cache-control'], undefined, path)
   }
   const config = JSON.parse(readFileSync(configPath, 'utf8'))
-  const [spa] = config.rewrites
-  assert.equal(config.rewrites.length, 1)
-  assert.equal(spa.destination, '/index.html')
+  const spa = config.rewrites.at(-1)
+  assert.equal(config.rewrites.length, indexable.length)
+  assert.equal(spa.destination, '/app.html')
   assert.equal(new RegExp('^' + spa.source + '$').test('/fonts/missing.woff2'), false)
   for (const path of ['/robots.txt', '/sitemap.xml']) {
     assert.equal(new RegExp('^' + spa.source + '$').test(path), true)

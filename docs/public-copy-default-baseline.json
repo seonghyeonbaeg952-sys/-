@@ -15,7 +15,7 @@
   "src/components/home/ArchivePageStack.tsx": "8531b2a849020d6d7b6adb9eec625b03f9930d4bb612bb473076a8db94e78dec",
   "src/components/home/ArchivePageStackLegacy.tsx": "28c335b43c848f0da4d3ee6d93444b087e4f4cddd9a48b3ffbd85daabf05d6da",
   "src/components/home/ResponsiveArchive.tsx": "f0c27fa9271384967ddce7dc12aa094de8148e13b0c6f7987032409276a15a59",
-  "src/components/home/HomeHeroSlideshow.tsx": "fce716f0adcea933a959fe01189842ddc912ba796c1194e73c0a227ae4174157",
+  "src/components/home/HomeHeroSlideshow.tsx": "0c1aee54906c980d28b131c5e495b4cfa2f828bb02b32963d91fb1329d1a8c79",
   "src/components/home/HomePopupManager.tsx": "9713fa8e3b645800a8434b573ba7bd4db3afd681cb699fdafd2b992081baf9cf",
   "src/components/home/JoinCTA.tsx": "e71d0fad822b6551952bb7c6209af41b2e98b64eba648f935d4972649a4a3193",
   "src/components/home/JoinOpenScoreCTA.tsx": "c9a265c7ba13e5d440b0f51e2afc2eb681d02f5d3416fc54130020e25673d7aa",

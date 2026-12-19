@@ -23,6 +23,7 @@ const { HOME_CONTENT_DEFAULTS_V2 } = await vite.ssrLoadModule(
 const { resolveHomeContentForDevice, getHomeEditorFields } = await vite.ssrLoadModule('/src/lib/homeDeviceContent.ts')
 const { resolveEnglishHomeCopy } = await vite.ssrLoadModule('/src/features/sample-language/sampleEnglishCopy.ts')
 const { translateEnglish } = await vite.ssrLoadModule('/src/features/sample-language/englishRegistry.ts')
+const { SampleLanguageContext } = await vite.ssrLoadModule('/src/features/sample-language/useSampleLanguage.ts')
 
 after(async () => {
   await vite.close()
@@ -44,7 +45,7 @@ const wrapper = {
   responsiveLabel5: '이전 다섯째 항목',
 }
 
-function renderAtWidth(width, content = wrapper) {
+function renderAtWidth(width, content = wrapper, language = 'ko') {
   const originalWindow = globalThis.window
   globalThis.window = {
     innerWidth: width,
@@ -61,7 +62,10 @@ function renderAtWidth(width, content = wrapper) {
       React.createElement(
         MemoryRouter,
         null,
-        React.createElement(HomeSpiritChorusOrbit, { sections: [], wrapper: content }),
+        React.createElement(SampleLanguageContext, { value: {
+          enabled: true, isSample: false, language, setLanguage() {}, href: path => path,
+          translate: source => source, translateHome: value => value, translateData: value => value,
+        } }, React.createElement(HomeSpiritChorusOrbit, { sections: [], wrapper: content })),
       ),
     )
   } finally {
@@ -72,6 +76,23 @@ function renderAtWidth(width, content = wrapper) {
     }
   }
 }
+
+test('the mobile and tablet poster has a localized caption and stays out of the accessibility tree', () => {
+  for (const width of [390, 834]) {
+    for (const [language, caption] of [
+      ['ko', '오케스트라 뒤에서 악보를 들고 노래하는 합창단의 흑백 공연 장면'],
+      ['en', 'A black-and-white still of the choir singing from scores behind the orchestra'],
+    ]) {
+      const html = renderAtWidth(width, wrapper, language)
+      const image = html.match(/<div aria-hidden="true"><div[^>]*home-responsive-spirit__still[^>]*>(<img\b[^>]*>)/)?.[1]
+      assert.ok(image?.includes('alt="' + caption + '"'))
+      assert.ok(image.includes('src="' + wrapper.backgroundPosterUrl + '"'))
+    }
+    const custom = { ...wrapper, backgroundPosterUrl: '/replacement.webp', responsiveTitle: '새 영상 제목' }
+    assert.match(renderAtWidth(width, custom), /<img\b[^>]*alt="새 영상 제목"/)
+    assert.doesNotMatch(renderAtWidth(width, { ...wrapper, backgroundPosterUrl: '' }), /home-responsive-spirit__still/)
+  }
+})
 
 for (const width of [390, 834, 1023, 1024]) {
   test(`${width}px에서는 CMS 반응형 문구와 네 정신 구간을 표시한다`, () => {

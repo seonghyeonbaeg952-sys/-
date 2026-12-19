@@ -1,3 +1,5 @@
+import { HOME_CONTENT_DEFAULTS_V2 } from '../../constants/homeContentV2'
+import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 import { OptimizedImage } from '../common/OptimizedImage'
 import type { HomeContentV2 } from '../../types/homeContent'
 import { HomeCopy } from './HomeCopy'
@@ -10,6 +12,12 @@ type ResponsiveSpiritListProps = {
 }
 
 export function ResponsiveSpiritList({ wrapper }: ResponsiveSpiritListProps) {
+  const { language } = useSampleLanguage()
+  const posterAlt = wrapper.backgroundPosterUrl === HOME_CONTENT_DEFAULTS_V2.spiritWrapper.backgroundPosterUrl
+    ? language === 'en'
+      ? 'A black-and-white still of the choir singing from scores behind the orchestra'
+      : '오케스트라 뒤에서 악보를 들고 노래하는 합창단의 흑백 공연 장면'
+    : wrapper.responsiveTitle.trim() || wrapper.title
   const labels = [
     wrapper.responsiveLabel1,
     wrapper.responsiveLabel2,
@@ -25,14 +33,15 @@ export function ResponsiveSpiritList({ wrapper }: ResponsiveSpiritListProps) {
       id="home-responsive-spirit"
     >
       {wrapper.backgroundPosterUrl && (
-        <OptimizedImage
-          alt=""
-          decorative
-          className="home-responsive-spirit__still"
-          loading="lazy"
-          objectFit="cover"
-          src={wrapper.backgroundPosterUrl}
-        />
+        <div aria-hidden="true">
+          <OptimizedImage
+            alt={posterAlt}
+            className="home-responsive-spirit__still"
+            loading="lazy"
+            objectFit="cover"
+            src={wrapper.backgroundPosterUrl}
+          />
+        </div>
       )}
       <Container className="home-responsive-spirit__container">
         <p className="home-responsive-spirit__eyebrow">

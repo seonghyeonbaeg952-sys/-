@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "proxy": {
     "entrypoint": "search-indexing-proxy.ts",
-    "matcher": ["/"]
+    "matcher": ["/", "/spirit", "/about", "/concerts", "/notices", "/gallery", "/join", "/contact"]
   },
   "git": {
     "deploymentEnabled": {
@@ -26,7 +26,7 @@
       ]
     },
     {
-      "source": "/(.+)",
+      "source": "/((?!(?:spirit|about|concerts|notices|gallery|join|contact)$).+)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
     {
@@ -73,9 +73,16 @@
     }
   ],
   "rewrites": [
+    { "source": "/spirit", "destination": "/spirit.html" },
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/concerts", "destination": "/concerts.html" },
+    { "source": "/notices", "destination": "/notices.html" },
+    { "source": "/gallery", "destination": "/gallery.html" },
+    { "source": "/join", "destination": "/join.html" },
+    { "source": "/contact", "destination": "/contact.html" },
     {
       "source": "/((?!assets/|fonts/|fonts$).*)",
-      "destination": "/index.html"
+      "destination": "/app.html"
     }
   ]
 }
