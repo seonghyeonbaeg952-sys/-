@@ -108,24 +108,27 @@ test('paper fields open by default with only Hanja and English names optional in
   }
 })
 
-test('the required religion choice defaults to neither answer and only consent reveals a required input', () => {
+test('religion requires separate unchecked consent before a required free-text answer', () => {
   const props = { value: '', agreed: null, eligibility: 'eligible', onConsentChange() {}, onChange() {} }
   const ko = render(JoinApplicationReligionConsent, props, 'ko', '/join#application')
   assert.match(ko, /온라인 종교 정보는 접수 후 90일간/)
   assert.match(ko, /종교가 기재된 종이 원서는 지원자의 평생/)
-  assert.match(ko, /동의하지 않아도 지원에 불이익이 없습니다/)
+  assert.match(ko, /동의하지 않으면 온라인 지원서를 제출할 수 없습니다/)
+  assert.match(ko, /기독교 정신/)
   assert.doesNotMatch(ko, /checked="|id="join-v3-religion"/)
-  assert.equal(ko.match(/type="radio"/g).length, 2)
-  assert.equal(ko.match(/required=""/g).length, 2)
+  assert.equal(ko.match(/type="checkbox"/g).length, 1)
+  assert.equal(ko.match(/required=""/g).length, 1)
   const declined = render(JoinApplicationReligionConsent, { ...props, agreed: false, value: '비공개 응답' }, 'ko', '/join#application')
-  assert.match(declined, /checked=""/)
+  assert.doesNotMatch(declined, /checked=""/)
   assert.doesNotMatch(declined, /비공개 응답|id="join-v3-religion"/)
   const en = render(JoinApplicationReligionConsent, { ...props, agreed: true }, 'en', '/join?lang=en#application')
   assert.match(en, /online answer for 90 days from receipt/)
   assert.match(en, /paper application containing this answer is kept for the applicant’s lifetime/)
   assert.match(en, /id="join-v3-religion"/)
   assert.match(en, /maxLength="100"/i)
-  assert.equal(en.match(/required=""/g).length, 3)
+  assert.equal(en.match(/required=""/g).length, 2)
+  assert.match(en, /If you have no religion/)
+  assert.doesNotMatch(en, /Declining consent will not affect/)
 })
 
 test('religion is visible before age verification and cannot collect an ineligible answer', () => {
@@ -133,10 +136,11 @@ test('religion is visible before age verification and cannot collect an ineligib
   const pending = render(JoinApplicationReligionConsent, { ...props, eligibility: 'pending' }, 'ko', '/join#application')
   const underage = render(JoinApplicationReligionConsent, { ...props, eligibility: 'unavailable' }, 'en', '/join?lang=en#application')
 
-  assert.match(pending, /<legend>종교 정보 제공 여부<\/legend>/)
-  assert.match(pending, /생년월일을 입력하면 종교 항목을 작성할 수 있는지 확인합니다/)
-  assert.match(underage, /<legend>Consent to share your religion<\/legend>/)
-  assert.match(underage, /only available to applicants aged 14 or older/)
+  assert.match(pending, /<legend>종교 정보 수집·이용 동의<\/legend>/)
+  assert.match(pending, /생년월일을 입력하면 나이에 맞는 종교 정보 작성 방법을 안내합니다/)
+  assert.match(underage, /<legend>Consent to collect and use religious information<\/legend>/)
+  assert.match(underage, /complete this field on paper/)
+  assert.match(underage, /verified separate consent from a legal guardian/)
   assert.doesNotMatch(pending, /<input|비공개 응답/)
   assert.doesNotMatch(underage, /<input|비공개 응답/)
 })

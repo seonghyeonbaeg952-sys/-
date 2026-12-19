@@ -54,7 +54,7 @@ const now = new Date('2026-09-08T00:00:00Z')
 const values = {
   applicant_name: '  TEST  ', birth_date: '2010-01-01', school: ' TEST SCHOOL ',
   school_level: 'university', grade: ' 2 ', department: ' MUSIC ', gender: 'not_specified',
-  photo_file: portrait, recommendation_file: recommendation, religion_agreed: false,
+  photo_file: portrait, recommendation_file: recommendation, religion_agreed: true, religion: '  무교  ',
   paper_fields: { ...paperFields, vision: ' TEST VISION ' },
   applicant_phone: '+82 (10) 1234-5678', guardian_phone: '010-1234-5678',
   desired_parts: ['bass', 'soprano', 'bass'], motivation: ' TEST MOTIVATION ',
@@ -119,7 +119,7 @@ test('submission preserves the opaque request ID and emits normalized individual
     p_desired_parts: ['soprano', 'bass'], p_motivation: 'TEST MOTIVATION', p_privacy_agreed: true,
     p_photo: { media_type: 'image/png', base64: portraitBase64 },
     p_recommendation: { media_type: 'application/pdf', base64: btoa('%PDF-fixture') },
-    p_paper_fields: paperFields, p_religion_agreed: false, p_religion: null,
+    p_paper_fields: paperFields, p_religion_agreed: true, p_religion: '무교',
   }])
   await api.submitJoinApplication(values, joinId, submissionId, now)
   assert.equal(calls.length, 2)
@@ -135,7 +135,7 @@ test('only supplied alternate names accompany the 19 required answers and religi
   assert.equal((await api.submitJoinApplication(input, joinId, submissionId, now)).data, true)
   assert.deepEqual(calls.map(([name]) => name), ['submit_join_application_v5'])
   assert.deepEqual(calls[0][1].p_paper_fields, { ...paperFields, englishName: 'TEST APPLICANT' })
-  assert.equal(calls[0][1].p_religion, null)
+  assert.equal(calls[0][1].p_religion, '무교')
 })
 
 test('every age and consent branch uses v5 once and withholds religion without eligible consent', async () => {
@@ -144,7 +144,7 @@ test('every age and consent branch uses v5 once and withholds religion without e
   const birthday = new Date('2026-09-07T15:00:00.000Z')
   for (const [clock, religion_agreed, expectedDecision, expectedReligion] of [
     [before, null, null, null], [before, false, null, null], [before, true, null, null],
-    [birthday, false, false, null], [birthday, true, true, '가상 입력'],
+    [birthday, true, true, '가상 입력'],
   ]) {
     reset({ data: true, error: null })
     const answer = await api.submitJoinApplication({ ...input, religion_agreed }, joinId, submissionId, clock)
@@ -159,7 +159,7 @@ test('every age and consent branch uses v5 once and withholds religion without e
 
 test('a missing v5 RPC never retries an older submission contract', async () => {
   for (const answers of [
-    { religion_agreed: true, religion: '가상 입력' }, { religion_agreed: false },
+    { religion_agreed: true, religion: '가상 입력' },
     { birth_date: '2013-01-01', religion_agreed: null },
   ]) {
     for (const code of ['PGRST202', '42883']) {
@@ -186,7 +186,7 @@ test('incomplete mandatory answers cannot reach v5 or trigger a legacy submissio
   for (const changes of [
     { department: '  ' }, { grade: '' }, { school_level: '' }, { gender: '' }, { paper_fields: {} },
     { paper_fields: { ...paperFields, recommendationReason: '  ' } },
-    { religion_agreed: null }, { religion_agreed: true, religion: '  ' },
+    { religion_agreed: null }, { religion_agreed: false }, { religion_agreed: true, religion: '  ' },
     { recommendation_file: portrait },
   ]) {
     const answer = await api.submitJoinApplication({ ...values, ...changes }, joinId, submissionId, now)

@@ -20,7 +20,7 @@ const values = {
   desired_parts: ['alto', 'soprano', 'alto'], motivation: '합창에 참여하고 싶습니다.', privacy_agreed: true,
   photo_file: new File(['fixture'], '사진.jpg', { type: 'image/jpeg' }),
   recommendation_file: new File(['%PDF-fixture'], '추천서.pdf', { type: 'application/pdf' }),
-  paper_fields: paperFields, religion_agreed: false,
+  paper_fields: paperFields, religion_agreed: true, religion: '무교',
 }
 const now = new Date('2026-09-08T00:00:00Z')
 test('the initial application requires separate school, grade, gender, paper answers and both attachments', () => {
@@ -78,17 +78,20 @@ test('the religion choice becomes required at the applicant’s 14th birthday in
   assert.equal(model.canProvideJoinApplicationReligion('2012-02-29', new Date('2026-02-28T14:59:59.999Z')), false)
   assert.equal(model.canProvideJoinApplicationReligion('2012-02-29', new Date('2026-02-28T15:00:00.000Z')), true)
 })
-test('applicants aged 14 and above must explicitly accept or decline, with text required only after acceptance', () => {
+test('applicants aged 14 and above need explicit consent and a nonblank answer, including no religion', () => {
   assert.equal(model.createInitialJoinApplicationValues().religion, '')
   assert.equal(model.createInitialJoinApplicationValues().religion_agreed, null)
-  for (const religion_agreed of [null, undefined]) {
+  for (const religion_agreed of [null, undefined, false]) {
     assert.deepEqual(Object.keys(model.validateJoinApplicationValues({ ...values, religion_agreed }, now)), ['religion_agreed'])
   }
   for (const religion of [undefined, '', '  ']) {
     assert.deepEqual(Object.keys(model.validateJoinApplicationValues({ ...values, religion_agreed: true, religion }, now)), ['religion'])
   }
   assert.deepEqual(model.validateJoinApplicationValues({ ...values, religion_agreed: true, religion: '종'.repeat(100) }, now), {})
-  assert.deepEqual(model.validateJoinApplicationValues({ ...values, religion_agreed: false, religion: '종'.repeat(101) }, now), {})
+  assert.deepEqual(model.validateJoinApplicationValues({ ...values, religion_agreed: false, religion: '' }, now), {
+    religion_agreed: '종교 정보 수집 및 이용에 별도로 동의해 주세요.',
+  })
+  assert.deepEqual(model.validateJoinApplicationValues({ ...values, religion: '무교' }, now), {})
 })
 test('religion is trimmed for review only when consent and age checks pass', () => {
   assert.equal(model.getJoinApplicationReligion({ ...values, religion_agreed: false, religion: '표시하지 않음' }, now), null)

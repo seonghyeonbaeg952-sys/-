@@ -86,8 +86,12 @@ const retiredApplicationCopy: Partial<Record<JoinCopyKey, readonly string[]>> = 
     '필요한 항목만 작성해 주세요. 서명란에는 인쇄할 이름을 적어 주세요.',
     'Fill in any fields that apply. Enter only the name you want printed on a signature line.',
   ],
-  religionConsentTitle: ['종교 (선택)', 'Religion (optional)'],
+  religionConsentTitle: ['종교 (선택)', 'Religion (optional)', '종교 정보 제공 여부', 'Consent to share your religion'],
+  religionBirthDateHelp: ['생년월일을 입력하면 종교 항목을 작성할 수 있는지 확인합니다.', 'Enter your date of birth to check whether you can complete this field.'],
+  religionAgeHelp: ['종교는 만 14세 이상 지원자만 작성할 수 있습니다.', 'This field is only available to applicants aged 14 or older.'],
   religionConsentHelp: [
+    '종교 정보는 원서 작성과 입단 심사에 사용합니다. 동의하지 않아도 지원에 불이익이 없습니다.',
+    'We use this information to prepare and review your application. Declining consent will not affect your application.',
     '수집 항목은 종교입니다. 입단지원서 작성과 심사에 사용하며 접수일로부터 90일간 보관합니다. 동의하지 않아도 지원에 불이익이 없습니다.',
     'We collect your religion to prepare and review your application and retain it for 90 days from receipt. Declining consent will not affect your application.',
   ],
@@ -251,33 +255,35 @@ export function JoinApplicationReligionConsent({ value, agreed, eligibility, err
       <p className="join-application__field-help" id={`${id}-help`} role="status">
         {t(guidance)}{eligible && <> <strong>{applicationPrivacy[language].religion}</strong></>}
       </p>
-      {eligible && [true, false].map(choice => (
-        <label className="join-application__religion-consent" key={String(choice)}>
+      {eligible && (
+        <label className="join-application__religion-consent">
           <input
             aria-describedby={`${id}-help${choiceError ? ` ${id}-choice-error` : ''}`}
             aria-invalid={Boolean(choiceError)}
-            checked={agreed === choice}
+            checked={agreed === true}
+            id={`${id}-consent`}
             name="religion-consent"
-            onChange={() => onConsentChange(choice)}
+            onChange={event => onConsentChange(event.currentTarget.checked)}
             required
-            type="radio"
-            value={String(choice)}
+            type="checkbox"
           />
-          <span>{t(choice ? 'religionConsentAccept' : 'religionConsentDecline')}</span>
+          <span>{t('religionConsentAccept')}</span>
         </label>
-      ))}
+      )}
       {eligible && choiceError && <p className="join-application__field-error" id={`${id}-choice-error`}>{translate(choiceError)}</p>}
       {eligible && agreed ? (
         <ApplicationField error={error} id={id} label={t('religionField')}>
           <input
-            aria-describedby={error ? `${id}-error` : undefined}
+            aria-describedby={`${id}-hint${error ? ` ${id}-error` : ''}`}
             aria-invalid={Boolean(error)}
+            autoComplete="off"
             id={id}
             maxLength={joinApplicationReligionMaxLength}
             required
             onChange={event => onChange(event.currentTarget.value)}
             value={value}
           />
+          <p className="join-application__field-help" id={`${id}-hint`}>{t('religionHint')}</p>
         </ApplicationField>
       ) : null}
     </fieldset>
@@ -355,9 +361,11 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
   useEffect(() => {
     if (stage === 'review') reviewHeading.current?.focus()
     if (stage === 'success') successHeading.current?.focus()
-    if (stage === 'edit' && previousStage.current === 'review') document.getElementById('join-v2-name')?.focus()
+    if (stage === 'edit' && previousStage.current === 'review') {
+      document.getElementById(errors.religion_agreed ? 'join-v3-religion-consent' : 'join-v2-name')?.focus()
+    }
     previousStage.current = stage
-  }, [stage])
+  }, [stage, errors.religion_agreed])
 
   const estimatedServerNow = configState.kind === 'ready'
     ? new Date(configState.serverTime + Math.max(0, clock - configState.receivedAt))
@@ -467,6 +475,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitGuard.current || checkingPhoto || !canSubmitNow()) return
+    setClock(performance.now())
     const nextErrors = validateJoinApplicationValues(values, currentServerTime() ?? undefined)
     if (errors.photo_file) nextErrors.photo_file = errors.photo_file
     if (errors.recommendation_file) nextErrors.recommendation_file = errors.recommendation_file
@@ -492,6 +501,15 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
       setSubmitError('현재는 접수할 수 없습니다. 모집 정보를 다시 확인해 주세요.')
       return
     }
+    // A birthday in Seoul may fall between reviewing and submitting.
+    const now = currentServerTime() ?? undefined
+    const currentErrors = validateJoinApplicationValues(values, now)
+    if (currentErrors.religion_agreed) {
+      setClock(performance.now())
+      setErrors(currentErrors)
+      setStage('edit')
+      return
+    }
     submitGuard.current = true
     setSubmitting(true)
     setSubmitError(null)
@@ -500,7 +518,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
     attemptedSubmissionId.current = requestId
     setHasUnconfirmedRequest(true)
     try {
-      const result = await submitJoinApplication(values, joinInfo.id, requestId, currentServerTime() ?? undefined)
+      const result = await submitJoinApplication(values, joinInfo.id, requestId, now)
       if (result.data === true && !result.error) {
         setValues(createInitialJoinApplicationValues())
         setErrors({})
@@ -533,7 +551,7 @@ export function JoinApplicationForm({ joinInfo }: { joinInfo: JoinInfoRow }) {
     [t('desiredParts'), joinPartOptions.filter(part => values.desired_parts.includes(part.value)).map(part => translate(part.label)).join(' · ')],
     [t('motivation'), values.motivation],
     ...getJoinApplicationPaperReview(values.paper_fields, language),
-    ...(canOfferReligionConsent ? [[t('religionConsentTitle'), religionForReview ?? t('religionConsentDecline')]] : []),
+    [t('religionField'), religionForReview ?? t('religionAgeHelp')],
   ]
 
   return (

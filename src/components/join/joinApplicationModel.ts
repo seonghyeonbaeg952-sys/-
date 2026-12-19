@@ -15,7 +15,8 @@ export type JoinApplicationAttachmentKind = 'photo' | 'recommendation'
 export const joinApplicationPhotoRequiredMessage = '지원자 사진을 첨부해 주세요.'
 export const joinRecommendationRequiredMessage = '추천서 PDF를 첨부해 주세요.'
 export const joinDepartmentRequiredMessage = '대학생은 학과를 입력해 주세요.'
-export const joinReligionChoiceMessage = '종교 정보 제공 여부를 선택해 주세요.'
+export const joinReligionConsentRequiredMessage = '종교 정보 수집 및 이용에 별도로 동의해 주세요.'
+export const joinReligionRequiredMessage = '종교를 입력해 주세요.'
 export const joinApplicationReligionMaxLength = 100
 
 export const joinApplicationFileRules = {
@@ -188,10 +189,10 @@ export function validateJoinApplicationValues(values: JoinApplicationValues, now
   if (!values.motivation.trim() || values.motivation.trim().length > 5000) errors.motivation = '지원 동기를 5,000자 이내로 입력해 주세요.'
   if (values.privacy_agreed !== true) errors.privacy_agreed = '개인정보 수집 및 이용에 동의해 주세요.'
   if (canProvideJoinApplicationReligion(values.birth_date, now)) {
-    if (typeof values.religion_agreed !== 'boolean') errors.religion_agreed = joinReligionChoiceMessage
-    else if (values.religion_agreed) {
+    if (values.religion_agreed !== true) errors.religion_agreed = joinReligionConsentRequiredMessage
+    else {
       const religion = values.religion?.trim()
-      if (!religion) errors.religion = '종교를 입력하거나 동의하지 않음을 선택해 주세요.'
+      if (!religion) errors.religion = joinReligionRequiredMessage
       else if (religion.length > joinApplicationReligionMaxLength) errors.religion = '종교는 100자 이내로 입력해 주세요.'
     }
   }

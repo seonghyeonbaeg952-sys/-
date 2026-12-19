@@ -880,7 +880,8 @@ export function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
           }} type="button">{previewOpen ? '미리보기 접기' : '인쇄 미리보기'}</button>
         </div>
         <p>응시원서·자기소개서·추천서를 A4로 출력합니다. 수정한 값은 인쇄용 사본에만 적용됩니다.</p>
-        {religionLoading ? <p role="status">선택 입력 항목을 확인하고 있습니다.</p> : null}
+        <p>만 14세 미만 지원자의 종교는 법정대리인의 별도 동의를 확인한 뒤 종이 원서에만 기재해 주세요.</p>
+        {religionLoading ? <p role="status">인쇄할 종교 정보를 확인하고 있습니다.</p> : null}
         {savedReligion?.error ? <div className="flex flex-wrap items-center gap-2"><p role="alert">{savedReligion.error}</p><button className="join-application-print-button" type="button" onClick={() => setReligionRetry(value => value + 1)}>다시 불러오기</button></div> : null}
         {printError ? <p role="alert">{printError}</p> : null}
         {photoPath ? (

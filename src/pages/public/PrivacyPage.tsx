@@ -26,7 +26,7 @@ export default function PrivacyPage() {
     },
     {
       name: text('종교 정보', 'Religion'),
-      purpose: text('원서 작성과 입단 심사에 사용합니다. 제공을 거부해도 지원에 불이익이 없습니다.', 'Used to prepare and review applications. Declining has no effect on your application.'),
+      purpose: text('기독교 정신을 바탕으로 교회음악을 배우고 노래하는 합창단의 입단 심사와 원서 작성에 사용합니다. 종교가 없으면 ‘무교’라고 작성할 수 있습니다.', 'We use this information to prepare and review applications to our choir, which studies and performs church music in the Christian tradition. If you have no religion, enter “None”.'),
       retention: application.religion,
     },
     {
@@ -70,7 +70,7 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2>{text('아동과 보호자', 'Children and guardians')}</h2>
-          <p>{text('만 14세 미만 지원자는 보호자와 함께 작성해 주세요. 법정대리인 동의와 확인이 필요한 경우 신청 전에 사무국으로 연락해 주세요. 만 14세 미만의 종교 정보는 받지 않습니다.', 'Applicants under 14 should complete the form with a guardian. Contact the office before applying to arrange any required consent and verification by a legal representative. We do not collect religion from children under 14.')}</p>
+          <p>{text('만 14세 미만 지원자는 보호자와 함께 작성해 주세요. 신청 전에 사무국에 연락해 법정대리인 동의 절차를 확인해 주세요. 종교는 온라인으로 받지 않으며, 사무국이 법정대리인의 별도 동의를 확인한 뒤 종이 원서에 필수로 기재합니다.', 'Applicants under 14 should complete the form with a guardian and contact the office before applying to arrange consent. We do not collect their religion online. They must provide it on paper after the office verifies separate consent from a legal guardian.')}</p>
           <p>{text('보호자와 추천인의 정보를 적기 전에 해당 당사자에게 이용 목적과 보관 기간을 알려 주세요. 자유 서술란과 첨부파일에는 주민등록번호나 건강 정보 등 요청하지 않은 개인정보를 넣지 마세요.', 'Tell guardians and recommenders how their information will be used and kept before entering it. Please leave national ID numbers, health data and other unrequested personal details out of free text and files.')}</p>
         </section>
         <section>

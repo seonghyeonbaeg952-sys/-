@@ -40,6 +40,8 @@ declare
   birthday constant date := ((clock_timestamp() at time zone 'Asia/Seoul')::date - interval '14 years')::date;
   missing constant text := '한자명과 영문명을 제외한 추가 작성 항목을 모두 입력해 주세요.';
   retired constant text := '최신 입단지원서를 열고 필수 항목을 모두 작성해 주세요.';
+  consent_required constant text := '종교 정보 수집 및 이용에 별도로 동의해 주세요.';
+  religion_required constant text := '종교를 입력해 주세요.';
   invalid_religion constant text := '종교 항목과 별도 동의 내용을 확인해 주세요.';
   changed constant text := '같은 제출 요청의 내용이 변경되었습니다. 새 요청으로 다시 제출해 주세요.';
   answer_key text;
@@ -51,6 +53,9 @@ begin
     '01000000011', '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', null, 'female', photo, null, null);
   assert public.submit_join_application_v5(prior, guide, 'QA prior', '2009-01-01',
     '01000000011', '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', null, 'female', photo, null, null);
+  assert public.submit_join_application_v5(prior, guide, 'QA prior', '2009-01-01',
+    '01000000011', '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', null, 'female', photo, null, null, null, false),
+    'An accepted receipt without a religious answer could not be retried';
 
   begin
     perform public.submit_join_application_v2(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
@@ -79,7 +84,7 @@ begin
     begin
       perform public.submit_join_application_v5(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
         '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female',
-        photo, pdf, fields - answer_key, null, false);
+        photo, pdf, fields - answer_key, 'QA', true);
       raise exception 'Missing answer accepted: %', answer_key;
     exception when sqlstate '22023' then
       if sqlerrm <> missing then raise; end if;
@@ -100,7 +105,7 @@ begin
     begin
       perform public.submit_join_application_v5(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
         '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', sample.department,
-        'female', sample.portrait, sample.letter, sample.answers, null, false);
+        'female', sample.portrait, sample.letter, sample.answers, 'QA', true);
       raise exception 'Incomplete application accepted';
     exception when sqlstate '22023' then
       if sqlerrm <> sample.expected then raise; end if;
@@ -110,21 +115,29 @@ begin
   begin
     perform public.submit_join_application_v5(gen_random_uuid(), guide, 'QA', birthday, '01000000001',
       '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female', photo, pdf, fields);
-    raise exception 'Omitted religion choice defaulted to refusal';
+    raise exception 'An application missing the consent parameters was accepted';
   exception when sqlstate '22023' then
-    if sqlerrm <> '종교 정보 제공 여부를 선택해 주세요.' then raise; end if;
+    if sqlerrm <> consent_required then raise; end if;
   end;
   for sample in select * from (values
-    (birthday, null::text, true), (birthday, '   ', true), (birthday, 'QA', false),
-    (birthday + 1, 'QA', true), (birthday + 1, null, false)
-  ) as cases(birth, answer, agreed) loop
+    (birthday, null::text, null::boolean, consent_required),
+    (birthday, null, false, consent_required),
+    (birthday, 'QA', null, consent_required),
+    (birthday, 'QA', false, consent_required),
+    (birthday, null, true, religion_required),
+    (birthday, E' \t\n ', true, religion_required),
+    (birthday, repeat('가', 101), true, invalid_religion),
+    (birthday + 1, 'QA', true, invalid_religion),
+    (birthday + 1, null, false, invalid_religion),
+    (birthday + 1, null, true, invalid_religion)
+  ) as cases(birth, answer, agreed, expected) loop
     begin
       perform public.submit_join_application_v5(gen_random_uuid(), guide, 'QA', sample.birth, '01000000001',
         '01000000002', 'QA school', array['alto'], 'QA', true, 'high', '1', null, 'female',
         photo, pdf, fields, sample.answer, sample.agreed);
       raise exception 'Invalid age or consent accepted';
     exception when sqlstate '22023' then
-      if sqlerrm <> invalid_religion then raise; end if;
+      if sqlerrm <> sample.expected then raise; end if;
     end;
   end loop;
 
@@ -148,7 +161,7 @@ begin
     '01000000002', 'QA school', array['alto'], 'QA', true, 'middle', '1', null, 'female', photo, pdf, fields, null, null);
   assert public.submit_join_application_v5(gen_random_uuid(), guide, 'QA student', '2001-01-01', '01000000004',
     '01000000002', 'QA school', array['alto'], 'QA', true, 'university', '1', 'Music', 'female',
-    photo, pdf, fields || '{"englishName":"QA","hanjaName":"QA"}', null, false);
+    photo, pdf, fields || '{"englishName":"QA","hanjaName":"QA"}', repeat('가', 100), true);
 end $$;
 
 reset role;
@@ -162,7 +175,9 @@ begin
   assert (select count(*) from public.join_applications a join cms_intake_private.join_application_attachments f
     on f.application_id = a.id where a.join_info_id = guide) = 7;
   assert (select count(*) from public.join_applications a join cms_intake_private.join_application_religion r
-    on r.application_id = a.id where a.join_info_id = guide) = 1;
+    on r.application_id = a.id where a.join_info_id = guide) = 2;
+  assert not exists (select from public.join_applications a join cms_intake_private.join_application_religion r
+    on r.application_id = a.id where a.join_info_id = guide and a.applicant_name in ('QA minor', 'QA prior'));
   assert (select r.religion = 'QA' and r.expires_at = a.created_at + interval '2160 hours'
     from public.join_applications a join cms_intake_private.join_application_religion r on r.application_id = a.id
     where a.submission_id = '0c0de000-0000-4000-8000-000000000062');
