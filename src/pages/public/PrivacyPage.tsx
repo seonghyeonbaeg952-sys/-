@@ -49,7 +49,8 @@ export default function PrivacyPage() {
           <p>{text('서울모테트청소년합창단', 'Seoul Motet Youth Choir')}</p>
           <h1>{title}</h1>
           <p>{description}</p>
-          <p><time dateTime="2026-12-18">{text('작성일 2026년 12월 18일', 'Prepared on December 18, 2026')}</time></p>
+          <p><time dateTime="2026-12-19">{text('2026년 12월 19일 개정·시행', 'Updated and effective December 19, 2026')}</time></p>
+          <p>{text('입단 여부에 따른 종이 원서와 실물 첨부자료의 보관 기간을 명확히 했습니다.', 'We clarified how long we keep paper applications and physical attachments depending on whether the applicant joins the choir.')}</p>
         </header>
         <section>
           <h2>{text('수집 항목과 보관 기간', 'Information and retention')}</h2>
