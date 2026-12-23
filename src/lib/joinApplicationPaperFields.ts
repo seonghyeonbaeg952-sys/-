@@ -47,8 +47,14 @@ const groups = [
 export type JoinApplicationPaperFieldKey = typeof groups[number]['fields'][number]['key']
 export type JoinApplicationPaperValues = Partial<Record<JoinApplicationPaperFieldKey, string>>
 
+const optionalPaperFields = new Set<JoinApplicationPaperFieldKey>([
+  'hanjaName', 'englishName',
+  'recommendedName', 'recommendationSchool', 'recommendationGrade', 'recommendationClass',
+  'recommendationReason', 'recommendationDate', 'recommender',
+])
+
 export function isJoinApplicationPaperFieldRequired(key: JoinApplicationPaperFieldKey) {
-  return key !== 'hanjaName' && key !== 'englishName'
+  return !optionalPaperFields.has(key)
 }
 
 export const joinApplicationPaperFieldGroups: readonly {

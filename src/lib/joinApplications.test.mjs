@@ -185,7 +185,7 @@ test('incomplete mandatory answers cannot reach v5 or trigger a legacy submissio
   reset({ data: true, error: null })
   for (const changes of [
     { department: '  ' }, { grade: '' }, { school_level: '' }, { gender: '' }, { paper_fields: {} },
-    { paper_fields: { ...paperFields, recommendationReason: '  ' } },
+    { paper_fields: { ...paperFields, experience: '  ' } },
     { religion_agreed: null }, { religion_agreed: false }, { religion_agreed: true, religion: '  ' },
     { recommendation_file: portrait },
   ]) {
@@ -222,19 +222,30 @@ test('previously saved attachments remain available as bounded administrator dow
   assert.equal((await api.getJoinApplicationAttachment(submissionId, 'recommendation')).data, null)
 })
 
-test('an application missing either required attachment cannot reach the server', async () => {
+test('an application without the required photo cannot reach the server', async () => {
   reset({ data: true, error: null })
   assert.deepEqual(await api.submitJoinApplication({ ...values, photo_file: null }, joinId, submissionId), {
     data: null, error: '지원자 사진을 첨부해 주세요.',
   })
-  assert.deepEqual(await api.submitJoinApplication({ ...values, recommendation_file: null }, joinId, submissionId), {
-    data: null, error: '추천서 PDF를 첨부해 주세요.',
-  })
   assert.equal(calls.length, 0)
 })
 
+test('v5 accepts an application with no recommendation file or answers', async () => {
+  reset({ data: true, error: null })
+  const requiredAnswers = Object.fromEntries(Object.entries(paperFields).filter(([key]) => !key.startsWith('recommend')))
+  const result = await api.submitJoinApplication({
+    ...values, recommendation_file: null, paper_fields: { ...requiredAnswers, recommendationReason: '  ' },
+  }, joinId, submissionId, now)
+  assert.deepEqual(result, { data: true, error: null })
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0][0], 'submit_join_application_v5')
+  assert.equal(calls[0][1].p_recommendation, null)
+  assert.deepEqual(calls[0][1].p_paper_fields, requiredAnswers)
+  assert.ok(calls[0][1].p_photo)
+})
+
 test('the database attachment requirements return actionable errors', async () => {
-  for (const message of ['지원자 사진을 첨부해 주세요.', '추천서 PDF를 첨부해 주세요.']) {
+  for (const message of ['지원자 사진을 첨부해 주세요.', '추천서는 3MB 이하의 PDF 파일을 선택해 주세요.']) {
     reset({ data: null, error: { code: '22023', message } })
     assert.deepEqual(await api.submitJoinApplication(values, joinId, submissionId), { data: null, error: message })
   }

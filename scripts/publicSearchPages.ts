@@ -47,7 +47,7 @@ const pages: Record<PublicSearchPath, { label: string; description: string; head
     label: '입단 안내',
     description: '서울모테트청소년합창단의 모집 대상, 정기 연습, 오디션과 입단지원서 작성 절차를 안내합니다.',
     heading: '지원 전 준비할 사항',
-    body: '모집 대상과 연습 시간을 확인한 뒤 지원자와 보호자의 연락처, 학교와 학년, 지원할 성부를 준비해 주세요. 지원서에는 반명함판 사진과 추천서 PDF가 필요합니다.',
+    body: '모집 대상과 연습 시간을 확인한 뒤 지원자와 보호자의 연락처, 학교와 학년, 지원할 성부를 준비해 주세요. 반명함판 사진은 필수이며, 추천서 없이도 지원할 수 있습니다.',
   },
   '/contact': {
     label: '후원·문의',

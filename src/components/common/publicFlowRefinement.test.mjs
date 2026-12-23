@@ -76,10 +76,12 @@ test('the explicit application return goes to the guide heading, not the previou
 test('the admissions description replaces retired photo-optional defaults in both languages', () => {
   const joinInfo = { id: 'offline-fixture', title: '입단', recruitment_status: 'always', is_visible: true }
   const variants = [
-    ['ko', '* 표시된 항목을 작성해 주세요. 사진과 추천서는 선택입니다.', '한자명과 영문명만 선택 사항입니다.'],
-    ['ko', '* 표시된 항목은 필수입니다. 추천서는 선택입니다.', '반명함판 사진과 추천서 PDF를 미리 준비해 주세요.'],
-    ['en', 'Complete the fields marked *. The photo and recommendation letter are optional.', 'Only your names in Chinese characters and English are optional.'],
-    ['en', 'Fields marked * are required. The recommendation letter is optional.', 'recommendation letter (PDF) ready.'],
+    ['ko', '* 표시된 항목을 작성해 주세요. 사진과 추천서는 선택입니다.', '반명함판 사진은 필수입니다.'],
+    ['ko', '* 표시된 항목은 필수입니다. 추천서는 선택입니다.', '추천서 관련 항목과 PDF는 선택 사항입니다.'],
+    ['ko', '한자명과 영문명만 선택 사항입니다. 반명함판 사진과 추천서 PDF를 미리 준비해 주세요.', '추천서 관련 항목과 PDF는 선택 사항입니다.'],
+    ['en', 'Complete the fields marked *. The photo and recommendation letter are optional.', 'A portrait photo is required.'],
+    ['en', 'Fields marked * are required. The recommendation letter is optional.', 'recommendation details and the PDF letter are optional.'],
+    ['en', 'Only your names in Chinese characters and English are optional. Please have your ID photo and recommendation letter (PDF) ready.', 'recommendation details and the PDF letter are optional.'],
   ]
   for (const [language, retired, expected] of variants) {
     const html = render(JoinApplicationForm, { joinInfo }, language, `/join?lang=${language}#application`,
@@ -89,7 +91,7 @@ test('the admissions description replaces retired photo-optional defaults in bot
   }
 })
 
-test('paper fields open by default with only Hanja and English names optional in both languages', () => {
+test('paper fields open by default with name variants and recommendation fields optional in both languages', () => {
   const props = { values: { englishName: 'Sample Applicant' }, errors: { email: '올바른 이메일 주소를 입력해 주세요.' }, onChange() {} }
   const ko = render(JoinApplicationPaperEditor, props, 'ko', '/join#application')
   const en = render(JoinApplicationPaperEditor, props, 'en', '/join?lang=en#application')
@@ -103,7 +105,10 @@ test('paper fields open by default with only Hanja and English names optional in
     assert.match(html, /<details[^>]* open=""/)
     const fields = html.match(/<(?:input|textarea)\b[^>]+>/g)
     assert.equal(fields.length, 21)
-    assert.deepEqual(fields.filter(field => !field.includes('required=""')).map(field => field.match(/id="join-paper-(\w+)"/)[1]), ['hanjaName', 'englishName'])
+    assert.deepEqual(fields.filter(field => !field.includes('required=""')).map(field => field.match(/id="join-paper-(\w+)"/)[1]), [
+      'hanjaName', 'englishName', 'recommendedName', 'recommendationSchool', 'recommendationGrade',
+      'recommendationClass', 'recommendationReason', 'recommendationDate', 'recommender',
+    ])
     assert.doesNotMatch(html, /\bid="join-paper-(?:religion|examNumber|age|date)"/)
   }
 })

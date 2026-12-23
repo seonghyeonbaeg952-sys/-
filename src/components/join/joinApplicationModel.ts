@@ -13,7 +13,6 @@ export type JoinGender = 'female' | 'male' | 'not_specified'
 export type JoinApplicationAttachmentKind = 'photo' | 'recommendation'
 
 export const joinApplicationPhotoRequiredMessage = '지원자 사진을 첨부해 주세요.'
-export const joinRecommendationRequiredMessage = '추천서 PDF를 첨부해 주세요.'
 export const joinDepartmentRequiredMessage = '대학생은 학과를 입력해 주세요.'
 export const joinReligionConsentRequiredMessage = '종교 정보 수집 및 이용에 별도로 동의해 주세요.'
 export const joinReligionRequiredMessage = '종교를 입력해 주세요.'
@@ -178,9 +177,7 @@ export function validateJoinApplicationValues(values: JoinApplicationValues, now
   const photoError = values.photo_file
     ? getJoinApplicationFileError(values.photo_file, 'photo')
     : joinApplicationPhotoRequiredMessage
-  const recommendationError = values.recommendation_file
-    ? getJoinApplicationFileError(values.recommendation_file, 'recommendation')
-    : joinRecommendationRequiredMessage
+  const recommendationError = getJoinApplicationFileError(values.recommendation_file, 'recommendation')
   if (photoError) errors.photo_file = photoError
   if (recommendationError) errors.recommendation_file = recommendationError
   if (!validPhone(values.applicant_phone)) errors.applicant_phone = '연락 가능한 본인 전화번호를 입력해 주세요.'

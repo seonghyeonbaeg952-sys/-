@@ -80,11 +80,15 @@ const retiredApplicationCopy: Partial<Record<JoinCopyKey, readonly string[]>> = 
     'Complete the fields marked *. The photo and recommendation letter are optional.',
     '* 표시된 항목은 필수입니다. 추천서는 선택입니다.',
     'Fields marked * are required. The recommendation letter is optional.',
+    '한자명과 영문명만 선택 사항입니다. 반명함판 사진과 추천서 PDF를 미리 준비해 주세요.',
+    'Only your names in Chinese characters and English are optional. Please have your ID photo and recommendation letter (PDF) ready.',
   ],
   paperFieldsTitle: ['종이 원서 추가 항목 (선택)', 'Additional paper-form fields (optional)'],
   paperFieldsHelp: [
     '필요한 항목만 작성해 주세요. 서명란에는 인쇄할 이름을 적어 주세요.',
     'Fill in any fields that apply. Enter only the name you want printed on a signature line.',
+    '한자명과 영문명을 제외한 모든 항목을 작성해 주세요. 아직 진학하지 않은 학교나 해당 사항이 없는 경력·반은 “해당 없음”으로 적어 주세요. 서명란에는 인쇄할 이름을 적어 주세요.',
+    'Complete all fields except the names in Chinese characters and English. Enter “N/A” for schools you have not yet attended, experience or classes that do not apply. Enter the names to print on the signature lines.',
   ],
   religionConsentTitle: ['종교 (선택)', 'Religion (optional)', '종교 정보 제공 여부', 'Consent to share your religion'],
   religionBirthDateHelp: ['생년월일을 입력하면 종교 항목을 작성할 수 있는지 확인합니다.', 'Enter your date of birth to check whether you can complete this field.'],
@@ -155,15 +159,15 @@ function AttachmentField({ kind, file, error, checking, onChange }: {
   const label = t(isPhoto ? 'portraitPhoto' : 'recommendationFile')
   const inputRef = useRef<HTMLInputElement>(null)
   return (
-    <ApplicationField id={id} label={label} error={error}>
+    <ApplicationField id={id} label={label} error={error} optional={!isPhoto}>
       <div className="join-application__file-row">
         <input
           accept={joinApplicationFileRules[kind].accept}
           aria-describedby={`${id}-help${error ? ` ${id}-error` : ''}`}
           aria-invalid={Boolean(error)}
-          aria-label={label}
-          aria-required="true"
-          required={!file}
+          aria-label={isPhoto ? label : `${label} (${t('optionalField')})`}
+          aria-required={isPhoto}
+          required={isPhoto && !file}
           className="sr-only join-application__file-input"
           id={id}
           onChange={event => {

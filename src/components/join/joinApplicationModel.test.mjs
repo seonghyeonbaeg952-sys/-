@@ -5,14 +5,18 @@ import { createServer } from 'vite'
 const vite = await createServer({ configFile: false, appType: 'custom', logLevel: 'silent', server: { middlewareMode: true } })
 after(() => vite.close())
 const model = await vite.ssrLoadModule('/src/components/join/joinApplicationModel.ts')
-const paperFields = {
+const requiredPaperFields = {
   telephone: '02-123-4567', address: '예시 주소', email: 'sample@example.invalid', parentOccupation: '예시 직업',
   elementary: '예시 초등학교', middle: '예시 중학교', high: '예시 고등학교', awards: '해당 없음',
   applicantSignature: '테스트 지원자', guardianSignature: '테스트 보호자',
-  experience: '합창 활동', vision: '음악가', recommendedName: '테스트 지원자', recommendationSchool: '예시 고등학교',
+  experience: '합창 활동', vision: '음악가',
+}
+const recommendationFields = {
+  recommendedName: '테스트 지원자', recommendationSchool: '예시 고등학교',
   recommendationGrade: '2', recommendationClass: '1', recommendationReason: '예시 추천 내용',
   recommendationDate: '2026-09-07', recommender: '테스트 추천인',
 }
+const paperFields = { ...requiredPaperFields, ...recommendationFields }
 const values = {
   ...model.createInitialJoinApplicationValues(),
   applicant_name: '테스트', birth_date: '2010-01-01', school: '테스트학교', school_level: 'high', grade: '2학년',
@@ -23,20 +27,34 @@ const values = {
   paper_fields: paperFields, religion_agreed: true, religion: '무교',
 }
 const now = new Date('2026-09-08T00:00:00Z')
-test('the initial application requires separate school, grade, gender, paper answers and both attachments', () => {
+test('the application requires a portrait photo and the core applicant details', () => {
   const errors = model.validateJoinApplicationValues(model.createInitialJoinApplicationValues(), now)
   assert.deepEqual(Object.keys(errors).sort(), [
     'applicant_name', 'birth_date', 'school', 'school_level', 'grade', 'gender', 'applicant_phone', 'guardian_phone',
-    'desired_parts', 'motivation', 'privacy_agreed', 'photo_file', 'recommendation_file', ...Object.keys(paperFields),
+    'desired_parts', 'motivation', 'privacy_agreed', 'photo_file', ...Object.keys(requiredPaperFields),
   ].sort())
   assert.deepEqual(model.validateJoinApplicationValues({ ...values, photo_file: null }, now), { photo_file: '지원자 사진을 첨부해 주세요.' })
-  assert.deepEqual(model.validateJoinApplicationValues({ ...values, recommendation_file: null }, now), { recommendation_file: '추천서 PDF를 첨부해 주세요.' })
   assert.deepEqual(model.validateJoinApplicationValues(values, now), {})
 })
-test('all 19 paper answers reject missing, empty and whitespace values except for the two alternate names', () => {
+test('the recommendation PDF and details are independently optional and file checks still apply', () => {
+  const withoutLetter = { ...values, paper_fields: requiredPaperFields, recommendation_file: null }
+  assert.deepEqual(model.validateJoinApplicationValues(withoutLetter, now), {})
+  assert.deepEqual(model.validateJoinApplicationValues({ ...withoutLetter, recommendation_file: values.recommendation_file }, now), {})
+  assert.deepEqual(model.validateJoinApplicationValues({ ...withoutLetter, paper_fields: paperFields }, now), {})
+  assert.deepEqual(model.validateJoinApplicationValues({
+    ...withoutLetter, paper_fields: { ...requiredPaperFields, recommender: recommendationFields.recommender },
+  }, now), {})
+  assert.deepEqual(model.validateJoinApplicationValues({ ...withoutLetter, recommendation_file: values.photo_file }, now), {
+    recommendation_file: '추천서는 PDF 파일을 선택해 주세요.',
+  })
+  assert.deepEqual(model.validateJoinApplicationValues({ ...withoutLetter, photo_file: null }, now), {
+    photo_file: '지원자 사진을 첨부해 주세요.',
+  })
+})
+test('required paper answers reject missing, empty and whitespace values while optional answers may be blank', () => {
   assert.deepEqual(model.createInitialJoinApplicationValues().paper_fields, {})
-  const keys = Object.keys(paperFields)
-  assert.equal(keys.length, 19)
+  const keys = Object.keys(requiredPaperFields)
+  assert.equal(keys.length, 12)
   assert.deepEqual(Object.keys(model.validateJoinApplicationValues({ ...values, paper_fields: undefined }, now)).sort(), keys.sort())
   for (const key of keys) {
     for (const blank of [undefined, '', ' \t\n ']) {
@@ -46,10 +64,10 @@ test('all 19 paper answers reject missing, empty and whitespace values except fo
       assert.ok(errors[key]?.trim(), key)
     }
   }
-  for (const key of ['hanjaName', 'englishName']) {
+  for (const key of ['hanjaName', 'englishName', ...Object.keys(recommendationFields)]) {
     const paper_fields = { ...paperFields, [key]: '  ' }
     assert.deepEqual(model.validateJoinApplicationValues({ ...values, paper_fields }, now), {})
-    paper_fields[key] = 'a'.repeat(101)
+    paper_fields[key] = 'a'.repeat(key === 'hanjaName' || key === 'englishName' ? 101 : 5001)
     assert.ok(model.validateJoinApplicationValues({ ...values, paper_fields }, now)[key])
   }
 })

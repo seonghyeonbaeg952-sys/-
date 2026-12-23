@@ -36,6 +36,7 @@ const surfaces = [
 
 test('the policy distinguishes paper originals from online records in both languages', () => {
   const ko = render(h(PrivacyPage), 'ko')
+  assert.match(ko, /추천서 관련 정보.*추천서 PDF는 선택 사항입니다/)
   assert.match(ko, /온라인 지원서와 첨부파일은 접수 후 1년/)
   assert.match(ko, /불합격자의 종이 원서와 실물 첨부자료\(사진·추천서\)는 접수일부터 1년이 지나면 파기/)
   assert.match(ko, /실제로 입단한 단원의 종이 원서와 실물 첨부자료만 평생 보관/)
@@ -44,6 +45,7 @@ test('the policy distinguishes paper originals from online records in both langu
   assert.match(ko, /후원 약정 관리가 끝날 때까지/)
   assert.match(ko, /서울모테트청소년합창단 사무국/)
   const en = render(h(PrivacyPage), 'en')
+  assert.match(en, /recommendation details .*a PDF recommendation letter are optional/)
   assert.match(en, /online applications and attachments for one year/)
   assert.match(en, /unsuccessful, we destroy your paper application, photograph and recommendation letter one year after receipt/)
   assert.match(en, /these paper records for your lifetime only if you join the choir/)
