@@ -15,6 +15,8 @@ import { applicationPrivacy } from '../../content/applicationPrivacy'
 import { getJoinApplicationConfig, submitJoinApplication } from '../../lib/joinApplications'
 import { isJoinApplicationPaperFieldRequired, joinApplicationPaperFieldGroups, type JoinApplicationPaperFieldKey, type JoinApplicationPaperValues } from '../../lib/joinApplicationPaperFields'
 import { getJoinRecruitment } from '../../lib/joinRecruitment'
+import { isSchoolLevel } from '../../lib/schoolRecord'
+import { SchoolRecordEditor } from './SchoolRecordEditor'
 import type { JoinInfoRow } from '../../types/cms'
 import { TransitionLink } from '../common/TransitionLink'
 import { usePageCopy } from '../site-editor/usePageCopy'
@@ -201,7 +203,7 @@ export function JoinApplicationPaperEditor({ values, errors, onChange }: {
   onChange: (key: JoinApplicationPaperFieldKey, value: string) => void
 }) {
   const t = useJoinApplicationCopy()
-  const { language } = useSampleLanguage()
+  const { language, translate } = useSampleLanguage()
   return (
     <details className="join-application__paper-details" id="join-group-paperFieldsTitle" open>
       <summary>{t('paperFieldsTitle')}</summary>
@@ -215,6 +217,11 @@ export function JoinApplicationPaperEditor({ values, errors, onChange }: {
                 const id = paperFieldId(key)
                 const error = errors[key]
                 const required = isJoinApplicationPaperFieldRequired(key)
+                if (isSchoolLevel(key)) {
+                  return <SchoolRecordEditor key={key} level={key} id={id} label={label[language]} language={language}
+                    value={values?.[key] ?? ''} required={required} error={error && translate(error)}
+                    onChange={answer => onChange(key, answer)} />
+                }
                 const input = {
                   'aria-describedby': error ? `${id}-error` : undefined,
                   'aria-invalid': Boolean(error),

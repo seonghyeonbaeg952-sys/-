@@ -81,6 +81,48 @@
   text-align: center;
 }
 
+.join-application-original-sheet__school,
+.join-application-original-sheet__choice {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.join-application-original-sheet__school {
+  display: grid;
+  align-content: safe center;
+  font-size: 1.62cqw;
+  line-height: 1.24;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.join-application-original-sheet__school[data-school-part='name'] {
+  text-align: right;
+}
+
+.join-application-original-sheet__school[data-replace] {
+  background: white;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.join-application-original-sheet__school[data-school-part='full-name'] {
+  font-size: 1.5cqw;
+  text-wrap: balance;
+}
+
+.join-application-original-sheet__school[data-school-part='answer'] {
+  text-align: left;
+  padding-inline: 2cqw .6cqw;
+  white-space: pre-wrap;
+}
+
+.join-application-original-sheet__choice {
+  border: .14cqw solid currentColor;
+  border-radius: 50%;
+}
+
 @media screen {
   .join-application-original-sheet {
     box-shadow: 0 0 0 1px #d9d1c4;

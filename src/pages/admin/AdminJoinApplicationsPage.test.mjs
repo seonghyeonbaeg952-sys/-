@@ -26,9 +26,16 @@ const jsxRuntime = pathToFileURL(require.resolve('react/jsx-runtime')).href
 const fieldsModule = dataModule(await transpileSource('../../components/admin/join/joinApplicationOriginalSheetsFields.ts'))
 const { joinApplicationPrintGroups } = await import(fieldsModule)
 const paperFieldsModule = dataModule(await transpileSource('../../lib/joinApplicationPaperFields.ts'))
+const schoolModule = dataModule(await transpileSource('../../lib/schoolRecord.ts'))
+const schoolEditor = dataModule(replaceImports(await transpileSource('../../components/join/SchoolRecordEditor.tsx'), {
+  react: reactUrl,
+  'react/jsx-runtime': jsxRuntime,
+  '../../lib/schoolRecord': schoolModule,
+}))
 const originalsModule = dataModule(replaceImports(await transpileSource('../../components/admin/join/JoinApplicationOriginalSheets.tsx'), {
   'react/jsx-runtime': jsxRuntime,
   './joinApplicationOriginalSheetsFields': fieldsModule,
+  '../../../lib/schoolRecord': schoolModule,
   '../../../assets/join-print/application.webp': dataModule('export default "/fixture/application.webp"'),
   '../../../assets/join-print/introduction.webp': dataModule('export default "/fixture/introduction.webp"'),
   '../../../assets/join-print/recommendation.webp': dataModule('export default "/fixture/recommendation.webp"'),
@@ -40,6 +47,8 @@ const imports = {
   'react/jsx-runtime': jsxRuntime,
   '../../components/admin/AdminCrudListPage': dataModule('export function AdminCrudListPage(){ return null }'),
   '../../components/admin/join/JoinApplicationOriginalSheets': originalsModule,
+  '../../components/join/SchoolRecordEditor': schoolEditor,
+  '../../lib/schoolRecord': schoolModule,
   '../../components/admin/join/joinApplicationOriginalSheetsFields': fieldsModule,
   '../../components/admin/join/useJoinApplicationPrintPhoto': dataModule(`export function useJoinApplicationPrintPhoto(id, path, enabled) {
     return {
@@ -301,4 +310,40 @@ test('submitted supplementary answers populate the admin print edit fields and t
   const receipt = renderToStaticMarkup(module.JoinApplicationPrintDocument({ row: sample }))
   assert.match(receipt, /가상 장래희망/)
   assert.match(receipt, /모테트중학교/)
+})
+
+test('official school rows put the name, year, grade and a single choice inside their printed blanks', () => {
+  const values = Object.fromEntries(joinApplicationPrintGroups.flatMap(group => group.fields).map(({ key }) => [key, '']))
+  Object.assign(values, {
+    elementary: '2020년 서울초등학교 6학년 졸업',
+    middle: '모테트중학교 3년 (졸업 예정)',
+    high: '2026 서울대학교사범대학부설고등학교 1학년 재학 중',
+  })
+  const render = pageIndex => renderToStaticMarkup(JoinApplicationOriginalSheets({ values, pageIndex }))
+  const full = render(undefined)
+  const preview = render(0)
+  assert.ok(full.includes(preview.slice(preview.indexOf('<section'), preview.lastIndexOf('</section>'))))
+  assert.match(preview, /data-field="elementary" data-school-part="year"[^>]*>2020</)
+  assert.match(preview, /data-field="elementary" data-school-part="name"[^>]*>서울</)
+  assert.match(preview, /data-field="middle" data-school-part="grade"[^>]*>3</)
+  assert.match(preview, /data-field="high" data-school-part="full-name"[^>]*>서울대학교사범대학부설고등학교</)
+  assert.deepEqual([...preview.matchAll(/data-school-part="status" aria-label="([^"]+)"/g)].map(m => m[1]),
+    ['졸업', '졸업예정', '재학'])
+  assert.doesNotMatch(preview, />(졸업|졸업예정|재학)</)
+})
+
+test('older answers keep their own row, including missing years, unstructured text and N/A', () => {
+  const values = Object.fromEntries(joinApplicationPrintGroups.flatMap(group => group.fields).map(({ key }) => [key, '']))
+  Object.assign(values, { elementary: '졸업', middle: 'N/A', high: '검정고시 합격 (별첨)' })
+  const html = renderToStaticMarkup(JoinApplicationOriginalSheets({ values, pageIndex: 0 }))
+  assert.match(html, /data-field="elementary" data-school-part="status" aria-label="졸업"/)
+  assert.doesNotMatch(html, /data-field="elementary" data-school-part="year"/)
+  assert.match(html, /data-field="middle" data-school-part="answer" data-replace="true"[^>]*>해당 없음</)
+  assert.match(html, /data-field="high" data-school-part="answer"[^>]*>검정고시 합격 \(별첨\)</)
+  const receipt = renderToStaticMarkup(props.renderBeforeForm({
+    ...row, paper_fields: { elementary: '졸업', middle: '재학', high: '해당 없음' },
+  }))
+  assert.match(receipt, /name="elementary" value="졸업"/)
+  assert.match(receipt, /name="middle" value="모테트중학교 2학년 재학"/)
+  assert.match(receipt, /name="high" value="해당 없음"/)
 })

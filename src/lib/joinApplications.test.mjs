@@ -8,7 +8,9 @@ const compile = source => ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText
 const paperFieldsUrl = dataModule(compile(await readFile(new URL('./joinApplicationPaperFields.ts', import.meta.url), 'utf8')))
+const schoolUrl = dataModule(compile(await readFile(new URL('./schoolRecord.ts', import.meta.url), 'utf8')))
 const modelUrl = dataModule(compile(await readFile(new URL('../components/join/joinApplicationModel.ts', import.meta.url), 'utf8'))
+  .replaceAll("'../../lib/schoolRecord'", JSON.stringify(schoolUrl))
   .replace(/(['"])\.\.\/\.\.\/lib\/joinApplicationPaperFields\1/g, JSON.stringify(paperFieldsUrl)))
 const sampleGuardUrl = dataModule(compile(await readFile(new URL('./sampleSubmissionGuard.ts', import.meta.url), 'utf8')))
 const editorStylesUrl = dataModule(compile(await readFile(new URL('./siteEditorTextStyles.ts', import.meta.url), 'utf8')))

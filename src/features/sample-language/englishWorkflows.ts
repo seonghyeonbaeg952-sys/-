@@ -303,7 +303,7 @@ export const englishWorkflows: readonly TranslationEntry[] = [
   { source: '선택 취소', target: 'Remove file' },
   { source: '사진을 확인하는 중입니다.', target: 'Checking the photo.' },
   { source: '종이 원서 추가 항목', target: 'Additional paper-form fields', key: 'join.paperFieldsTitle' },
-  { source: '한자명과 영문명, 추천서 항목은 비워 두셔도 됩니다. 아직 진학하지 않은 학교나 해당 사항이 없는 경력은 “해당 없음”으로 적어 주세요. 서명란에는 인쇄할 이름을 적어 주세요.', target: 'You can leave the names in Chinese characters and English and the recommendation section blank. Enter “N/A” for schools you have not yet attended or experience that does not apply. Enter the names to print on the signature lines.', key: 'join.paperFieldsHelp' },
+  { source: '한자명과 영문명, 추천서 항목은 비워 두셔도 됩니다. 아직 진학하지 않은 학교는 “해당 없음”에 체크하세요. 경력이 없으면 “해당 없음”으로 적어 주세요. 서명란에는 인쇄할 이름을 적어 주세요.', target: 'You can leave the names in Chinese characters and English and the recommendation section blank. Select “Not applicable” for schools you have not yet attended. Enter “N/A” if you have no experience. Enter the names to print on the signature lines.', key: 'join.paperFieldsHelp' },
   { source: '종교 정보 수집·이용 동의', target: 'Consent to collect and use religious information', key: 'join.religionConsentTitle' },
   { source: '서울모테트청소년합창단은 기독교 정신을 바탕으로 교회음악을 배우고 노래합니다. 종교 정보는 원서 작성과 입단 심사에 사용합니다.', target: 'Seoul Motet Youth Choir studies and performs church music in the Christian tradition. We use religious information to prepare and review applications.', key: 'join.religionConsentHelp' },
   { source: '생년월일을 입력하면 나이에 맞는 종교 정보 작성 방법을 안내합니다.', target: 'Enter your date of birth to see how to provide your religion.', key: 'join.religionBirthDateHelp' },

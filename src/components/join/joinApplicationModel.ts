@@ -1,3 +1,4 @@
+import { formatSchoolRecord, isSchoolLevel, parseSchoolRecord } from '../../lib/schoolRecord'
 import { isJoinApplicationPaperFieldRequired, joinApplicationPaperFieldGroups, normalizeJoinApplicationPaperFields, type JoinApplicationPaperFieldKey, type JoinApplicationPaperValues } from '../../lib/joinApplicationPaperFields'
 
 export const joinPartOptions = [
@@ -95,7 +96,11 @@ export function getJoinApplicationPaperReview(values: JoinApplicationPaperValues
   for (const group of joinApplicationPaperFieldGroups) {
     for (const { key, label } of group.fields) {
       const value = paper[key]
-      if (value) rows.push([label[language], value])
+      if (!value) continue
+      const display = language === 'en' && isSchoolLevel(key)
+        ? formatSchoolRecord(parseSchoolRecord(value, key), language)
+        : value
+      rows.push([label[language], display])
     }
   }
   return rows

@@ -218,3 +218,10 @@ test('portrait preparation accepts a synthetic 3:4 PNG and rejects a square PNG 
   assert.match(square.error, /가로 3, 세로 4/)
   assert.equal(canvasCreations, 2)
 })
+
+test('the English review localizes school answers without changing the printed value', () => {
+  const fields = { elementary: '2023년 Seoul Elementary School 6학년 졸업', middle: '재학', high: '해당 없음' }
+  assert.deepEqual(model.getJoinApplicationPaperReview(fields, 'en').map(([, value]) => value),
+    ['2023 · Seoul Elementary School · Grade 6 · Graduated', 'Enrolled', 'Not applicable'])
+  assert.deepEqual(model.getJoinApplicationPaperReview(fields, 'ko').map(([, value]) => value), Object.values(fields))
+})

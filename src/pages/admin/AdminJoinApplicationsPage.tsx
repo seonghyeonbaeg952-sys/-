@@ -5,6 +5,8 @@ import { AdminCrudListPage } from '../../components/admin/AdminCrudListPage'
 import { JoinApplicationOriginalSheets } from '../../components/admin/join/JoinApplicationOriginalSheets'
 import { joinApplicationPrintGroups, type JoinApplicationPrintValues } from '../../components/admin/join/joinApplicationOriginalSheetsFields'
 import { useJoinApplicationPrintPhoto } from '../../components/admin/join/useJoinApplicationPrintPhoto'
+import { SchoolRecordEditor } from '../../components/join/SchoolRecordEditor'
+import { isSchoolLevel, prefillSchoolRecord, schoolLabels, type SchoolLevel } from '../../lib/schoolRecord'
 import { Button } from '../../components/common/Button'
 import { getJoinApplicationAttachment, getSavedJoinApplicationReligion, joinApplicationAttachmentMarkers } from '../../lib/joinApplications'
 import { joinApplicationPaperFieldGroups, normalizeJoinApplicationPaperFields } from '../../lib/joinApplicationPaperFields'
@@ -696,9 +698,11 @@ function createJoinApplicationPrintValues(row: JoinApplicationRow): JoinApplicat
   const school = row.school?.trim() ?? ''
   const grade = separateGrade ? row.grade?.trim() ?? '' : school.match(/(\d+)\s*학년/)?.[0] ?? ''
   const education = [school, separateGrade ? grade : '', getUniversityDepartment(row)].filter(Boolean).join(' ')
-  const isSchool = (level: string, label: string) => row.school_level
-    ? row.school_level === level
-    : school.includes(label)
+  const paper = normalizeJoinApplicationPaperFields(row.paper_fields)
+  function schoolRecord(level: SchoolLevel) {
+    const current = row.school_level ? row.school_level === level : school.includes(schoolLabels[level])
+    return prefillSchoolRecord(level, paper[level], current ? education : '')
+  }
   const date = printApplicationDate(row.created_at)
   const birthDate = row.birth_date ?? ''
   const ageAtApplication = Number(date.slice(0, 4)) - Number(birthDate.slice(0, 4)) - Number(date.slice(5) < birthDate.slice(5))
@@ -711,9 +715,6 @@ function createJoinApplicationPrintValues(row: JoinApplicationRow): JoinApplicat
     address: modern ? '' : row.region ?? '',
     age: date && /^\d{4}-\d{2}-\d{2}$/.test(birthDate) && ageAtApplication >= 0 ? `만 ${ageAtApplication}세` : '',
     gender, religion: '', email: modern ? '' : row.email ?? '', parentOccupation: '',
-    elementary: isSchool('elementary', '초등학교') ? education : '',
-    middle: isSchool('middle', '중학교') ? education : '',
-    high: isSchool('high', '고등학교') ? education : '',
     part: part === '미입력' ? '' : part,
     awards: modern ? '' : row.awards ?? '', date, applicantSignature: '', guardianSignature: '',
     birthDate, education, experience: modern ? '' : row.music_experience ?? '',
@@ -723,7 +724,10 @@ function createJoinApplicationPrintValues(row: JoinApplicationRow): JoinApplicat
     recommendationGrade: grade.match(/^\d+/)?.[0] ?? '',
     recommendationClass: '', recommendationReason: modern ? '' : row.recommender_reason ?? '',
     recommendationDate: '', recommender: modern ? '' : row.recommender_name ?? '',
-    ...normalizeJoinApplicationPaperFields(row.paper_fields),
+    ...paper,
+    elementary: schoolRecord('elementary'),
+    middle: schoolRecord('middle'),
+    high: schoolRecord('high'),
   }
 }
 
@@ -929,6 +933,11 @@ export function JoinApplicationDetails({ row }: { row: JoinApplicationRow }) {
               <summary className="text-sm font-semibold text-navy-deep">{group.title}</summary>
               <div className="join-application-print-editor__fields">
                 {group.fields.map(({ key, label, multiline }) => {
+                  if (isSchoolLevel(key)) {
+                    return <SchoolRecordEditor key={key} level={key} id={formId + '-' + key} language="ko"
+                      label={label} value={printValues[key]}
+                      onChange={next => setValues(current => ({ ...current, [key]: next }))} />
+                  }
                   const fieldProps = {
                     value: printValues[key],
                     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {

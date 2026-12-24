@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { parseSchoolRecord, schoolLabels, type SchoolLevel } from '../../../lib/schoolRecord'
 import applicationTemplate from '../../../assets/join-print/application.webp'
 import introductionTemplate from '../../../assets/join-print/introduction.webp'
 import recommendationTemplate from '../../../assets/join-print/recommendation.webp'
@@ -21,9 +22,6 @@ const applicationFields: readonly FieldPlacement[] = [
   ['religion', [874, 526, 282, 48]],
   ['email', [232, 591, 405, 49]],
   ['parentOccupation', [794, 591, 362, 49]],
-  ['elementary', [820, 652, 340, 50]],
-  ['middle', [820, 713, 340, 50]],
-  ['high', [820, 774, 340, 50]],
   ['part', [232, 837, 702, 44]],
   ['awards', [235, 889, 698, 241], 'ruled'],
   ['applicantSignature', [1011, 1216, 91, 41], 'centered'],
@@ -91,6 +89,47 @@ function PrintFieldValue({ placement: [field, bounds, alignment], value }: {
   )
 }
 
+// Printed positions on application.webp. The status is marked on the existing
+// option, not appended to the right of the three choices.
+const schoolRows = { elementary: 677, middle: 738, high: 799 } as const
+const statusCircles = { 졸업: [617, 44], 졸업예정: [671, 82], 재학: [763, 44] } as const
+
+function SchoolRow({ level, value }: { level: SchoolLevel; value: string }) {
+  if (!value.trim()) return null
+  const { year, school, grade, status, raw } = parseSchoolRecord(value, level)
+  const y = schoolRows[level]
+  const label = schoolLabels[level]
+
+  function slot(part: string, text: string, x: number, width: number, replace = false) {
+    return <span className="join-application-original-sheet__school" data-field={level} data-school-part={part}
+      data-replace={replace || undefined} style={placeOnSheet([x, y - 25, width, 50])}>{text}</span>
+  }
+
+  if (raw || status === '해당 없음') {
+    // Keep the school label, but clear the two unused year suffixes and choices.
+    return <>
+      {slot('year', '', 231, 119, true)}
+      {slot('answer', raw ?? status, 514, 646, true)}
+    </>
+  }
+
+  const prefix = school.endsWith(label) ? school.slice(0, -label.length).trimEnd() : ''
+  const fitsBeforeLabel = school.endsWith(label) && prefix.length <= (level === 'middle' ? 4 : 3)
+  const circle = status && statusCircles[status]
+  return (
+    <>
+      {year && slot('year', year, 263, 58)}
+      {school && (fitsBeforeLabel
+        ? slot('name', prefix, 350, level === 'middle' ? 88 : 69)
+        : slot('full-name', school, 348, 176, true))}
+      {grade && slot('grade', grade, 539, 34)}
+      {circle && <span className="join-application-original-sheet__choice" data-field={level}
+        data-school-part="status" aria-label={status} role="img"
+        style={placeOnSheet([circle[0], y - 18, circle[1], 38])} />}
+    </>
+  )
+}
+
 function PrintDate({ field, bounds, value }: {
   field: 'date' | 'recommendationDate'
   bounds: readonly [Bounds, Bounds, Bounds]
@@ -138,6 +177,9 @@ export function JoinApplicationOriginalSheets({ values, photoUrl, pageIndex }: {
         {examYear && !examYear.startsWith('202') && <PrintFieldValue placement={['examNumber', [221, 262, 65, 37], 'replacement']} value={examYear} />}
         <PrintFieldValue placement={['examNumber', [306, 262, 80, 37], 'centered']} value={examNumber?.[2] ?? values.examNumber} />
         {applicationFields.map((placement) => <PrintFieldValue key={placement[0]} placement={placement} value={values[placement[0]]} />)}
+        <SchoolRow level="elementary" value={values.elementary} />
+        <SchoolRow level="middle" value={values.middle} />
+        <SchoolRow level="high" value={values.high} />
         {printGender === 'male' && <PrintMarker bounds={[648, 536, 17, 27]} />}
         {printGender === 'female' && <PrintMarker bounds={[716, 536, 17, 27]} />}
         {!printGender && values.gender && <PrintFieldValue placement={['gender', [744, 525, 38, 47], 'centered']} value={values.gender} />}

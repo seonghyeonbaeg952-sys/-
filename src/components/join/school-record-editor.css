@@ -1,0 +1,107 @@
+.school-record {
+  --school-ink: var(--application-ink, var(--color-navy-deep));
+  --school-accent: var(--application-burgundy, var(--admin-accent, #68233a));
+  --school-rule: var(--application-border, var(--color-line-default));
+  grid-column: 1 / -1;
+  container-type: inline-size;
+  min-width: 0;
+  border-block-start: 1px solid var(--school-rule);
+  scroll-margin-block-start: 104px;
+  color: var(--school-ink);
+}
+
+.school-record__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: center;
+  margin-block: 4px;
+}
+
+.school-record__title {
+  margin-inline-end: auto;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.school-record__title [aria-hidden],
+.school-record__header button {
+  color: var(--school-accent);
+}
+
+.school-record__header button {
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.school-record__header .school-record__skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.school-record .school-record__skip input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  appearance: auto;
+  accent-color: var(--school-accent);
+}
+
+.school-record__fields {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, .85fr) minmax(0, 2.5fr) minmax(4rem, .65fr) minmax(7rem, 1.65fr);
+  gap: 12px;
+}
+
+.school-record .school-record__fields label {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--application-muted, var(--color-text-muted));
+}
+
+.school-record .school-record__fields :is(input, select) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--application-field-rule, var(--school-rule));
+  border-radius: 2px;
+  background-color: #fff;
+  color: var(--school-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.school-record__direct { grid-column: 1 / -1; }
+.school-record__fields select { appearance: auto; }
+.school-record__fields input::placeholder { color: var(--application-muted, var(--color-text-muted)); }
+.school-record :is(input, select, button):focus-visible,
+.school-record[aria-invalid="true"]:focus {
+  outline: 2px solid var(--school-accent);
+  outline-offset: 3px;
+}
+.school-record__error { margin-top: 8px; color: #9a2e2e; font-size: 14px; }
+
+@container (max-width: 580px) {
+  .school-record__fields { grid-template-columns: minmax(5.25rem, 1fr) minmax(0, 2fr); }
+  .school-record .school-record__fields :is(input, select) { padding-inline: 8px; }
+}
+
+@container (max-width: 340px) {
+  .school-record__title { width: 100%; margin-top: 10px; }
+  .school-record__header { justify-content: space-between; }
+}

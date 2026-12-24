@@ -62,7 +62,7 @@ export const pageCopyDefaults = {
     attachments: '첨부 자료', portraitPhoto: '반명함판 사진', recommendationFile: '추천서', privacyConsent: '개인정보 동의',
     portraitPhotoHelp: '가로 3 : 세로 4 비율의 사진을 첨부해 주세요. JPG 또는 PNG · 최대 2MB · 제출 시 JPG로 저장',
     recommendationHelp: 'PDF · 최대 3MB', chooseFile: '파일 선택', replaceFile: '파일 변경', removeFile: '선택 취소', checkingPhoto: '사진을 확인하는 중입니다.',
-    paperFieldsTitle: '종이 원서 추가 항목', paperFieldsHelp: '한자명과 영문명, 추천서 항목은 비워 두셔도 됩니다. 아직 진학하지 않은 학교나 해당 사항이 없는 경력은 “해당 없음”으로 적어 주세요. 서명란에는 인쇄할 이름을 적어 주세요.',
+    paperFieldsTitle: '종이 원서 추가 항목', paperFieldsHelp: '한자명과 영문명, 추천서 항목은 비워 두셔도 됩니다. 아직 진학하지 않은 학교는 “해당 없음”에 체크하세요. 경력이 없으면 “해당 없음”으로 적어 주세요. 서명란에는 인쇄할 이름을 적어 주세요.',
     religionConsentTitle: '종교 정보 수집·이용 동의', religionConsentHelp: '서울모테트청소년합창단은 기독교 정신을 바탕으로 교회음악을 배우고 노래합니다. 종교 정보는 원서 작성과 입단 심사에 사용합니다.',
     religionBirthDateHelp: '생년월일을 입력하면 나이에 맞는 종교 정보 작성 방법을 안내합니다.',
     religionAgeHelp: '만 14세 미만은 온라인에 종교를 입력하지 않습니다. 온라인 접수 후 사무국에서 법정대리인의 별도 동의를 확인한 뒤 종이 원서에 종교를 꼭 작성해 주세요.',

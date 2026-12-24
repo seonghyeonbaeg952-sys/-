@@ -103,13 +103,89 @@ test('paper fields open by default with name variants and recommendation fields 
   assert.match(en, /<textarea[^>]+id="join-paper-recommendationReason"/)
   for (const html of [ko, en]) {
     assert.match(html, /<details[^>]* open=""/)
-    const fields = html.match(/<(?:input|textarea)\b[^>]+>/g)
-    assert.equal(fields.length, 21)
+    const fields = html.match(/<(?:input|textarea)\b[^>]*id="join-paper-\w+"[^>]*>/g)
+    const schools = html.match(/<div class="school-record" role="group" id="join-paper-(?:elementary|middle|high)"[^>]*>/g)
+    assert.equal(fields.length + schools.length, 21)
+    assert.equal(schools.length, 3)
+    for (const key of ['elementary', 'middle', 'high']) {
+      assert.ok(html.includes(`type="hidden" name="${key}" value=""`))
+      assert.match(html, new RegExp(`id="join-paper-${key}-label"[^>]*>[^<]*<span aria-hidden="true">\\*`))
+    }
     assert.deepEqual(fields.filter(field => !field.includes('required=""')).map(field => field.match(/id="join-paper-(\w+)"/)[1]), [
       'hanjaName', 'englishName', 'recommendedName', 'recommendationSchool', 'recommendationGrade',
       'recommendationClass', 'recommendationReason', 'recommendationDate', 'recommender',
     ])
     assert.doesNotMatch(html, /\bid="join-paper-(?:religion|examNumber|age|date)"/)
+  }
+})
+
+test('school entries expose the separate paper fields and preserve non-standard answers', () => {
+  const values = { elementary: '2024년 예시초등학교 6학년 졸업', middle: '기타 학력 기록', high: '해당 없음' }
+  const props = { values, errors: { middle: '이 항목을 입력해 주세요.' }, onChange() {} }
+  const ko = render(JoinApplicationPaperEditor, props, 'ko', '/join#application')
+  const en = render(JoinApplicationPaperEditor, props, 'en', '/join?lang=en#application')
+  for (const html of [ko, en]) {
+    for (const value of ['2024', '예시초등학교', '6']) assert.ok(html.includes(`value="${value}"`))
+    assert.match(html, /<option value="졸업" selected=""/)
+    assert.match(html, /class="school-record__direct"[^>]*value="기타 학력 기록"/)
+    assert.match(html, /id="join-paper-middle"[^>]*aria-invalid="true" aria-describedby="join-paper-middle-error"/)
+    assert.match(html, /name="high" value="해당 없음"/)
+    assert.doesNotMatch(html, /id="join-paper-high-fields"/)
+  }
+  assert.match(ko, /학교명<input/)
+  assert.match(en, /School name<input/)
+  assert.match(en, /Expected to graduate/)
+  assert.match(en, /Not applicable/)
+})
+
+test('school history keeps the original form keys through typing, toggles and external resets', { skip: !process.env.SMYC_PLAYWRIGHT_MODULE }, async () => {
+  const entry = `
+    import { createElement as h, useState } from 'react'
+    import { createRoot } from 'react-dom/client'
+    import { SchoolRecordEditor } from '/src/components/join/SchoolRecordEditor.tsx'
+    import '/src/styles/join-application.css'
+    function Fixture() {
+      const [value, change] = useState('')
+      return h('form', { className: 'join-application' },
+        h(SchoolRecordEditor, { id:'school', label:'초등학교 학력', level:'elementary', language:'ko', required:true, value, onChange:change }),
+        h('button', { type:'button', onClick:()=>change('') }, '초기화'))
+    }
+    createRoot(document.getElementById('fixture')).render(h(Fixture))`
+  const server = await createComponentFixture(entry, '<div id="fixture"></div>', '#fixture{padding-inline:24px}')
+  let browser
+  try {
+    await server.listen()
+    const { chromium } = await import(process.env.SMYC_PLAYWRIGHT_MODULE)
+    browser = await chromium.launch({ executablePath: process.env.SMYC_PLAYWRIGHT_EXECUTABLE })
+    const page = await browser.newPage()
+    await page.goto(server.resolvedUrls.local[0] + '__component-fixture')
+    const saved = page.locator('input[name=elementary]')
+    await page.getByLabel('연도').fill('2024')
+    await page.getByLabel('학교명').fill('예시 ')
+    await page.keyboard.insertText('초등학교')
+    await page.getByLabel('학년').fill('6')
+    await page.getByLabel('학적 상태').selectOption('졸업')
+    const answer = '2024년 예시 초등학교 6학년 졸업'
+    assert.equal(await saved.inputValue(), answer)
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'school field overflow ' + width)
+    }
+    await page.getByLabel('해당 없음').check()
+    assert.equal(await saved.inputValue(), '해당 없음')
+    await page.getByLabel('해당 없음').uncheck()
+    assert.equal(await saved.inputValue(), answer)
+    await page.getByRole('button', { name: '직접 입력' }).click()
+    await page.getByRole('textbox').fill('2025년 모테트초등학교 5학년 재학')
+    await page.getByRole('button', { name: '칸별 입력' }).click()
+    assert.equal(await page.getByLabel('학교명').inputValue(), '모테트초등학교')
+    assert.equal(await page.getByLabel('학적 상태').inputValue(), '재학')
+    await page.getByRole('button', { name: '초기화' }).click()
+    assert.equal(await page.getByLabel('학년').inputValue(), '')
+    assert.equal(await saved.inputValue(), '')
+  } finally {
+    await browser?.close()
+    await server.close()
   }
 })
 
