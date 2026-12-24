@@ -10,6 +10,7 @@ import {
   getAboutSectionCopy,
   homeSpiritBookletPages,
 } from '../../constants/spiritContent'
+import { HOME_CONTENT_DEFAULTS_V2 } from '../../constants/homeContentV2'
 import type { AboutSectionRow } from '../../types/cms'
 import type { HomeContentV2 } from '../../types/homeContent'
 import { Button } from '../common/Button'
@@ -33,6 +34,20 @@ type OrbitHeadlineStyle = CSSProperties & {
 }
 
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
+
+const defaultFilm = HOME_CONTENT_DEFAULTS_V2.spiritWrapper
+
+function prefersLargeFilm() {
+  if (typeof window === 'undefined') return false
+  const connection = (window.navigator as Navigator & {
+    connection?: { saveData?: boolean; effectiveType?: string }
+  } | undefined)?.connection
+  if (connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType ?? '')) return false
+
+  // object-fit: cover scales the film to fill both axes, including high-DPI displays.
+  const density = window.devicePixelRatio || 1
+  return window.innerWidth * density > 1600 || window.innerHeight * density > 900
+}
 
 const movementLabels = [
   '이름',
@@ -87,6 +102,12 @@ function HomeSpiritChorusOrbitDesktop({
   const { copy: copyText } = useSiteEditor()
   const sectionRef = useRef<HTMLElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
+  // Keep playback uninterrupted if the user resizes the window or changes zoom.
+  const [largeDisplay] = useState(prefersLargeFilm)
+  const useLargeFilm = largeDisplay && wrapper.backgroundVideoUrl === defaultFilm.backgroundVideoUrl
+  const poster = useLargeFilm && wrapper.backgroundPosterUrl === defaultFilm.backgroundPosterUrl
+    ? '/videos/spirit/spirit-cinematic-orbit-1440p.webp'
+    : wrapper.backgroundPosterUrl
   const [playing, setPlaying] = useState(false)
   const [videoFailed, setVideoFailed] = useState(false)
   const [playIntent, setPlayIntent] = useState<boolean | null>(null)
@@ -245,11 +266,12 @@ function HomeSpiritChorusOrbitDesktop({
           onPause={() => setPlaying(false)}
           onLoadedData={() => setVideoFailed(false)}
           playsInline
-          poster={wrapper.backgroundPosterUrl}
+          poster={poster}
           preload="metadata"
           ref={videoRef}
           tabIndex={-1}
         >
+          {useLargeFilm && <source src="/videos/spirit/spirit-cinematic-orbit-1440p.mp4" type="video/mp4" />}
           <source src={wrapper.backgroundVideoUrl} type="video/mp4" onError={() => setVideoFailed(true)} />
         </video>
         <span className="home-spirit-chorus-orbit__video-scrim" />
@@ -435,5 +457,5 @@ export function HomeSpiritChorusOrbit(props: HomeSpiritChorusOrbitProps) {
     return <ResponsiveSpiritList wrapper={props.wrapper} />
   }
 
-  return <HomeSpiritChorusOrbitDesktop {...props} />
+  return <HomeSpiritChorusOrbitDesktop key={props.wrapper.backgroundVideoUrl} {...props} />
 }

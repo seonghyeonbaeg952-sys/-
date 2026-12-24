@@ -45,11 +45,12 @@ const wrapper = {
   responsiveLabel5: '이전 다섯째 항목',
 }
 
-function renderAtWidth(width, content = wrapper, language = 'ko') {
+function renderAtWidth(width, content = wrapper, language = 'ko', display = {}) {
   const originalWindow = globalThis.window
   globalThis.window = {
     innerWidth: width,
     innerHeight: 900,
+    ...display,
     matchMedia() {
       return {
         matches: false,
@@ -150,3 +151,29 @@ for (const width of [1440]) {
     assert.ok(!markup.includes('편집한 합창단 정신'))
   })
 }
+
+test('large, tall and high-density desktops get the sharper film with the original as a fallback', () => {
+  for (const [width, display] of [[1904, {}], [1440, { innerHeight: 940 }], [1440, { devicePixelRatio: 2 }]]) {
+    const html = renderAtWidth(width, wrapper, 'ko', display)
+    assert.match(html, /poster="[^"]*1440p\.webp"/)
+    assert.deepEqual([...html.matchAll(/<source src="([^"]+)"/g)].map(m => m[1]), [
+      '/videos/spirit/spirit-cinematic-orbit-1440p.mp4', wrapper.backgroundVideoUrl,
+    ])
+  }
+  assert.doesNotMatch(renderAtWidth(1440), /1440p\./)
+  for (const connection of [{ saveData: true }, { effectiveType: '3g' }]) {
+    const html = renderAtWidth(1920, wrapper, 'ko', { navigator: { connection } })
+    assert.doesNotMatch(html, /1440p\./)
+    assert.ok(html.includes(wrapper.backgroundVideoUrl))
+  }
+})
+
+test('the high-resolution variant never replaces custom CMS films or poster images', () => {
+  const changed = { ...wrapper, backgroundPosterUrl: '/poster.webp', backgroundVideoUrl: '/custom.mp4' }
+  const html = renderAtWidth(1920, changed)
+  assert.doesNotMatch(html, /spirit-cinematic-orbit/)
+  assert.ok(html.includes('poster="/poster.webp"') && html.includes('src="/custom.mp4"'))
+  const posterOnly = renderAtWidth(1920, { ...wrapper, backgroundPosterUrl: '/poster.webp' })
+  assert.ok(posterOnly.includes('1440p.mp4') && posterOnly.includes('poster="/poster.webp"'))
+  for (const width of [390, 834]) assert.doesNotMatch(renderAtWidth(width, wrapper, 'ko', { devicePixelRatio: 3 }), /1440p\.|<video/)
+})
