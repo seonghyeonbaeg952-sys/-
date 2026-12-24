@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react'
 import { Button } from '../../components/common/Button'
 import { Container } from '../../components/common/Container'
 import { ErrorState } from '../../components/common/ErrorState'
+import { homeSearchDescription } from '../../lib/publicSearch'
 import { SeoHead } from '../../components/common/SeoHead'
 import { StaffFlowRail } from '../../components/common/StaffFlowRail'
 import {
@@ -140,7 +141,7 @@ export function HomePage({
   const viewport = useHomeResponsiveViewport()
   const editor = useSiteEditor()
   const documents = editor.sourceDocuments ?? editor.documents
-  const { translateHome } = useSampleLanguage()
+  const { language, translateHome } = useSampleLanguage()
   const homeData = useHomeData()
   const {
     aboutSections,
@@ -195,7 +196,7 @@ export function HomePage({
   return (
     <>
       <SeoHead
-        description={homeContent.heroSupplement.fallbackDescription}
+        description={language === 'en' ? homeContent.heroSupplement.fallbackDescription : homeSearchDescription}
         image={seoSlide?.image_url}
         jsonLd={choirSocialStructuredData}
         path="/"

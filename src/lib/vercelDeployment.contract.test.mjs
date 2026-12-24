@@ -96,6 +96,8 @@ test('the sitemap and public HTML expose the same eight landing pages without Ja
     const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1]
     assert.ok(title?.includes('서울모테트청소년합창단'))
     assert.ok(description?.includes('서울모테트청소년합창단'))
+    assert.ok(description.length <= 80, path + ' should fit Naver’s 80-character recommendation')
+    assert.ok(html.includes('<meta property="og:description" content="' + description + '" />'))
     titles.add(title)
     descriptions.add(description)
     assert.equal(html.match(/rel="canonical"/g)?.length, 1)

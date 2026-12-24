@@ -66,6 +66,7 @@ function loadProductionModule(path) {
     structuredClone, URL, URLSearchParams, TextDecoder, TextEncoder,
     window: { location: { origin: 'https://layout-regression.invalid', pathname: '/', search: '' } },
     require(specifier) {
+      if (specifier.endsWith('.css')) return {}
       if (specifier === 'react') return {
         ...React,
         useMemo: factory => factory(),

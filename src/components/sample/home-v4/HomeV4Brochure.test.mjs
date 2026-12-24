@@ -18,14 +18,14 @@ const { HomeV4PerformanceCarousel } = await vite.ssrLoadModule(
 const { SampleLanguageContext } = await vite.ssrLoadModule('/src/features/sample-language/useSampleLanguage.ts')
 const component = await readFile(new URL('./HomeV4PerformanceCarousel.tsx', import.meta.url), 'utf8')
 
-function render(language, program = []) {
+function render(language, program = [], poster = 'https://example.org/spring.webp') {
   const locale = {
     enabled: true, language, isSample: false,
     href: path => path, translate: text => text,
   }
   const concert = {
     id: 'spring', title: '봄 연주회 · Spring Voices', date: '2099-03-24',
-    time: '19:00', location: 'Spring Hall', poster_url: 'https://example.org/spring.webp',
+    time: '19:00', location: 'Spring Hall', poster_url: poster,
     program, description: '', is_visible: true,
   }
   return renderToStaticMarkup(createElement(MemoryRouter, null,
@@ -89,4 +89,11 @@ test('opening excludes the cover, Escape closes and returns focus to the persist
   assert.match(component, /if \(open && event\.key === 'Escape'\)\s*\{\s*setOpen\(false\)\s*toggle\.current\?\.focus\(\{ preventScroll: true \}\)/)
   assert.match(component, /ref=\{toggle\}\s*className="concert-folio__switch"[\s\S]*?aria-expanded=\{open\}[\s\S]*?setOpen\(!open\)/)
   assert.match(component, /'Close brochure' : '브로슈어 접기'/)
+})
+
+test('the cover describes the actual poster or the choir photo when there is no poster', () => {
+  assert.match(render('ko'), /alt="봄 연주회 · Spring Voices 공연 포스터"/)
+  assert.match(render('en'), /alt="Poster for 봄 연주회 · Spring Voices"/)
+  assert.match(render('ko', [], null), /alt="서울모테트청소년합창단 연주 모습"/)
+  assert.match(render('en', [], null), /alt="Seoul Motet Youth Choir in concert"/)
 })

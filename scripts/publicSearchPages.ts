@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
-import { publicSearchOrigin, publicSearchPaths, type PublicSearchPath } from '../src/lib/publicSearch.ts'
+import { homeSearchDescription, publicSearchOrigin, publicSearchPaths, type PublicSearchPath } from '../src/lib/publicSearch.ts'
 
 // The initial document must stand on its own when the module graph cannot load.
 // Keep this copy independent of private CMS data and time-sensitive announcements.
@@ -9,7 +9,7 @@ const siteName = '서울모테트청소년합창단'
 const pages: Record<PublicSearchPath, { label: string; description: string; heading: string; body: string }> = {
   '/': {
     label: '홈',
-    description: '서울모테트청소년합창단(Seoul Motet Youth Choir)은 2014년 서울에서 창단한 청소년 합창단입니다. 정기연주회와 국내외 공연 소식, 단원 모집과 입단 절차를 안내합니다.',
+    description: homeSearchDescription,
     heading: '연습과 무대',
     body: '청소년과 대학생이 정기 연습에서 발성과 악보 읽기를 배우고, 서로 다른 성부의 소리를 들으며 합창곡을 익힙니다. 서울모테트음악재단과 함께 교회음악과 클래식 합창곡을 무대에 올리고 국내외 연주자들과 교류합니다.',
   },

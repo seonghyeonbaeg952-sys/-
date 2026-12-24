@@ -294,7 +294,7 @@ export function HomeV4SampleHeader({
             src="/images/brand/smyc-logo-transparent.png"
           />
           <HomeV4SampleImage
-            alt=""
+            alt={copyText("common", "common.fixed.HomeV4SampleHeader.9bb6e639c7", "서울모테트청소년합창단")}
             className="home-v4-brand__symbol"
             fallbackLabel={copyText("common", "common.fixed.HomeV4SampleHeader.d9399485e9", "SMYC")}
             src="/images/brand/smyc-symbol-vector.svg"

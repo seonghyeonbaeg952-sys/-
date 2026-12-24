@@ -40,9 +40,11 @@ function ConcertFolio({ concert }: { concert: Concert }) {
   const dateText = workflowDate(concert.date, formatKoreanDate(concert.date), english, true)
   const parts = getConcertTitleParts(concert.title)
   const image = poster && poster !== failedUrl ? (
-    <img src={poster} loading="lazy" alt="" onError={() => setFailedUrl(poster)} />
+    <img src={poster} loading="lazy" alt={english ? `Poster for ${concert.title}` : `${concert.title} 공연 포스터`}
+      onError={() => setFailedUrl(poster)} />
   ) : (
-    <SiteImage alt="" src="/images/home-v6/hero-performance.jpg" />
+    <SiteImage alt={english ? 'Seoul Motet Youth Choir in concert' : '서울모테트청소년합창단 연주 모습'}
+      src="/images/home-v6/hero-performance.jpg" />
   )
 
   return (
