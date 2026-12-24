@@ -2,8 +2,27 @@ import { getNoticeExternalUrl } from './noticeResources'
 
 export const textBlockTypes = ['paragraph', 'heading', 'subheading', 'quote', 'callout', 'bullet', 'numbered'] as const
 export type TextBlockType = typeof textBlockTypes[number]
+export const noticeTextColors = ['#211d20', '#68233a', '#b42318', '#9a4712', '#166047', '#184c89', '#593a91', '#4b5563']
+export const noticeTextSizes = [12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48]
+export type NoticeRun = {
+  text: string
+  bold?: boolean
+  italic?: boolean
+  underline?: boolean
+  strike?: boolean
+  highlight?: boolean
+  color?: string
+  size?: number
+}
+export type NoticeTextBlock = {
+  type: TextBlockType
+  text: string
+  align?: 'left' | 'center' | 'right' | 'justify'
+  // A missing array identifies older notices whose text may contain ** and ==.
+  runs?: NoticeRun[]
+}
 export type NoticeBlock =
-  | { type: TextBlockType; text: string }
+  | NoticeTextBlock
   | { type: 'image'; url: string; alt: string; caption: string }
   | { type: 'link'; url: string; text: string }
   | { type: 'divider' }
@@ -28,13 +47,39 @@ function isNoticeBlock(value: unknown): value is NoticeBlock {
     : textBlockTypes.some(type => type === value.type)
 }
 
+function cleanRun(run: NoticeRun): NoticeRun {
+  const result: NoticeRun = { text: run.text }
+  for (const mark of ['bold', 'italic', 'underline', 'strike', 'highlight'] as const) {
+    if (run[mark] === true) result[mark] = true
+  }
+  if (typeof run.color === 'string' && noticeTextColors.includes(run.color)) result.color = run.color
+  if (typeof run.size === 'number' && noticeTextSizes.includes(run.size)) result.size = run.size
+  return result
+}
+
+function cleanTextBlock({ type, text, align, runs }: NoticeTextBlock): NoticeTextBlock {
+  const result: NoticeTextBlock = { type, text }
+  if (align === 'left' || align === 'center' || align === 'right' || align === 'justify') result.align = align
+  if (runs !== undefined) {
+    // The plain text is authoritative. Damaged formatting must never replace it
+    // or cause the editor, search index and public page to show different text.
+    result.runs = Array.isArray(runs) && runs.every(run => typeof run?.text === 'string')
+      && runs.map(run => run.text).join('') === text
+      ? runs.filter(run => run.text).map(cleanRun)
+      : text ? [{ text }] : []
+  }
+  return result
+}
+
 function decodeArticle(value: string): NoticeArticleData | undefined {
   if (typeof value !== 'string' || !value.startsWith(prefix)) return
   try {
     const input = JSON.parse(value.slice(prefix.length))
     if (typeof input?.summary === 'string' && typeof input.importantUntil === 'string'
       && Array.isArray(input.blocks) && input.blocks.length <= noticeBlockLimit && input.blocks.every(isNoticeBlock)) {
-      return { summary: input.summary, importantUntil: input.importantUntil, blocks: input.blocks }
+      const blocks = input.blocks.map((block: NoticeBlock) =>
+        block.type === 'link' || block.type === 'image' || block.type === 'divider' ? block : cleanTextBlock(block))
+      return { summary: input.summary, importantUntil: input.importantUntil, blocks }
     }
   } catch {
     // A legacy text notice can also start with the marker.
@@ -48,7 +93,7 @@ export function editNoticeArticle(value: string): NoticeArticleData {
 export function encodeNoticeArticle(article: NoticeArticleData) {
   const [first] = article.blocks
   if (article.blocks.length === 1 && first.type === 'paragraph' && !article.summary && !article.importantUntil
-    && !first.text.trimStart().startsWith(prefix) && !first.text.match(inlinePattern)) return first.text
+    && !first.align && !first.runs && !first.text.trimStart().startsWith(prefix) && !first.text.match(inlinePattern)) return first.text
   return prefix + JSON.stringify(article)
 }
 
@@ -83,11 +128,11 @@ export function displayNoticeArticle(article: NoticeArticleData, staged?: Readon
         blocks.push({ type: 'image', url, alt: block.alt, caption: block.caption })
       }
     } else if (block.type === 'divider') blocks.push({ type: 'divider' })
-    else if (block.text.trim()) {
-      if (block.type === 'link') {
-        const url = getNoticeExternalUrl(block.url)
-        if (url) blocks.push({ type: 'link', url, text: block.text })
-      } else blocks.push({ type: block.type, text: block.text })
+    else if (block.type === 'link') {
+      const url = getNoticeExternalUrl(block.url)
+      if (url && block.text.trim()) blocks.push({ type: 'link', url, text: block.text })
+    } else if (block.text.trim() || (block.type === 'paragraph' && block.runs)) {
+      blocks.push(cleanTextBlock(block))
     }
   }
   return {
@@ -129,11 +174,19 @@ export function noticeTextRuns(text: string) {
   return runs
 }
 
+export function noticeBlockRuns(block: NoticeTextBlock): NoticeRun[] {
+  return block.runs ?? noticeTextRuns(block.text).map(({ text, mark }) => {
+    if (mark === '**') return { text, bold: true }
+    if (mark === '==') return { text, highlight: true }
+    return { text }
+  })
+}
+
 export function noticeArticleText(article: NoticeArticleData) {
   return article.blocks.map(block => {
     if (block.type === 'divider') return ''
     if (block.type === 'image') return block.caption || block.alt
     if (block.type === 'link') return block.text
-    return noticeTextRuns(block.text).map(run => run.text).join('')
+    return block.runs ? block.text : noticeTextRuns(block.text).map(run => run.text).join('')
   }).filter(Boolean).join('\n\n')
 }

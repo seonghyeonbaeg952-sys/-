@@ -14,6 +14,7 @@ import { GalleryPreview } from '../../components/home/GalleryPreview'
 import { HomeFlowProvider } from '../../components/home/HomeFlowProvider'
 import { HomeHeroIntroOverlay } from '../../components/home/HomeHeroIntroOverlay'
 import { HomeHeroSlideshow } from '../../components/home/HomeHeroSlideshow'
+import { HomeNoticeLine } from '../../components/home/HomeNoticeLine'
 import { HomePopupManager } from '../../components/home/HomePopupManager'
 import {
   HomeSpiritScoreBook,
@@ -170,6 +171,7 @@ export function HomePage({
     ? gallery.filter((image) => image.id !== aboutVisualImage.id)
     : gallery
   const [nextConcert] = selectUpcomingConcerts(concerts.filter(concert => concert.status !== 'closed'), { limit: 1 })
+  const noticeLine = <HomeNoticeLine notices={notices} />
   const seoSlide = [...heroSlides]
     .filter((slide) => slide.is_visible && slide.image_url.trim())
     .sort((first, second) => first.display_order - second.display_order)[0]
@@ -222,7 +224,10 @@ export function HomePage({
               enabled={mode === 'section-flow-sample'}
               tone="warm"
             >
+              {/* Desktop quick links overlap the hero. Smaller screens list them below it. */}
+              {viewport !== 'desktop' && noticeLine}
               <FloatingInfoCards cards={homeContent.quickActions.items} concert={nextConcert} />
+              {viewport === 'desktop' && noticeLine}
               {homeData.error ? (
                 <Container className="relative z-30 py-6">
                   <ErrorState

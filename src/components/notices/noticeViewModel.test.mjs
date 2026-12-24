@@ -54,6 +54,28 @@ test('importance, category and search are intersected; an unmatched filter retur
   assert.deepEqual(filterNotices([], { query: '', category: 'all', importantOnly: false }), [])
 })
 
+test('category and pinned counts predict a single filter change and never disclose hidden entries', () => {
+  const rows = Object.freeze([
+    notice('recruit', { category: 'join', is_important: true }),
+    notice('recruit2', { category: 'join' }),
+    notice('show', { category: 'concert', is_important: true }),
+    notice('news', { category: 'news', content: '연주 사진' }),
+    notice('private', { category: 'press', is_important: true, is_visible: false }),
+  ])
+  for (const category of ['all', 'join', 'news', 'press']) {
+    for (const importantOnly of [true, false]) {
+      const filters = { query: '연습장소', category, importantOnly, sort: 'newest' }
+      const { results, categories, counts, importantCount } = model.noticeBrowseResults(rows, filters)
+      assert.deepEqual(results, model.filterNotices(rows, filters))
+      assert.deepEqual([...categories], ['join', 'concert', 'news'])
+      for (const key of ['all', ...categories]) {
+        assert.equal(counts.get(key) ?? 0, model.filterNotices(rows, { ...filters, category: key }).length)
+      }
+      assert.equal(importantCount, model.filterNotices(rows, { ...filters, importantOnly: true }).length)
+    }
+  }
+})
+
 test('CMS category labels work in list and detail, with safe unknown-category fallback', async () => {
   const { getNoticeCategoryLabel, isNoticeCategory } = await loadModel()
   for (const [value, label] of [['notice', '공지'], ['join', '모집'], ['concert', '공연'], ['rehearsal', '연습'], ['press', '보도자료'], ['news', '소식']]) {
@@ -136,4 +158,20 @@ test('resource metadata counts each published link once and excludes article ima
   const article = { blocks: [{ type: 'link', url }, { type: 'link', url: url + '/2' }, { type: 'image', url: url + '/photo' }] }
   assert.equal(model.noticeLinkCount(notice('text')), 0)
   assert.equal(model.noticeLinkCount(notice('links', { article, external_url: url })), 2)
+})
+
+test('one public notice needs no duplicate category or priority choices, while deep links stay reversible', () => {
+  const rows = [notice('first', { category: 'notice', is_important: true }),
+    notice('hidden', { category: 'join', is_visible: false, is_important: false })]
+  const filters = { query: '', category: 'all', importantOnly: false, sort: 'important' }
+  const single = model.noticeBrowseResults(rows, filters)
+  assert.equal(single.showCategories, false)
+  assert.equal(single.showPriority, false)
+  const linked = model.noticeBrowseResults(rows, { ...filters, category: 'join', importantOnly: true })
+  assert.equal(linked.showCategories, true)
+  assert.equal(linked.showPriority, true)
+  const mixed = model.noticeBrowseResults([...rows, notice('other', { category: 'join', is_important: false })],
+    { ...filters, query: '없는 검색어' })
+  assert.equal(mixed.showCategories, true)
+  assert.equal(mixed.showPriority, true)
 })

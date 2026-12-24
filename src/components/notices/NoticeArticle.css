@@ -25,6 +25,13 @@
   font-weight: inherit;
   box-decoration-break: clone;
 }
+.notice-article > :is([data-rich], [data-align]) { max-width: none; }
+.notice-article > [data-align="left"] { text-align: left; }
+.notice-article > [data-align="center"] { text-align: center; }
+.notice-article > [data-align="right"] { text-align: right; }
+.notice-article > [data-align="justify"] { text-align: justify; }
+.notice-article > [data-rich] { white-space: pre-wrap; }
+.notice-article > [data-rich] :is(strong, mark) { color: inherit; }
 .notice-article > :is(h2, h3) {
   font-family: var(--font-heading-kr, serif);
   font-weight: 700;

@@ -2,13 +2,15 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { compileFunction } from 'node:vm'
+import * as jsx from 'react/jsx-runtime'
+import { renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
 // Supply only the named dependencies. No real auth, network or object URLs in these tests.
 async function compile(path) {
   const source = await readFile(new URL(path, import.meta.url), 'utf8')
   const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   })
   const run = compileFunction(outputText, ['exports', 'require', 'URL'], { filename: path })
   return (imports = {}, urls = URL) => {
@@ -20,6 +22,10 @@ async function compile(path) {
 
 const resources = (await compile('./noticeResources.ts'))()
 const model = (await compile('./noticeArticle.ts'))({ './noticeResources': resources })
+const { NoticeText } = (await compile('../components/notices/NoticeText.tsx'))({
+  'react/jsx-runtime': jsx, react: jsx, '../../lib/noticeArticle': model,
+})
+const renderText = block => renderToStaticMarkup(jsx.jsx(NoticeText, { block }))
 const { validateImageFile } = (await compile('./storage.ts'))({ './auth': {} })
 const loadDraft = await compile('../components/admin/noticeArticleDraft.ts')
 const { editNoticeArticle, encodeNoticeArticle, publicNoticeArticle, validateNoticeArticle } = model
@@ -60,6 +66,62 @@ test('legacy paragraphs stay plain and text resembling the article marker surviv
     assert.equal(content.blocks[0].text, text)
     assert.deepEqual(editNoticeArticle(encodeNoticeArticle(content)), content)
   }
+})
+
+test('document text keeps combined formatting, line spacing and alignment through editing and publishing', () => {
+  const run = { text: '오디션', bold: true, italic: true, underline: true, strike: true,
+    highlight: true, color: '#184c89', size: 24 }
+  const rich = { type: 'paragraph', text: run.text, align: 'center', runs: [run] }
+  const blank = { type: 'paragraph', text: '', runs: [] }
+  const aligned = { type: 'paragraph', text: '안내', align: 'right' }
+  for (const blocks of [[rich], [aligned], [rich, blank, aligned]]) {
+    const original = article(blocks)
+    const raw = encodeNoticeArticle(original)
+    assert.deepEqual(editNoticeArticle(raw), original)
+    assert.deepEqual(publicNoticeArticle(raw), original)
+    assert.equal(validateNoticeArticle(original), undefined)
+  }
+  const markup = renderText(rich)
+  for (const item of ['data-align="center"', 'color:#184c89', 'font-size:24px', '<u>', '<s>', '<em>', '<mark>', '<strong>']) {
+    assert.ok(markup.includes(item), item)
+  }
+  assert.match(renderText(blank), /<br\s*\/>/)
+  assert.equal(model.noticeArticleText(article([rich, blank, aligned])), '오디션\n\n안내')
+})
+
+test('explicit literal text is never parsed as old markers or injected as HTML', () => {
+  const legacy = { type: 'heading', text: '**입단** ==안내==' }
+  const literal = { type: 'paragraph', text: legacy.text, runs: [{ text: legacy.text }] }
+  const original = article([legacy, literal])
+  const published = publicNoticeArticle(encodeNoticeArticle(original))
+  assert.deepEqual(model.noticeBlockRuns(legacy), [
+    { text: '입단', bold: true }, { text: ' ' }, { text: '안내', highlight: true },
+  ])
+  assert.equal(model.noticeArticleText(published), '입단 안내\n\n**입단** ==안내==')
+  assert.equal(renderText(legacy), '<h2><strong>입단</strong> <mark>안내</mark></h2>')
+  assert.match(renderText(literal), />\*\*입단\*\* ==안내==<\/p>/)
+  const text = '<img src=x onerror=alert(1)>'
+  assert.match(renderText({ type: 'paragraph', text, runs: [{ text, bold: true }] }), /&lt;img .*&gt;/)
+})
+
+test('malformed runs fall back to the authoritative text and custom styles are discarded', () => {
+  const text = '합창단'
+  const plain = { type: 'paragraph', text, runs: [{ text }] }
+  for (const runs of [null, {}, [null], [{ text: 42 }], [{ text: '다른 내용' }], [],
+    [{ text, size: 200, color: 'url(https://example.org)', bold: 'false', className: 'hidden', style: { display: 'none' } }],
+  ]) {
+    const raw = encodeNoticeArticle(article([{ ...plain, align: 'fixed', runs }]))
+    assert.deepEqual(editNoticeArticle(raw).blocks, [plain])
+    assert.deepEqual(publicNoticeArticle(raw).blocks, [plain])
+  }
+})
+
+test('one styled selection can span multiple list items without losing text or adding empty entries', () => {
+  const runs = [{ text: '  목요일 ' }, { text: '연습\r\n\n  금요일', bold: true }, { text: ' 공연  ' }]
+  const block = { type: 'numbered', text: runs.map(run => run.text).join(''), runs }
+  assert.match(renderText(block), /<li>목요일 <strong>연습<\/strong><\/li><li><strong>금요일<\/strong> 공연<\/li>/)
+  assert.equal(renderText({ type: 'bullet', text: '  **안내**\n\n시간 ' }),
+    '<ul><li><strong>안내</strong></li><li>시간</li></ul>')
 })
 
 test('all block types and template outlines survive editing without sharing mutable blocks', () => {

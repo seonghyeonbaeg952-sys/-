@@ -1,0 +1,75 @@
+.home-notice-line {
+  position: relative;
+  background: var(--home-v4-ivory, #faf7f0);
+  color: var(--home-v4-aubergine, #442044);
+  font: 500 1rem/1.55 var(--font-sans-kr, sans-serif);
+  border-block-end: 1px solid var(--edition-rule, #d8d2c7);
+}
+
+.home-notice-line__inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 3vw, 40px);
+  margin-inline: auto;
+  padding-block: 12px;
+  width: calc(100% - 2 * var(--tablet-editorial-gutter, 24px));
+}
+
+.home-notice-line a {
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+  scroll-margin-top: 100px;
+}
+
+.home-notice-line__story {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px clamp(16px, 2.3vw, 36px);
+  min-width: 0;
+}
+
+.home-notice-line__label, .home-notice-line__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.home-notice-line__label { color: var(--home-v4-orange-text, #a63e19); }
+.home-notice-line__all span { font-size: 1.15rem; }
+.home-notice-line time { color: var(--home-v4-muted, #6e554b); font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+.home-notice-line strong {
+  font-weight: 600;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-notice-line__story:is(:hover, :focus-visible) strong,
+.home-notice-line__all:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+/* Use the same photographic margins as the hero links, without reducing touch targets. */
+[data-home-viewport="desktop"] .home-notice-line__inner {
+  max-width: calc(var(--home-stage-measure, 100%) * var(--public-home-density, 1));
+}
+
+/* The adjoining overview normally reserves a gap for the pinned photograph. */
+.home-notice-line + [data-flow-section="about"].home-section {
+  margin-block-start: 0 !important;
+}
+
+@media (max-width: 767px) {
+  .home-notice-line__inner { align-items: flex-start; }
+  .home-notice-line__story { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+  .home-notice-line time { font-size: .8rem; }
+  .home-notice-line strong { order: 1; width: 100%; }
+  .home-notice-line__all { margin-top: -10px; }
+  .home-notice-line__label, .home-notice-line__all { font-size: .82rem; gap: 5px; }
+}

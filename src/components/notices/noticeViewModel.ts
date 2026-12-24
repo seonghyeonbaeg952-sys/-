@@ -21,10 +21,9 @@ export function getNoticeCategoryLabel(category: string): string {
     : category.trim() || '공지'
 }
 
-export function filterNotices(
-  notices: readonly Notice[],
-  filters: { category: 'all' | NoticeCategory; importantOnly: boolean; query: string; sort?: 'important' | 'newest' },
-): Notice[] {
+type NoticeFilters = { category: 'all' | NoticeCategory; importantOnly: boolean; query: string; sort?: 'important' | 'newest' }
+
+export function filterNotices(notices: readonly Notice[], filters: NoticeFilters): Notice[] {
   const query = normalizePublicSearch(filters.query)
 
   const matches = notices.filter((notice) =>
@@ -40,6 +39,31 @@ export function filterNotices(
     return Number.isFinite(timestamp) ? timestamp : -Infinity
   }
   return matches.sort((a, b) => time(b) - time(a))
+}
+
+/** Each count predicts the results of selecting that filter, retaining the other filters. */
+export function noticeBrowseResults(notices: readonly Notice[], filters: NoticeFilters) {
+  const matches = filterNotices(notices, { ...filters, category: 'all', importantOnly: false })
+  const visible = notices.filter(item => item.is_visible)
+  const categories = new Set(visible.map(item => item.category))
+  // Keep filters stable during search. Only offer choices that can actually change the list.
+  const showCategories = categories.size > 1 || filters.category !== 'all'
+  const showPriority = filters.importantOnly ||
+    (visible.some(item => item.is_important) && visible.some(item => !item.is_important))
+  const counts = new Map<string, number>()
+  const results: Notice[] = []
+  let total = 0
+  let importantCount = 0
+  for (const item of matches) {
+    const inCategory = filters.category === 'all' || item.category === filters.category
+    if (inCategory && item.is_important) importantCount++
+    if (filters.importantOnly && !item.is_important) continue
+    total++
+    counts.set(item.category, (counts.get(item.category) ?? 0) + 1)
+    if (inCategory) results.push(item)
+  }
+  counts.set('all', total)
+  return { results, categories, counts, importantCount, showCategories, showPriority }
 }
 
 /** Prefer the editor's short introduction unless it would hide a body search hit. */

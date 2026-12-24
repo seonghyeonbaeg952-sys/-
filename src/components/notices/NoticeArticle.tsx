@@ -40,18 +40,7 @@ export function NoticeArticle({ article }: { article: NoticeArticleData }) {
       {article.summary && <p className="notice-article__summary">{article.summary}</p>}
       {article.blocks.map((block, index) => {
         switch (block.type) {
-          case 'heading': return <h2 key={index}><NoticeText text={block.text} /></h2>
-          case 'subheading': return <h3 key={index}><NoticeText text={block.text} /></h3>
-          case 'paragraph': return <p key={index}><NoticeText text={block.text} /></p>
-          case 'quote': return <blockquote key={index}><NoticeText text={block.text} /></blockquote>
-          case 'callout': return <p key={index} className="notice-article__callout"><NoticeText text={block.text} /></p>
           case 'divider': return <hr key={index} />
-          case 'bullet':
-          case 'numbered': {
-            const List = block.type === 'bullet' ? 'ul' : 'ol'
-            const items = block.text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
-            return items.length ? <List key={index}>{items.map((item, i) => <li key={i}><NoticeText text={item} /></li>)}</List> : null
-          }
           case 'image': return block.url ? <ArticleImage key={`${index}:${block.url}`} block={block} /> : null
           case 'link': return block.url ? (
             <a key={index} href={block.url} target="_blank" rel="noopener noreferrer">
@@ -60,6 +49,7 @@ export function NoticeArticle({ article }: { article: NoticeArticleData }) {
               <span className="sr-only">{t('newTab')}</span>
             </a>
           ) : null
+          default: return <NoticeText key={index} block={block} />
         }
       })}
     </div>

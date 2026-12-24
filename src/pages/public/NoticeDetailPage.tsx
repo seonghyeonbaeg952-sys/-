@@ -3,7 +3,7 @@ import { useSampleLanguage } from '../../features/sample-language/useSampleLangu
 import { workflowCopy, workflowDate, workflowTextLanguage } from '../../components/common/workflowCopy'
 import { FormattedCopy } from '../../components/site-editor/FormattedCopy'
 import { useSiteEditor } from '../../components/site-editor/useSiteEditor'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation, useParams, useSearchParams } from 'react-router'
 
 import { ErrorState } from '../../components/common/ErrorState'
@@ -27,7 +27,9 @@ export function NoticeDetailPage() {
   const [searchParams] = useSearchParams()
   const noticeData = useNoticeDetailData(noticeId)
   const [failedImage, setFailedImage] = useState('')
+  const resources = useRef<HTMLDivElement>(null)
   const notice = noticeData.data?.is_visible ? noticeData.data : null
+  const files = notice?.attachments?.length ?? 0
   // A translated or independently edited plain body supersedes stale blocks.
   const article = notice?.article && noticeArticleText(notice.article) === notice.content ? notice.article : null
   const listSearch = searchParams.toString()
@@ -36,6 +38,11 @@ export function NoticeDetailPage() {
     pathname: '/notices',
     search: listSearch ? `?${listSearch}` : '',
     hash: state?.fromNoticeList && noticeId ? `#notice-row-${encodeURIComponent(noticeId)}` : '',
+  }
+
+  function showResources() {
+    resources.current?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })
+    resources.current?.scrollIntoView({ block: 'start' })
   }
 
   return (
@@ -75,10 +82,23 @@ export function NoticeDetailPage() {
         ) : (
           <article className="notices-page__article">
             <div className="notices-page__meta">
-              <span>{notice.is_important ? <FormattedCopy page="notice-detail" id="notice-detail.fixed.NoticeDetailPage.39b62d01a5" text={copyText("notice-detail", "notice-detail.fixed.NoticeDetailPage.39b62d01a5", "중요 공지")}>{copyText("notice-detail", "notice-detail.fixed.NoticeDetailPage.39b62d01a5", "중요 공지")}</FormattedCopy> : <FormattedCopy page="notice-detail" id={`notice-detail.category.${notice.category}`} text={copyText('notice-detail', `notice-detail.category.${notice.category}`, getNoticeCategoryLabel(notice.category))}>{copyText('notice-detail', `notice-detail.category.${notice.category}`, getNoticeCategoryLabel(notice.category))}</FormattedCopy>}</span>
+              <span>
+                {notice.is_important && <span className="notices-page__priority">
+                  <FormattedCopy page="notice-detail" id="notice-detail.fixed.NoticeDetailPage.39b62d01a5" text={copyText("notice-detail", "notice-detail.fixed.NoticeDetailPage.39b62d01a5", "중요 공지")} />
+                </span>}
+                {(!notice.is_important || notice.category !== 'notice') &&
+                  <FormattedCopy page="notice-detail" id={`notice-detail.category.${notice.category}`} text={copyText('notice-detail', `notice-detail.category.${notice.category}`, getNoticeCategoryLabel(notice.category))} />}
+              </span>
               <time dateTime={notice.created_at}>{workflowDate(notice.created_at, formatNoticeDate(notice.created_at), english)}</time>
             </div>
             <h1 className="notices-page__detail-title" lang={workflowTextLanguage(notice.title, english)}>{notice.title}</h1>
+            {files > 0 && (notice.cover_image_url || notice.content || article?.blocks.length) ? (
+              <button type="button" aria-controls="notice-resources" className="notices-page__jump" onClick={showResources}>
+                {notice.external_url ? t('resources') : t('attachments')}
+                {!notice.external_url && <span>{files}</span>}
+                <span aria-hidden="true">↓</span>
+              </button>
+            ) : null}
             {notice.cover_image_url ? (
               failedImage === notice.cover_image_url ? (
                 <div className="notices-page__image-error" role="status">
@@ -103,7 +123,11 @@ export function NoticeDetailPage() {
             ) : notice.content || (!notice.external_url && !notice.attachments?.length) ? (
               <div className="notices-page__body" lang={workflowTextLanguage(notice.content, english)}>{notice.content || <FormattedCopy page="notice-detail" id="notice-detail.bodyEmpty" text={t('bodyEmpty')}>{t('bodyEmpty')}</FormattedCopy>}</div>
             ) : null}
-            <NoticeResources key={notice.id} notice={notice} />
+            {(files > 0 || notice.external_url) && (
+              <div ref={resources} id="notice-resources">
+                <NoticeResources key={notice.id} notice={notice} />
+              </div>
+            )}
           </article>
         )}
         <div className="notices-page__back">
