@@ -2,7 +2,7 @@
   position: relative;
   background: var(--home-v4-ivory, #faf7f0);
   color: var(--home-v4-aubergine, #442044);
-  font: 500 1rem/1.55 var(--font-sans-kr, sans-serif);
+  font: 500 1rem/1.55 var(--font-body-kr, serif);
   border-block-end: 1px solid var(--edition-rule, #d8d2c7);
 }
 

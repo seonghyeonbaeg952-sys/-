@@ -180,7 +180,7 @@ export function JoinGuide({ activeSection, applicationHref, faqs, getSectionHref
             <p className="join-guide__schedule" lang={workflowTextLanguage(rehearsalTime, english)}>{rehearsalTime}</p>
             <p className="join-guide__body" lang={workflowTextLanguage(rehearsalLocation, english)}>{rehearsalLocation}</p>
             <TransitionLink className="join-guide__text-link" to="/contact?section=location">
-              {<FormattedCopy page="join" id="join.location" text={t('location')}>{t('location')}</FormattedCopy>} <span aria-hidden="true">↗</span>
+              {<FormattedCopy page="join" id="join.location" text={t('location')}>{t('location')}</FormattedCopy>} <span aria-hidden="true">→</span>
             </TransitionLink>
           </div>
         </div>
@@ -228,7 +228,7 @@ export function JoinGuide({ activeSection, applicationHref, faqs, getSectionHref
         <div className="join-guide__ready-grid join-guide__container">
           <div>
             <h2 id="join-ready-title">{<FormattedCopy page="join" id="join.ready" text={t('ready')}>{t('ready')}</FormattedCopy>}</h2>
-            <TransitionLink className="join-guide__text-link" to="/contact#form">{<FormattedCopy page="join" id="join.relatedInquiry" text={t('relatedInquiry')}>{t('relatedInquiry')}</FormattedCopy>} <span aria-hidden="true">↗</span></TransitionLink>
+            <TransitionLink className="join-guide__text-link" to="/contact#form">{<FormattedCopy page="join" id="join.relatedInquiry" text={t('relatedInquiry')}>{t('relatedInquiry')}</FormattedCopy>} <span aria-hidden="true">→</span></TransitionLink>
           </div>
           {applicationLink}
         </div>

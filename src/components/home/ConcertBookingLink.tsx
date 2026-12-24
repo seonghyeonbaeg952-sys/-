@@ -20,7 +20,7 @@ export function ConcertBookingLink({ concert, className }: { concert: Concert; c
       showArrow={false}
       aria-label={enabled && language === 'en' ? 'Book tickets (opens in a new tab)' : '예매하기 (새 창)'}
     >
-      {translate('예매하기')} <span aria-hidden="true">↗</span>
+      {translate('예매하기')} <span aria-hidden="true">→</span>
     </Button>
   )
 }

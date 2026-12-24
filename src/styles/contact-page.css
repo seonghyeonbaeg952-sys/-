@@ -129,7 +129,7 @@
 .contact-atelier__aside > .contact-atelier__privacy { border-top: 1px solid var(--contact-border); padding-top: 16px; }
 .contact-atelier__aside > .contact-atelier__privacy ~ p { margin-bottom: 12px; font-size: 15px; line-height: 1.7; }
 .contact-atelier__navigation a { gap: 10px; }
-.contact-atelier__navigation a::after { content: "↗" / ""; color: var(--contact-accent); font-size: 13px; }
+.contact-atelier__navigation a::after { content: "→" / ""; color: var(--contact-accent); font-size: 13px; }
 .contact-atelier__navigation a[aria-current]::after { content: "↓" / ""; }
 /* The document already reserves space for the fixed header. */
 .contact-atelier :is(#support, #form, #location, #sponsors) {

@@ -91,16 +91,14 @@
     "Pretendard Variable", "Pretendard", "Gothic A1", -apple-system, BlinkMacSystemFont,
     "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --font-heading-kr:
-    "Hahmlet", "AritaBuri", "Pretendard Variable", "Pretendard", "Noto Serif KR",
-    "Apple SD Gothic Neo", "Malgun Gothic", serif;
+    "Hahmlet", "AritaBuri", "Gowun Batang", Batang, AppleMyungjo, serif;
   --font-lyric-kr:
-    "Gowun Batang", "Hahmlet", "AritaBuri", "Noto Serif KR", "Malgun Gothic",
+    "Gowun Batang", "Hahmlet", "AritaBuri", Batang, AppleMyungjo,
     serif;
   --font-ornament-kr:
-    "Grandiflora One", "Hahmlet", "AritaBuri", "Noto Serif KR", "Malgun Gothic",
+    "Grandiflora One", "Hahmlet", "AritaBuri", Batang, AppleMyungjo,
     serif;
   --font-display-en: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  /* Deprecated alias: kept for compatibility. Korean text should not render as serif. */
   --font-serif-kr: var(--font-heading-kr);
   --font-sans: var(--font-sans-kr);
 
@@ -1994,6 +1992,15 @@ section[role='tabpanel'] {
   font-variation-settings: "wght" 800;
   transition-duration: var(--motion-duration-base);
   transition-timing-function: var(--motion-ease-soft);
+}
+
+/* Keep the editor's font choices separate. Public dialogs can be mounted on body. */
+body:has(.public-shell),
+.public-shell {
+  --font-body-kr: var(--font-heading-kr);
+  --font-sans-kr: var(--font-body-kr);
+  --font-sans: var(--font-body-kr);
+  font-family: var(--font-body-kr);
 }
 
 .public-shell :where(h1, h2, h3, h4) {

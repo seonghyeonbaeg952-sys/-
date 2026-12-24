@@ -271,6 +271,7 @@ export interface GalleryImage {
   id: string
   title: string
   category: GalleryCategory
+  album_name?: string
   concert_id?: string
   description: string
   image_url: string

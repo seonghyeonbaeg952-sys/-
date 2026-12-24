@@ -8,7 +8,7 @@
   max-width: 52rem;
   min-width: 0;
   color: var(--notice-ink, var(--edition-ink, #211d20));
-  font: 400 clamp(16px, 1.4vw, 18px)/1.85 var(--font-body-kr, sans-serif);
+  font: 400 clamp(16px, 1.4vw, 18px)/1.85 var(--font-body-kr, serif);
   overflow-wrap: anywhere;
   word-break: keep-all;
   text-wrap: pretty;

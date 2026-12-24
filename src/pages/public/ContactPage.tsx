@@ -152,7 +152,7 @@ function ContactContent() {
                 {location?.transit_info ? <p>{location.transit_info}</p> : null}
                 {location?.parking_info ? <p>{location.parking_info}</p> : null}
                 {address?.trim() && <PublicCopyButton address={address.trim()} />}
-                <div className="contact-atelier__map-actions">{maps.buttons.map(action => <a key={action.provider} className="contact-atelier__action" href={action.href} target="_blank" rel="noopener noreferrer">{translate(action.label)} <span aria-hidden="true">↗</span></a>)}</div>
+                <div className="contact-atelier__map-actions">{maps.buttons.map(action => <a key={action.provider} className="contact-atelier__action" href={action.href} target="_blank" rel="noopener noreferrer">{translate(action.label)} <span aria-hidden="true">→</span></a>)}</div>
               </div>
               <dl className="contact-atelier__contacts">
                 {siteSettings.phone?.trim() ? <div><dt>{<FormattedCopy page="contact" id="contact.phone" text={t('phone')}>{t('phone')}</FormattedCopy>}</dt><dd><a href={'tel:' + siteSettings.phone.replace(/[^0-9+]/g, '')}>{siteSettings.phone}</a></dd></div> : null}

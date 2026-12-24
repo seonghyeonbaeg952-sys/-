@@ -45,7 +45,7 @@ export function NoticeArticle({ article }: { article: NoticeArticleData }) {
           case 'link': return block.url ? (
             <a key={index} href={block.url} target="_blank" rel="noopener noreferrer">
               <span>{block.text || block.url}</span>
-              <span aria-hidden="true">↗</span>
+              <span aria-hidden="true">→</span>
               <span className="sr-only">{t('newTab')}</span>
             </a>
           ) : null

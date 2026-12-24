@@ -9,7 +9,7 @@ test('Spirit keeps its display faces and uses the shared Korean body family', as
 
   assert.match(cssSource, /--spirit-display:\s*"Fraunces"/)
   assert.match(cssSource, /--spirit-editorial:\s*"Bodoni Moda"/)
-  assert.match(cssSource, /--spirit-condensed:\s*"Barlow Condensed"/)
+  assert.match(cssSource, /\.spirit-heritage__eyebrow\s*\{[^}]*font-family:\s*var\(--font-display-en\)/)
   assert.match(cssSource, /--spirit-brush:\s*"Nanum Brush Script"/)
   assert.match(cssSource, /font-family:\s*var\(--font-body-kr,\s*var\(--font-sans-kr\)\)/)
 
@@ -39,7 +39,7 @@ test('Spirit web fonts are scoped to the route and print uses a local Korean fac
   ])
 
   assert.equal((spiritSource.match(/@import\s+url\("https:\/\/fonts\.googleapis\.com\/css2\?/g) ?? []).length, 1)
-  for (const family of ['Barlow+Condensed', 'Bodoni+Moda', 'Fraunces', 'Nanum+Brush+Script']) {
+  for (const family of ['Bodoni+Moda', 'Fraunces', 'Nanum+Brush+Script']) {
     assert.ok(spiritSource.includes(`family=${family}`), family)
     assert.ok(!indexSource.includes(`family=${family}`), family)
   }
@@ -51,5 +51,5 @@ test('Spirit web fonts are scoped to the route and print uses a local Korean fac
   assert.match(sharedSource, /font-family: "Cormorant Garamond";\s*src: url\("\/fonts\/CormorantGaramond-Variable\.woff2"\)/)
   assert.match(sharedSource, /font-family: "Gowun Batang";\s*src: url\("\/fonts\/GowunBatang-Regular\.woff2"\)/)
   assert.match(spiritSource, /font-family: "Fraunces";\s*src: url\("\/fonts\/Fraunces-Black-Latin\.woff2"\)/)
-  assert.match(spiritSource, /font-family: "Barlow Condensed";\s*src: url\("\/fonts\/BarlowCondensed-SemiBold-Latin\.woff2"\)/)
+  assert.doesNotMatch(spiritSource, /Barlow|sans-serif/)
 })

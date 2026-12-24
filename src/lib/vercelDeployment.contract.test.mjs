@@ -231,7 +231,7 @@ test('public font and cache headers leave search policy and document routing int
     assert.equal(headersFor(path).link, undefined)
   }
   assert.match(headersFor('/?lang=en').link, /CormorantGaramond-Variable\.woff2.*crossorigin=anonymous/)
-  assert.match(headersFor('/spirit').link, /Fraunces-Black-Latin\.woff2.*BarlowCondensed-SemiBold-Latin\.woff2/)
+  assert.match(headersFor('/spirit').link, /Fraunces-Black-Latin\.woff2.*Hahmlet-Variable\.woff2/)
   for (const path of ['/about?section=members', '/join', '/concerts/event', '/notices/item?lang=en']) {
     assert.match(headersFor(path).link, /Hahmlet-Variable\.woff2.*crossorigin=anonymous/, path)
   }

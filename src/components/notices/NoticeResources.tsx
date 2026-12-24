@@ -36,7 +36,7 @@ export function NoticeResources({ notice }: NoticeResourcesProps) {
   return (
     <section aria-label={t('resources')} className="notices-page__resources">
       {notice.external_url ? <a className="notices-page__action" href={notice.external_url} rel="noopener noreferrer" target="_blank">
-        <FormattedCopy page="notice-detail" id="notice-detail.relatedLink" text={t('relatedLink')} /> <span aria-hidden="true">↗</span>
+        <FormattedCopy page="notice-detail" id="notice-detail.relatedLink" text={t('relatedLink')} /> <span aria-hidden="true">→</span>
         <span className="sr-only">{t('newTab')}</span>
       </a> : null}
       {notice.attachments?.length ? <div className="notices-page__attachments">

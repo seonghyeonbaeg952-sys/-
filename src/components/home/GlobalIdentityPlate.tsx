@@ -84,7 +84,7 @@ export function GlobalIdentityPlate({
             {nextStage.location ? <span>{nextStage.location}</span> : null}
           </span>
           <span aria-hidden="true" className="home-global-identity-next__arrow">
-            ↗
+            →
           </span>
         </TransitionLink>
       ) : null}
@@ -101,7 +101,7 @@ export function GlobalIdentityPlate({
                 target="_blank"
               >
                 {link.label}
-                <span aria-hidden="true">↗</span>
+                <span aria-hidden="true">→</span>
               </a>
             ))}
           </nav>

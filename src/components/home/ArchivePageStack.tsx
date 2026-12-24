@@ -980,7 +980,7 @@ export function ArchivePageStack({
           <div className="archive__actions">
             <TransitionLink className="archive__secondary" to="/gallery">
               <span><HomeCopy sourceKey="home.current.archive.ctaLabel" text={buttonLabel} /></span>
-              <span aria-hidden="true">↗</span>
+              <span aria-hidden="true">→</span>
             </TransitionLink>
           </div>
         </div>

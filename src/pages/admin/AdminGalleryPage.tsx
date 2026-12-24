@@ -28,7 +28,12 @@ export function AdminGalleryPage() {
   const fields = useMemo<Array<AdminFieldConfig<GalleryRow>>>(
     () => [
       { name: 'title', label: '제목', type: 'text' },
-      { name: 'category', label: '카테고리', type: 'text' },
+      {
+        name: 'category',
+        label: '카테고리',
+        type: 'text',
+        description: '같은 앨범에 넣을 사진에는 같은 이름을 적어 주세요. 예를 들어 “제12회 정기연주회”로 묶으면 사진마다 제목을 다르게 쓸 수 있습니다. 비워 두면 관련 공연이나 제목과 촬영일로 묶습니다.',
+      },
       {
         name: 'image_url',
         label: '갤러리 이미지',

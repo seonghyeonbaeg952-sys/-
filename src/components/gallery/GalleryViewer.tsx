@@ -228,8 +228,8 @@ export function GalleryViewer({ item, index, count, thumbnails, onSelect, onClos
         {hasDetails && !focusMode && (
           <div className="gallery-viewer__details" key={item.id}>
             {description ? <p className="gallery-viewer__description" lang={workflowTextLanguage(description, english)}>{description}</p> : null}
-            {'concert_id' in item && item.concert_id ? <Link to={`/concerts/${encodeURIComponent(item.concert_id)}`}>{<FormattedCopy page="gallery" id="gallery.relatedConcert" text={t('relatedConcert')}>{t('relatedConcert')}</FormattedCopy>} <span aria-hidden="true">↗</span></Link> : null}
-            {video ? <a href={video.external} rel="noreferrer noopener" target="_blank">{<FormattedCopy page="gallery" id="gallery.youtube" text={t('youtube')}>{t('youtube')}</FormattedCopy>} <span aria-hidden="true">↗</span></a> : null}
+            {'concert_id' in item && item.concert_id ? <Link to={`/concerts/${encodeURIComponent(item.concert_id)}`}>{<FormattedCopy page="gallery" id="gallery.relatedConcert" text={t('relatedConcert')}>{t('relatedConcert')}</FormattedCopy>} <span aria-hidden="true">→</span></Link> : null}
+            {video ? <a href={video.external} rel="noreferrer noopener" target="_blank">{<FormattedCopy page="gallery" id="gallery.youtube" text={t('youtube')}>{t('youtube')}</FormattedCopy>} <span aria-hidden="true">→</span></a> : null}
           </div>
         )}
         {!video && !focusMode && thumbnails && onSelect && thumbnails.length > 1 && (

@@ -103,7 +103,7 @@ export function ContactInquiryForm({ initialType, hidden = false, onDirtyChange 
           <p>{<FormattedCopy page="contact" id="contact.inquiryDelivery" text={t('inquiryDelivery')}>{t('inquiryDelivery')}</FormattedCopy>}</p>
           <p>{<FormattedCopy page="contact" id="contact.inquiryPerformance" text={t('inquiryPerformance')}>{t('inquiryPerformance')}</FormattedCopy>}</p>
           <p>{<FormattedCopy page="contact" id="contact.inquiryJoin" text={t('inquiryJoin')}>{t('inquiryJoin')}</FormattedCopy>}</p>
-          <TransitionLink className="contact-atelier__action" to="/join?section=contact#application">{<FormattedCopy page="contact" id="contact.joinAction" text={t('joinAction')}>{t('joinAction')}</FormattedCopy>} <span aria-hidden="true">↗</span></TransitionLink>
+          <TransitionLink className="contact-atelier__action" to="/join?section=contact#application">{<FormattedCopy page="contact" id="contact.joinAction" text={t('joinAction')}>{t('joinAction')}</FormattedCopy>} <span aria-hidden="true">→</span></TransitionLink>
         </div>
         <form className="contact-atelier__form" onSubmit={submit} noValidate aria-busy={submitting}>
           <div hidden aria-hidden="true">

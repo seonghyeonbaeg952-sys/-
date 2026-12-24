@@ -155,10 +155,8 @@ export function ResponsiveConcertNews({
           ) : null}
           <div className="responsive-concerts__notice-heading">
             <h3 id={noticesHeadingId}><HomeCopy sourceKey="home.concertProgram.noticePanelTitle" text={noticesTitle} /></h3>
-            <Button className="responsive-concerts__all-notices" href="/notices" showArrow={false} size="sm" variant="ghost">
+            <Button className="responsive-concerts__all-notices" href="/notices" size="sm" variant="ghost">
               <HomeCopy sourceKey="home.concertProgram.noticePanelCtaLabel" text={noticePanelButtonLabel} />
-              <span aria-hidden="true" className="btn-arrow responsive-concerts__notice-arrow--mobile">→</span>
-              <span aria-hidden="true" className="btn-arrow responsive-concerts__notice-arrow--tablet">↗</span>
             </Button>
           </div>
           {notices.length ? (

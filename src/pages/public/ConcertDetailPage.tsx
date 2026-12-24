@@ -142,8 +142,8 @@ function ConcertInformation({ concert, now, listUrl }: { concert: Concert; now: 
               {translate('예매 시작')} <time dateTime={new Date(booking.opensAt).toISOString()}>{formatConcertBookingStart(booking.opensAt, english)}</time>
             </p>
           ) : null}
-          {ticketUrl ? <a className="concert-detail__button concert-detail__button--primary" href={ticketUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.ticket" text={t('ticket')}>{t('ticket')}</FormattedCopy>} <span aria-hidden="true">↗</span></a> : null}
-          {applyUrl ? <a className="concert-detail__button concert-detail__button--primary" href={applyUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.apply" text={t('apply')}>{t('apply')}</FormattedCopy>} <span aria-hidden="true">↗</span></a> : null}
+          {ticketUrl ? <a className="concert-detail__button concert-detail__button--primary" href={ticketUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.ticket" text={t('ticket')}>{t('ticket')}</FormattedCopy>} <span aria-hidden="true">→</span></a> : null}
+          {applyUrl ? <a className="concert-detail__button concert-detail__button--primary" href={applyUrl} rel="noopener noreferrer" target="_blank">{<FormattedCopy page="concert-detail" id="concert-detail.apply" text={t('apply')}>{t('apply')}</FormattedCopy>} <span aria-hidden="true">→</span></a> : null}
           <TransitionLink className={`concert-detail__button${ticketUrl || applyUrl ? '' : ' concert-detail__button--primary'}`} to={listUrl}>{<FormattedCopy page="concert-detail" id="concert-detail.list" text={t('list')}>{t('list')}</FormattedCopy>}</TransitionLink>
           <TransitionLink className="concert-detail__button" to="/contact#form">{<FormattedCopy page="concert-detail" id="concert-detail.inquiry" text={t('inquiry')}>{t('inquiry')}</FormattedCopy>}</TransitionLink>
         </div>

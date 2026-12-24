@@ -123,7 +123,7 @@ export function ConcertPoster({ src, title }: PosterProps) {
     <figure className="concert-poster">
       <div className="concert-poster__thumbnail"><PosterImage onExpand={() => setIsOpen(true)} src={src} title={title} /></div>
       <figcaption>
-        <button aria-haspopup="dialog" aria-label={copyText("concert-detail", "concert-detail.fixed.ConcertPoster.a8b7871fcd", "포스터 크게 보기")} className="concert-detail__button concert-poster__expand" onClick={() => setIsOpen(true)} type="button">{<FormattedCopy page="concert-detail" id="concert-detail.fixed.ConcertPoster.ab2e92812c" text={copyText("concert-detail", "concert-detail.fixed.ConcertPoster.ab2e92812c", "포스터 크게 보기 ")}>{copyText("concert-detail", "concert-detail.fixed.ConcertPoster.ab2e92812c", "포스터 크게 보기 ")}</FormattedCopy>}<span aria-hidden="true">↗</span>
+        <button aria-haspopup="dialog" aria-label={copyText("concert-detail", "concert-detail.fixed.ConcertPoster.a8b7871fcd", "포스터 크게 보기")} className="concert-detail__button concert-poster__expand" onClick={() => setIsOpen(true)} type="button">{<FormattedCopy page="concert-detail" id="concert-detail.fixed.ConcertPoster.ab2e92812c" text={copyText("concert-detail", "concert-detail.fixed.ConcertPoster.ab2e92812c", "포스터 크게 보기 ")}>{copyText("concert-detail", "concert-detail.fixed.ConcertPoster.ab2e92812c", "포스터 크게 보기 ")}</FormattedCopy>}<span aria-hidden="true">→</span>
         </button>
       </figcaption>
       {isOpen ? <PosterViewer onClose={() => setIsOpen(false)} src={src} title={title} /> : null}

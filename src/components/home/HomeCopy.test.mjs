@@ -147,7 +147,18 @@ test('home photo spread shows three distinct public images and counts the whole 
   assert.match(html, /first[^"]+\(1\/4\)/)
   assert.match(html, /third[^"]+\(3\/4\)/)
   assert.doesNotMatch(html, /private.jpg|fourth.jpg|duplicate|empty.jpg/)
+  assert.match(html, /data-direction="previous"/)
+  assert.match(html, /data-direction="next"/)
+  assert.equal((html.match(/class="home-gallery__dot"/g) ?? []).length, 4)
+  assert.equal((html.match(/aria-current="true"/g) ?? []).length, 1)
   assert.match(html, /href="\/gallery\?tab=photos"/)
+})
+
+test('the single home photo has no inactive previous, next or page controls', () => {
+  const photo = { id: 'only', title: '유일한 사진', image_alt: '리허설', image_url: '/only.jpg', is_visible: true, category: 'practice' }
+  const html = render(createElement(HomeGallery, { images: [photo] }), 'mobile')
+  assert.match(html, /home-gallery__open/)
+  assert.doesNotMatch(html, /home-gallery__controls|home-gallery__dots/)
 })
 
 test('home gallery keeps its tabs and full gallery link without public photos', () => {

@@ -11,7 +11,7 @@
   padding: 0;
   background: transparent;
   color: var(--edition-wine, #68233a);
-  font: 600 14px/1.5 var(--font-body-kr, sans-serif);
+  font: 600 14px/1.5 var(--font-body-kr, serif);
   cursor: pointer;
 }
 .public-copy:hover .public-copy__label { text-decoration: underline; text-underline-offset: 4px; }
@@ -42,7 +42,7 @@
   background: var(--edition-paper, #fcfaf5);
   color: var(--edition-ink, #211d20);
   color-scheme: light;
-  font: 500 16px/1.65 var(--font-body-kr, sans-serif);
+  font: 500 16px/1.65 var(--font-body-kr, serif);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

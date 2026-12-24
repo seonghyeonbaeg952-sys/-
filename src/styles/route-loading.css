@@ -23,7 +23,7 @@
   padding: 24px;
   background: #3f202b;
   color: #f2ebe3;
-  font-family: var(--font-sans-kr, 'Gothic A1', sans-serif);
+  font-family: "Hahmlet", Georgia, serif;
 }
 
 .route-loading-screen__content {

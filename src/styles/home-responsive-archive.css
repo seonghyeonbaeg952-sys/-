@@ -7,7 +7,7 @@
   }
   #home-responsive-archive::before, #home-responsive-archive::after { display: none !important; }
   #home-responsive-archive p, #home-responsive-archive a, #home-responsive-archive figcaption {
-    font-family: 'Home Responsive Gothic', sans-serif !important;
+    font-family: var(--font-body-kr) !important;
     font-style: normal; letter-spacing: 0;
   }
   #home-responsive-archive .home-responsive-archive__eyebrow { margin: 0; color: #6e554b; font-size: 10px; font-weight: 700; line-height: 16px; }

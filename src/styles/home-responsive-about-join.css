@@ -35,7 +35,7 @@
 
   #home-responsive-about :where(p, li, a),
   #home-responsive-join :where(p, li, a) {
-    font-family: 'Home Responsive Gothic', 'Gothic A1', sans-serif !important;
+    font-family: var(--font-body-kr) !important;
   }
 
   #home-responsive-about .responsive-about__rule,
@@ -153,7 +153,7 @@
   #home-responsive-about .responsive-about-join__action > span,
   #home-responsive-join .responsive-about-join__action > span {
     min-width: 0;
-    font-family: 'Home Responsive Gothic', 'Gothic A1', sans-serif !important;
+    font-family: var(--font-body-kr) !important;
     color: inherit;
     overflow-wrap: anywhere;
   }

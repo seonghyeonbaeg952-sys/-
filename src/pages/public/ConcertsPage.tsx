@@ -135,7 +135,7 @@ function BookingAction({ concert, booking }: { concert: Concert; booking: Return
 
   return (
     <a aria-label={`${concert.title} · ${translate('예매하기')}`} className="concerts-page__event-booking" href={booking.url} rel="noopener noreferrer" target="_blank">
-      {translate('예매하기')} <span aria-hidden="true">↗</span>
+      {translate('예매하기')} <span aria-hidden="true">→</span>
     </a>
   )
 }

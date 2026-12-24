@@ -224,7 +224,12 @@ function AppRoutes() {
   const isColorSample = isColorSamplePath(window.location.pathname)
   const isAdmin = /^\/admin(?:\/|$)/.test(window.location.pathname)
 
-  if (isAdmin) return <AppRouteContent />
+  if (isAdmin) return (
+    <>
+      <link rel="stylesheet" crossOrigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+      <AppRouteContent />
+    </>
+  )
   return <Suspense fallback={<RouteFallback />}><SampleLanguageProvider isSample={isColorSample}><AppRouteContent /></SampleLanguageProvider></Suspense>
 }
 

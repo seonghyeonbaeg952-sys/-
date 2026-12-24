@@ -4,7 +4,7 @@ import test from 'node:test'
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 
-test('public and CMS typography discover the same Gothic faces before either page renders', async () => {
+test('the CMS retains its explicit font choices', async () => {
   const [globalsSource, editorSource] = await Promise.all([
     read('./globals.css'),
     read('../components/site-editor/SiteEditorProvider.tsx'),
@@ -15,6 +15,16 @@ test('public and CMS typography discover the same Gothic faces before either pag
     assert.ok(gothicFaces.some(face => face.includes(`GothicA1-${file}.woff2`) && face.includes(`font-weight: ${weight};`)))
   }
   assert.doesNotMatch(editorSource, /site-editor-fonts\.css/)
+})
+
+test('public body, controls, responsive labels and footer follow the shared serif face', async () => {
+  const css = await read('./globals.css')
+  assert.match(css, /\.public-shell\s*\{\s*--font-body-kr: var\(--font-heading-kr\);\s*--font-sans-kr: var\(--font-body-kr\);/)
+  for (const file of ['../../index.html', './footer-utility.css', './home-responsive-about-join.css',
+    './home-responsive-concerts.css', './home-spirit-chorus-orbit.css', './notices-page.css',
+    '../pages/sample/HomeV4SamplePage.css', './public-intro.css', './route-loading.css']) {
+    assert.doesNotMatch(await read(file), /Gothic|Pretendard|sans-serif|Noto Sans|Sato\b/i, file)
+  }
 })
 
 test('the public home self-hosts its Korean display faces and assigns each a clear role', async () => {

@@ -50,7 +50,7 @@ export function HomeV4ArchiveFile({
           <span>{media.description}</span>
         </span>
         <span aria-hidden="true" className="home-v4-archive__file-open">
-          ↗
+          →
         </span>
       </button>
     </article>

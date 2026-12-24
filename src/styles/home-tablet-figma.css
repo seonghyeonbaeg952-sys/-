@@ -114,7 +114,7 @@
   border-radius: 0;
   background: none;
   color: var(--tablet-editorial-paper);
-  font: 400 12px/1.5 'Home Responsive Gothic', sans-serif;
+  font: 400 12px/1.5 var(--font-body-kr);
   backdrop-filter: none;
 }
 

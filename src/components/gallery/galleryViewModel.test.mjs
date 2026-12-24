@@ -94,15 +94,41 @@ test('untrusted hosts, protocols, credentials, malformed IDs and empty videos do
   assert.equal(model.getGalleryVideoLinks('https://youtu.be/0_FLA_oV9_I?t=-15').embed, 'https://www.youtube-nocookie.com/embed/0_FLA_oV9_I')
 })
 
-test('photo runs share only consecutive matching captions and retain the viewer order', () => {
+test('albums gather interleaved photos without reordering the CMS records or joining unrelated dates', () => {
   const photos = Object.freeze([
     row('a'), row('b', { title: ' CMS 제목 ' }),
     row('c', { category: 'practice' }), row('d', { taken_at: '2026-10-21' }),
     row('e'), row('f'), row('g', { title: ' ' }), row('h', { title: ' ' }),
   ])
-  const groups = model.groupPhotoCaptions(photos)
-  assert.deepEqual(groups.map(g => [g.start, g.sharedCaption]), [[0, true], [2, false], [4, true], [6, false]])
-  assert.deepEqual(groups.flatMap(g => g.photos), photos)
-  assert.deepEqual(model.groupPhotoCaptions([]), [])
-  assert.deepEqual(model.groupPhotoCaptions(photos.slice(0, 1))[0].photos, [photos[0]])
+  const albums = model.getPhotoAlbums(photos)
+  assert.deepEqual(albums.map(album => album.photos.map(item => item.id)), [['a', 'b', 'e', 'f'], ['c'], ['d'], ['g'], ['h']])
+  assert.deepEqual(model.getPhotoAlbums([]), [])
+  assert.deepEqual(photos.map(photo => photo.id), ['a','b','c','d','e','f','g','h'])
+})
+
+test('an explicit album or a linked concert groups different captions, excluding hidden entries', () => {
+  const images = [
+    row('a', { album_name: '초청 공연', title: '리허설' }),
+    row('b', { concert_id: 'event-1' }),
+    row('c', { album_name: '초청 공연', title: '피날레' }),
+    row('d', { concert_id: 'event-1', title: '커튼콜' }),
+    row('e', { album_name: '초청 공연', is_visible: false }),
+  ]
+  const data = { images, videos: [], posters: [] }
+  const { albums } = model.getGalleryView(data, 'all')
+  assert.deepEqual(albums.map(album => album.photos.map(item => item.id)), [['a','c'],['b','d']])
+  assert.equal(albums[0].title, '초청 공연')
+  assert.deepEqual(model.getGalleryView(data, albums[0].value).images, [images[0], images[2]])
+  assert.deepEqual(model.getGalleryView(data, 'album:e').images, [])
+})
+
+test('the final collage tile opens the remainder and receives focus on shared photo links', () => {
+  for (const [count, remaining] of [[1,0],[2,0],[3,0],[4,1],[5,1],[6,2],[11,7]]) {
+    const images = Array.from({length: count}, (_, n) => row(String(n)))
+    const [album] = model.getPhotoAlbums(images)
+    assert.deepEqual(album.previews, images.slice(0, 5))
+    assert.equal(album.remaining, remaining)
+    assert.equal(model.albumEntryId(album, images.at(-1).id), String(Math.min(count, 5) - 1))
+    assert.equal(model.albumEntryId(album, '0'), '0')
+  }
 })

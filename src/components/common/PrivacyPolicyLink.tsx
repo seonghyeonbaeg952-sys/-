@@ -19,7 +19,7 @@ export function PrivacyPolicyLink({ className }: { className?: string }) {
       title={label.newTab}
     >
       <span>{label.title}</span>
-      <span aria-hidden="true">↗</span>
+      <span aria-hidden="true">→</span>
     </a>
   )
 }

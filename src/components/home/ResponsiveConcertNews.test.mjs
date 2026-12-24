@@ -99,6 +99,15 @@ test('desktop breakpoint keeps the existing carousel and never mounts responsive
   }
 })
 
+test('the all-notices link uses one right arrow on both phones and tablets', () => {
+  for (const width of [390, 834]) {
+    const html = renderResponsive({ notices: [notice()] }, width)
+    const link = html.match(/<a [^>]*responsive-concerts__all-notices[^>]*>.*?<\/a>/s)?.[0]
+    assert.ok(link)
+    assert.deepEqual(link.match(/[→↗]/g), ['→'])
+  }
+})
+
 test('invalid CMS dates cannot be shown as a different date or invalid time element', () => {
   for (const date of ['2099-02-30', '2099-13-01', 'not a date']) {
     const html = renderResponsive({ concerts: [concert({ date })] })

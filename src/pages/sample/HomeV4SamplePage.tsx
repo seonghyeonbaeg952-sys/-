@@ -8,7 +8,6 @@ import { SiteCopy } from '../../components/site-editor/SiteCopy'
 import { HomeRoute } from '../public/HomeRoute'
 import '../../styles/color-sample-theme.css'
 import './HomeV4SamplePage.css'
-import '../../styles/home-responsive-fonts.css'
 import '../../styles/home-responsive-layout.css'
 import '../../styles/home-tablet-figma.css'
 

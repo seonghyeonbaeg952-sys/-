@@ -1,27 +1,3 @@
-@font-face {
-  font-family: "Gothic A1 Footer";
-  src: url("/fonts/GothicA1-Regular.woff2") format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Gothic A1 Footer";
-  src: url("/fonts/GothicA1-SemiBold.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Gothic A1 Footer";
-  src: url("/fonts/GothicA1-Bold.woff2") format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 .site-footer.site-footer--utility,
 .color-sample-theme .site-footer.site-footer--utility {
   --footer-utility-bg: #17191c;
@@ -40,7 +16,7 @@
   background-image: none !important;
   color: var(--footer-utility-ivory) !important;
   color-scheme: dark;
-  font-family: "Gothic A1 Footer", var(--font-sans-kr);
+  font-family: var(--font-body-kr);
 }
 
 .site-footer.site-footer--utility::before,

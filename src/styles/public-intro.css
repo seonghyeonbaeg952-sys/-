@@ -30,7 +30,7 @@ html[data-starting] .public-intro {
   margin: auto;
   padding: clamp(2rem, 9vh, 7rem) clamp(1.4rem, 5vw, 4rem);
   color: #211d20;
-  font: 1rem/1.8 var(--font-sans-kr, 'Pretendard Variable', Pretendard, 'Gothic A1', sans-serif);
+  font: 1rem/1.8 "Hahmlet", Batang, AppleMyungjo, serif;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

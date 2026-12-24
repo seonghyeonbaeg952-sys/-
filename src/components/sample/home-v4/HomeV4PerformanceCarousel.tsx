@@ -123,7 +123,7 @@ function ConcertFolio({ concert }: { concert: Concert }) {
         onClick={() => setOpen(!open)}
       >
         {action}
-        <span aria-hidden="true">{open ? '×' : '↗'}</span>
+        <span aria-hidden="true">{open ? '×' : '→'}</span>
       </button>
     </div>
   )

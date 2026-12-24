@@ -98,7 +98,7 @@ export function HomeGallery({ images, videos = [], posters = [], pending = false
           >
             {value === tab && (items.length ? (
               <>
-                <ul className="home-gallery__grid" data-frames={frames.length}>
+                <ul className="home-gallery__grid" data-frames={frames.length} id={`${id}-frames`}>
                   {frames.map((item, index) => {
                     const video = 'video_url' in item
                     const action = video ? '{title} 영상 보기' : tab === 'photos' ? '{title} 사진 크게 보기' : '{title} 포스터 크게 보기'
@@ -145,6 +145,24 @@ export function HomeGallery({ images, videos = [], posters = [], pending = false
                     )
                   })}
                 </ul>
+                {isSpread && lead && items.length > 1 && (
+                  <div className="home-gallery__controls">
+                    {(['previous', 'next'] as const).map(direction => (
+                      <button
+                        aria-controls={`${id}-frames`}
+                        aria-label={t(direction)}
+                        data-direction={direction}
+                        key={direction}
+                        onClick={() => setLeadId(getAdjacentMediaId(items, lead.id, direction))}
+                        type="button"
+                      >
+                        <svg viewBox="0 0 28 52" aria-hidden="true" fill="none" stroke="currentColor">
+                          <path d={direction === 'previous' ? 'M26 2 2 26l24 24' : 'M2 2l24 24L2 50'} vectorEffect="non-scaling-stroke" />
+                        </svg>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {isSpread && lead && (
                   <div className="home-gallery__folio">
                     <div className="home-gallery__legend" aria-live="polite" aria-atomic="true">
@@ -154,18 +172,17 @@ export function HomeGallery({ images, videos = [], posters = [], pending = false
                       <span lang={workflowTextLanguage(lead.title, enabled && language === 'en')}>{lead.title}</span>
                     </div>
                     {items.length > 1 && (
-                      <div className="home-gallery__controls">
-                        {(['previous', 'next'] as const).map(direction => (
+                      <div className="home-gallery__dots" role="group" aria-label={t('photos')}>
+                        {items.map((item, index) => (
                           <button
-                            aria-label={t(direction)}
-                            key={direction}
-                            onClick={() => setLeadId(getAdjacentMediaId(items, lead.id, direction))}
+                            aria-controls={`${id}-frames`}
+                            aria-current={index === leadIndex ? 'true' : undefined}
+                            aria-label={`${index + 1} / ${items.length} · ${item.title}`}
+                            className="home-gallery__dot"
+                            key={item.id}
+                            onClick={() => setLeadId(item.id)}
                             type="button"
-                          >
-                            <svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4">
-                              <path d={direction === 'previous' ? 'M25 8H2l7-7M2 8l7 7' : 'M1 8h23l-7-7m7 7-7 7'} />
-                            </svg>
-                          </button>
+                          />
                         ))}
                       </div>
                     )}

@@ -115,7 +115,7 @@ function FooterLinkGroup({
           <NavLink className="footer-utility__link" key={link.href} to={footerRouterHref(link.href, sampleHref, enabled, isSample)}>
             <span><FormattedCopy page="common" id={navigationLabelKey(link.href, link.label)} text={copy('common', navigationLabelKey(link.href, link.label), link.label)}>{copy('common', navigationLabelKey(link.href, link.label), link.label)}</FormattedCopy></span>
             <span aria-hidden="true" className="footer-utility__link-arrow">
-              ↗
+              →
             </span>
           </NavLink>
         ))}
@@ -169,14 +169,14 @@ export function Footer() {
               to={footerRouterHref('/join', sampleHref, enabled, isSample)}
             >
               <span><FormattedCopy page="common" id={navigationLabelKey('/join', '입단 안내')} text={copy('common', navigationLabelKey('/join', '입단 안내'), '입단 안내')}>{copy('common', navigationLabelKey('/join', '입단 안내'), '입단 안내')}</FormattedCopy></span>
-              <span aria-hidden="true">↗</span>
+              <span aria-hidden="true">→</span>
             </NavLink>
             <NavLink
               className="footer-utility__action footer-utility__action--secondary"
               to={footerRouterHref('/contact?section=support', sampleHref, enabled, isSample)}
             >
               <span><FormattedCopy page="common" id={navigationCopyKey('/contact')} text={copy('common', navigationCopyKey('/contact'), '후원·문의')}>{copy('common', navigationCopyKey('/contact'), '후원·문의')}</FormattedCopy></span>
-              <span aria-hidden="true">↗</span>
+              <span aria-hidden="true">→</span>
             </NavLink>
           </nav>
         </div>
@@ -256,7 +256,7 @@ export function Footer() {
                   >
                     <span><FormattedCopy page="common" id={`common.footer.social.${link.label}`} text={copyText('common', `common.footer.social.${link.label}`, link.label)}>{copyText('common', `common.footer.social.${link.label}`, link.label)}</FormattedCopy></span>
                     <span aria-hidden="true" className="footer-utility__link-arrow">
-                      ↗
+                      →
                     </span>
                   </a>
                 ))}

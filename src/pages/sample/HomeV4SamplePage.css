@@ -15,7 +15,7 @@
   --home-v4-menu-content: 1024px;
   --home-v4-sans: var(--font-sans-kr);
   --home-v4-heading:
-    Hahmlet, AritaBuri, 'Noto Serif KR', 'Malgun Gothic', serif;
+    Hahmlet, AritaBuri, 'Gowun Batang', Batang, AppleMyungjo, serif;
   --home-v4-korean-section-font: var(--home-v4-heading);
   min-height: 100vh;
   background: var(--home-v4-white);
@@ -4211,7 +4211,7 @@
     max-width: none;
     overflow: visible;
     color: #d84b17;
-    font-family: 'Gothic A1', sans-serif;
+    font-family: var(--font-body-kr);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.2px;

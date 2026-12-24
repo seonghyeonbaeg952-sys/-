@@ -53,7 +53,7 @@ export function JoinPageState({ application, kind, onRetry }: JoinPageStateProps
             {kind === 'error' ? (
               <button className="join-guide__apply-link" onClick={onRetry} type="button">{<FormattedCopy page="join" id="join.retry" text={t('retry')}>{t('retry')}</FormattedCopy>}</button>
             ) : null}
-            <TransitionLink className="join-guide__text-link" to="/contact#form">{<FormattedCopy page="join" id="join.inquiry" text={t('inquiry')}>{t('inquiry')}</FormattedCopy>} <span aria-hidden="true">↗</span></TransitionLink>
+            <TransitionLink className="join-guide__text-link" to="/contact#form">{<FormattedCopy page="join" id="join.inquiry" text={t('inquiry')}>{t('inquiry')}</FormattedCopy>} <span aria-hidden="true">→</span></TransitionLink>
             {application ? <TransitionLink className="join-guide__text-link" to="/join">{<FormattedCopy page="join" id="join.back" text={t('back')}>{t('back')}</FormattedCopy>}</TransitionLink> : null}
           </div>
         </section>

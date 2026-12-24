@@ -275,7 +275,7 @@
   margin: 18px auto 0;
   max-width: 372px;
   color: var(--orbit-copy);
-  font-family: var(--font-sans-kr);
+  font-family: var(--font-body-kr);
   font-size: clamp(12px, 0.9vw, 14px);
   font-weight: 500;
   letter-spacing: -0.012em;
@@ -390,7 +390,7 @@
   align-items: baseline;
   gap: 7px;
   color: var(--orbit-copy);
-  font-family: var(--font-sans-kr);
+  font-family: var(--font-body-kr);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
@@ -468,7 +468,7 @@
   border-color: rgb(255 248 232 / .72) !important;
   color: var(--orbit-ink) !important;
   background: rgb(22 12 18 / .52) !important;
-  font-family: var(--font-sans-kr);
+  font-family: var(--font-body-kr);
   font-size: 14px;
   font-weight: 700;
   border-radius: 4px !important;
@@ -784,7 +784,7 @@
     max-width: none;
     overflow: visible;
     color: #d84b17;
-    font-family: 'Gothic A1', sans-serif;
+    font-family: var(--font-body-kr);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.2px;

@@ -56,7 +56,7 @@
     {
       "source": "/(spirit/?)",
       "missing": [{ "type": "query", "key": "site-editor-preview" }, { "type": "query", "key": "motionBenchmark" }],
-      "headers": [{ "key": "Link", "value": "</fonts/Fraunces-Black-Latin.woff2>; rel=preload; as=font; type=\"font/woff2\"; crossorigin=anonymous, </fonts/BarlowCondensed-SemiBold-Latin.woff2>; rel=preload; as=font; type=\"font/woff2\"; crossorigin=anonymous, <https://fonts.googleapis.com>; rel=preconnect, <https://fonts.gstatic.com>; rel=preconnect; crossorigin=anonymous" }]
+      "headers": [{ "key": "Link", "value": "</fonts/Fraunces-Black-Latin.woff2>; rel=preload; as=font; type=\"font/woff2\"; crossorigin=anonymous, </fonts/Hahmlet-Variable.woff2>; rel=preload; as=font; type=\"font/woff2\"; crossorigin=anonymous, <https://fonts.googleapis.com>; rel=preconnect, <https://fonts.gstatic.com>; rel=preconnect; crossorigin=anonymous" }]
     },
     {
       "source": "/((?:about|concerts|notices|gallery|join|contact|(?:concerts|notices)/[^/]+)/?)",

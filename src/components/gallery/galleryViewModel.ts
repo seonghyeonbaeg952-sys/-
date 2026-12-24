@@ -16,9 +16,16 @@ export function getGalleryCategoryLabel(category: string) {
 export function getGalleryView(data: PublicGalleryData, category: string) {
   // Defense in depth; server queries and RLS remain the source of public access.
   const allImages = data.images.filter(item => item.is_visible)
+  const allAlbums = getPhotoAlbums(allImages)
+  const albums = allAlbums.filter(album =>
+    category === 'all' || album.value === category || album.photos[0].category === category)
   return {
     allImages,
-    images: allImages.filter(item => category === 'all' || item.category === category),
+    allAlbums,
+    albums,
+    images: category.startsWith('album:')
+      ? albums[0]?.photos ?? []
+      : allImages.filter(item => category === 'all' || item.category === category),
     categories: Array.from(new Set(allImages.map(item => item.category)))
       .map(value => ({ value, label: getGalleryCategoryLabel(value) })),
     videos: data.videos.filter(item => item.is_visible),
@@ -27,30 +34,44 @@ export function getGalleryView(data: PublicGalleryData, category: string) {
 }
 
 type Photo = PublicGalleryData['images'][number]
-type PhotoGroup = { start: number; sharedCaption: boolean; photos: Photo[] }
+const collageSize = 5
 
-/** Keep adjacent prints with the same caption together, in the viewer's exact order. */
-export function groupPhotoCaptions(photos: readonly Photo[]): PhotoGroup[] {
-  const groups: PhotoGroup[] = []
-  for (let start = 0; start < photos.length;) {
-    const first = photos[start]
-    let end = start + 1
-    while (end < photos.length && first.title.trim() &&
-      photos[end].title.trim() === first.title.trim() &&
-      photos[end].category === first.category &&
-      photos[end].taken_at === first.taken_at) {
-      end++
-    }
-    const sharedCaption = end - start > 1
-    const previous = groups.at(-1)
-    if (!sharedCaption && previous && !previous.sharedCaption) {
-      previous.photos.push(first)
-    } else {
-      groups.push({ start, sharedCaption, photos: photos.slice(start, end) })
-    }
-    start = end
+function photoAlbumKey(photo: Photo) {
+  const title = photo.title.trim()
+  if (photo.album_name) return JSON.stringify([photo.category, 'album', photo.album_name])
+  if (photo.concert_id) return JSON.stringify([photo.category, 'concert', photo.concert_id])
+  if (title) return JSON.stringify([photo.category, 'title', title, photo.taken_at || null])
+  return JSON.stringify(['single', photo.id])
+}
+
+/** Preserve first appearance and photo order, even if different uploads are interleaved. */
+export function getPhotoAlbums(images: readonly Photo[]) {
+  const groups = new Map<string, Photo[]>()
+  for (const photo of images) {
+    const key = photoAlbumKey(photo)
+    const group = groups.get(key)
+    if (group) group.push(photo)
+    else groups.set(key, [photo])
   }
-  return groups
+  return Array.from(groups.values(), photos => {
+    const first = photos[0]
+    const previews = photos.slice(0, collageSize)
+    return {
+      value: `album:${first.id}`,
+      title: first.album_name || first.title.trim() || getGalleryCategoryLabel(first.category),
+      date: photos.every(photo => photo.taken_at === first.taken_at) ? first.taken_at : undefined,
+      photos,
+      previews,
+      // The shaded tile itself is the first photo that opens under the count.
+      remaining: photos.length >= 4 ? photos.length - previews.length + 1 : 0,
+    }
+  })
+}
+
+export type PhotoAlbum = ReturnType<typeof getPhotoAlbums>[number]
+
+export function albumEntryId(album: PhotoAlbum, id: string) {
+  return album.previews.some(photo => photo.id === id) ? id : album.previews[album.previews.length - 1].id
 }
 
 export function readGalleryLocation(params: URLSearchParams): GalleryLocation {
