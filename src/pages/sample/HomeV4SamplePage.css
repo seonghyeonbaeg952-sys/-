@@ -1321,8 +1321,19 @@
   border-radius: 0 !important;
 }
 
-/* V4-only desktop wave handoffs.
-   Mobile keeps the shared static section flow from home-section-flow-sample.css. */
+/* The programme paints its own full-width paper. A second sticky surface
+   behind its top margin would move independently over the pinned join panel. */
+.public-shell-home-sample-v4[data-design-candidate='home-v4']
+  .home-flow-sample-chunk--stage > .home-flow-sample-chunk__surface {
+  display: none;
+}
+
+.public-shell-home-sample-v4[data-design-candidate='home-v4']
+  .home-flow-sample-chunk--stage .home-section--v4-performance {
+  margin-top: 0;
+}
+
+/* Keep the desktop holds and the transition from the film to support. */
 @media (min-width: 1366px) and (min-aspect-ratio: 151/100) and (pointer: fine) and (not (any-pointer: coarse)) and (prefers-reduced-motion: no-preference) {
   .public-shell-home-sample-v4[data-design-candidate='home-v4']
     .home-flow-sample-chunk--stage {
@@ -1370,25 +1381,6 @@
 
   @supports (animation-timeline: view()) {
     .public-shell-home-sample-v4[data-design-candidate='home-v4']
-      .home-flow-sample-chunk--stage
-      .home-flow-sample-chunk__surface {
-      --home-v4-stage-overtravel: clamp(8px, 1vh, 12px);
-      --home-v4-stage-overtravel-y: clamp(-12px, -1vh, -8px);
-      height: calc(
-        100svh - var(--sample-header-offset) + var(--home-v4-stage-overtravel)
-      );
-      margin-bottom: calc(
-        (
-            100svh - var(--sample-header-offset) +
-              var(--home-v4-stage-overtravel)
-          ) * -1
-      );
-      animation: home-v4-stage-wave-rise-extended 1ms linear both;
-      animation-timeline: --sample-stage-panel;
-      animation-range: entry 0% entry 100%;
-    }
-
-    .public-shell-home-sample-v4[data-design-candidate='home-v4']
       .home-flow-sample-chunk--finale
       .home-flow-sample-chunk__surface,
     .public-shell-home-sample-v4[data-design-candidate='home-v4']
@@ -1398,20 +1390,6 @@
       animation-timeline: --sample-finale-panel;
       animation-range: entry 0% entry 100%;
     }
-  }
-}
-
-@keyframes home-v4-stage-wave-rise-extended {
-  0% {
-    opacity: 1;
-    scale: 1 0.98;
-    translate: 0 6vh;
-  }
-
-  100% {
-    opacity: 1;
-    scale: none;
-    translate: 0 var(--home-v4-stage-overtravel-y);
   }
 }
 

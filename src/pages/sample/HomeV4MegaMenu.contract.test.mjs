@@ -280,6 +280,12 @@ test('the production page shows gallery, full-screen choir film and support in o
   assert.match(filmSource, /if \(presentation === 'chorus-orbit'\) \{\s*return <HomeSpiritChorusOrbit/)
 })
 
+test('the concert background moves with the programme as it covers the pinned join panel', () => {
+  assert.match(cssSource, /\.home-flow-sample-chunk--stage\s*>\s*\.home-flow-sample-chunk__surface\s*\{\s*display: none;/)
+  assert.match(cssSource, /\.home-flow-sample-chunk--stage\s+\.home-section--v4-performance\s*\{\s*margin-top: 0;/)
+  assert.doesNotMatch(cssSource, /home-v4-stage-wave-rise-extended|--home-v4-stage-overtravel/)
+})
+
 test('desktop film sits under the transparent header until the support section approaches', () => {
   assert.match(
     cssSource,
@@ -309,14 +315,6 @@ test('desktop film sits under the transparent header until the support section a
   assert.match(
     cssSource,
     /home-flow-sample-hold-track--full\[data-v4-hold-state='fixed'\]\s*\.home-flow-sample-hold \{\s*position: fixed;\s*top: 0;/,
-  )
-  assert.match(
-    cssSource,
-    /home-flow-sample-chunk--stage[\s\S]*--home-v4-stage-overtravel: clamp\(8px, 1vh, 12px\)[\s\S]*animation: home-v4-stage-wave-rise-extended[\s\S]*animation-range: entry 0% entry 100%/,
-  )
-  assert.match(
-    cssSource,
-    /@keyframes home-v4-stage-wave-rise-extended \{[\s\S]*translate: 0 var\(--home-v4-stage-overtravel-y\)/,
   )
   assert.match(
     cssSource,
