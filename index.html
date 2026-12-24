@@ -2,6 +2,22 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (() => {
+        const root = document.documentElement
+        root.setAttribute('data-starting', '')
+        const finish = () => {
+          root.removeAttribute('data-starting')
+          window.removeEventListener('error', handleError, true)
+          clearTimeout(deadline)
+        }
+        const handleError = event => {
+          if (event.target instanceof HTMLScriptElement || event.target === window) finish()
+        }
+        const deadline = setTimeout(finish, 15000)
+        window.addEventListener('error', handleError, true)
+      })()
+    </script>
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/images/brand/smyc-symbol-transparent-hd.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />

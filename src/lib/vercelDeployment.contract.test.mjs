@@ -102,6 +102,7 @@ test('the sitemap and public HTML expose the same eight landing pages without Ja
     assert.ok(html.includes('<link rel="canonical" href="' + origin + path + '"'))
     assert.ok(html.includes('<meta property="og:url" content="' + origin + path + '"'))
     assert.match(html, /<div id="root">\s*<main[^>]*>[\s\S]+<h1>[^<]+<\/h1>/)
+    assert.match(html, /<\/main>\s*<div class="public-boot route-loading-screen route-loading-screen--public" role="status"/)
     assert.deepEqual([...html.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => href), indexable)
     assert.doesNotMatch(html, /<form|section=members|section=contact|\/admin\b/)
   }

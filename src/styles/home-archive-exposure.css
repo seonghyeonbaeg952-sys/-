@@ -39,7 +39,7 @@
       transparent
     ),
     var(--paper);
-  font-family: var(--font-body, 'Pretendard Variable', 'Pretendard', 'Noto Sans KR', sans-serif);
+  font-family: var(--font-body, var(--font-sans-kr));
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }

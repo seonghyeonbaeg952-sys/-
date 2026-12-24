@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import test from 'node:test'
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8')
 
-test('Spirit maps the Figma typography roles to their original font families', async () => {
+test('Spirit keeps its display faces and uses the shared Korean body family', async () => {
   const cssSource = await read('./spirit-heritage.css')
 
   assert.match(cssSource, /--spirit-display:\s*"Fraunces"/)
   assert.match(cssSource, /--spirit-editorial:\s*"Bodoni Moda"/)
   assert.match(cssSource, /--spirit-condensed:\s*"Barlow Condensed"/)
   assert.match(cssSource, /--spirit-brush:\s*"Nanum Brush Script"/)
-  assert.match(cssSource, /--spirit-sans:\s*"Noto Sans KR"/)
+  assert.match(cssSource, /font-family:\s*var\(--font-body-kr,\s*var\(--font-sans-kr\)\)/)
 
   assert.match(cssSource, /\.spirit-heritage__display-title\s*\{[\s\S]*font-family:\s*var\(--spirit-display\)/)
   // The owner retired the manifesto, education and watermark sections.
@@ -19,7 +19,18 @@ test('Spirit maps the Figma typography roles to their original font families', a
   assert.match(cssSource, /\.spirit-heritage__one-voice\s*\{[\s\S]*font-family:\s*var\(--spirit-editorial\)/)
 })
 
-test('Spirit web fonts load on the Spirit route and keep the Korean print face available', async () => {
+test('the site never imports or declares Noto Sans in CSS or HTML', async () => {
+  const files = ['../../index.html']
+  for (const root of ['../../src/', '../../public/']) {
+    const paths = await readdir(new URL(root, import.meta.url), { recursive: true })
+    files.push(...paths.filter(path => /\.(css|html)$/i.test(path)).map(path => root + path.replaceAll('\\', '/')))
+  }
+  for (const file of files) {
+    assert.equal(/noto(?:[\s+_-]|%20)*sans/i.test(await read(file)), false, file)
+  }
+})
+
+test('Spirit web fonts are scoped to the route and print uses a local Korean face', async () => {
   const [spiritSource, indexSource, printSource, sharedSource] = await Promise.all([
     read('./spirit-heritage.css'),
     read('../../index.html'),
@@ -28,12 +39,14 @@ test('Spirit web fonts load on the Spirit route and keep the Korean print face a
   ])
 
   assert.equal((spiritSource.match(/@import\s+url\("https:\/\/fonts\.googleapis\.com\/css2\?/g) ?? []).length, 1)
-  for (const family of ['Barlow+Condensed', 'Bodoni+Moda', 'Fraunces', 'Nanum+Brush+Script', 'Noto+Sans+KR']) {
+  for (const family of ['Barlow+Condensed', 'Bodoni+Moda', 'Fraunces', 'Nanum+Brush+Script']) {
     assert.ok(spiritSource.includes(`family=${family}`), family)
     assert.ok(!indexSource.includes(`family=${family}`), family)
   }
 
-  assert.match(printSource, /family=Noto\+Sans\+KR:wght@400;500;700&display=swap/)
+  assert.doesNotMatch(printSource, /fonts\.googleapis\.com/)
+  assert.match(printSource, /font-family: Arial, 'Malgun Gothic', 'Gothic A1', sans-serif;/)
+  assert.match(sharedSource, /--font-sans-kr:\s*"Pretendard Variable", "Pretendard", "Gothic A1"/)
   assert.doesNotMatch(indexSource, /fonts\.googleapis\.com\/css2/)
   assert.match(sharedSource, /font-family: "Cormorant Garamond";\s*src: url\("\/fonts\/CormorantGaramond-Variable\.woff2"\)/)
   assert.match(sharedSource, /font-family: "Gowun Batang";\s*src: url\("\/fonts\/GowunBatang-Regular\.woff2"\)/)

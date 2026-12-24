@@ -13,9 +13,7 @@
   --home-v4-navy: #10233f;
   --home-v4-content: 1320px;
   --home-v4-menu-content: 1024px;
-  --home-v4-sans:
-    'Pretendard Variable', Pretendard, 'Noto Sans KR', 'Malgun Gothic',
-    system-ui, sans-serif;
+  --home-v4-sans: var(--font-sans-kr);
   --home-v4-heading:
     Hahmlet, AritaBuri, 'Noto Serif KR', 'Malgun Gothic', serif;
   --home-v4-korean-section-font: var(--home-v4-heading);
@@ -42,9 +40,7 @@
   --join-burgundy: #3b1733;
   --join-brown: #6e554b;
   --join-rule: #f3b9a4;
-  --font-sans-kr:
-    'Gothic A1', 'Pretendard Variable', Pretendard, 'Noto Sans KR',
-    'Malgun Gothic', sans-serif;
+  --font-sans-kr: var(--font-body-kr);
   font-family: var(--font-sans-kr);
 }
 
@@ -55,9 +51,7 @@
   --home-v4-orange-ink: var(--home-v4-orange-text);
   --home-v4-orange-soft: #f3b9a4;
   --home-v4-aubergine: #3b1733;
-  --home-v4-sans:
-    'Gothic A1', 'Pretendard Variable', Pretendard, 'Noto Sans KR',
-    'Malgun Gothic', sans-serif;
+  --home-v4-sans: var(--font-body-kr);
   background: #fbf8f2;
   font-family: var(--home-v4-sans);
 }

@@ -88,8 +88,8 @@
 @theme {
   --font-body-kr: "Gothic A1", var(--font-sans-kr);
   --font-sans-kr:
-    "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont,
-    system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    "Pretendard Variable", "Pretendard", "Gothic A1", -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --font-heading-kr:
     "Hahmlet", "AritaBuri", "Pretendard Variable", "Pretendard", "Noto Serif KR",
     "Apple SD Gothic Neo", "Malgun Gothic", serif;

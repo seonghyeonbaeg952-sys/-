@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Bodoni+Moda:ital,opsz,wght@0,6..96,900;1,6..96,900&family=Fraunces:ital,opsz,wght@0,9..144,900;1,9..144,900&family=Nanum+Brush+Script&family=Noto+Sans+KR:wght@400;500;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600&family=Bodoni+Moda:ital,opsz,wght@0,6..96,900;1,6..96,900&family=Fraunces:ital,opsz,wght@0,9..144,900;1,9..144,900&family=Nanum+Brush+Script&display=swap");
 
 /* Match the Google Fonts Latin faces used by the masthead. The imported faces still cover other ranges and styles. */
 @font-face {
@@ -39,13 +39,12 @@
   --spirit-heading: var(--font-heading-kr, "Hahmlet"), "Noto Serif KR", serif;
   --spirit-accent: "Gowun Batang", "Hahmlet", "Noto Serif KR", serif;
   --spirit-brush: "Nanum Brush Script", "Grandiflora One", cursive;
-  --spirit-sans: "Noto Sans KR", var(--font-sans-kr);
 
   overflow: clip;
   padding-top: 72px;
   background: var(--spirit-black);
   color: var(--spirit-ivory);
-  font-family: var(--font-body-kr, var(--spirit-sans));
+  font-family: var(--font-body-kr, var(--font-sans-kr));
 }
 
 .spirit-heritage *,

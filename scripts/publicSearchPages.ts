@@ -78,6 +78,14 @@ export function publicDocument(template: string, path: PublicSearchPath) {
       <p>${page.body}</p>
       <nav aria-label="주요 메뉴">${links}</nav>
     </main>
+    <div class="public-boot route-loading-screen route-loading-screen--public" role="status" aria-label="페이지를 준비하고 있습니다">
+      <div class="route-loading-screen__content" aria-hidden="true">
+        <div class="route-loading-screen__mark">SMYC</div>
+        <div class="route-loading-screen__copy">
+          <span class="route-loading-screen__spinner"></span>
+        </div>
+      </div>
+    </div>
   </div>`
   let html = replaceRequired(template, /<title>[^<]*<\/title>/, `<title>${title}</title>
     <link rel="canonical" href="${canonical}" />

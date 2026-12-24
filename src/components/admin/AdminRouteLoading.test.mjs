@@ -24,7 +24,7 @@ test('admin route loading uses the quiet workspace and public loading uses a sta
 })
 
 test('only the compact ring rotates and respects reduced motion on every public route', async () => {
-  const [shell, home] = await Promise.all(['shared-shell-fixes.css', 'home-v6-fixes.css'].map(
+  const [shell, home] = await Promise.all(['route-loading.css', 'home-v6-fixes.css'].map(
     file => readFile(new URL(`../../styles/${file}`, import.meta.url), 'utf8'),
   ))
   assert.doesNotMatch(shell + home, /@keyframes route-loading-(?:letter|line)/)

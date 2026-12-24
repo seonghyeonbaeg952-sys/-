@@ -1,3 +1,28 @@
+@import './route-loading.css';
+
+/* The entry module replaces both children of #root on the first React commit.
+   Without scripting, or if the module fails, leave the document usable. */
+html:not([data-starting]) .public-boot,
+html[data-starting] .public-intro {
+  display: none;
+}
+
+.public-boot {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+}
+
+.public-boot .route-loading-screen__spinner {
+  box-sizing: border-box;
+}
+
+/* Reserve the two lines that React fills after choosing the loading font. */
+.public-boot .route-loading-screen__copy {
+  font-size: 0.8125rem;
+  grid-template-rows: auto repeat(2, 1.5em);
+}
+
 /* Useful navigation even if a network error prevents the React entry loading. */
 .public-intro {
   box-sizing: border-box;
@@ -5,7 +30,7 @@
   margin: auto;
   padding: clamp(2rem, 9vh, 7rem) clamp(1.4rem, 5vw, 4rem);
   color: #211d20;
-  font: 1rem/1.8 Pretendard, system-ui, sans-serif;
+  font: 1rem/1.8 var(--font-sans-kr, 'Pretendard Variable', Pretendard, 'Gothic A1', sans-serif);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
