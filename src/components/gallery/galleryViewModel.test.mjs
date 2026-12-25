@@ -134,6 +134,14 @@ test('the final collage tile opens the remainder and receives focus on shared ph
   }
 })
 
+test('adding a batch to a unique legacy album keeps its existing photos and never joins unrelated dates', () => {
+  const old = row('original', { title: '겨울수련회', category: 'archive', parent_category: '수련회' })
+  const added = row('new', { album_name: old.title, category: 'archive', parent_category: '수련회' })
+  const albums = model.getPhotoAlbums([old, added, { ...added, id: 'other', parent_category: '해외 활동' }])
+  assert.deepEqual(albums.map(album => album.photos.map(item => item.id)), [['original', 'new'], ['other']])
+  assert.equal(model.getPhotoAlbums([old, { ...old, id: 'older', taken_at: '2025-01-01' }, added]).length, 3)
+})
+
 test('legacy albums keep their label and can be classified without updating the row', () => {
   assert.deepEqual(readGalleryCategory('제12회 정기연주회'), { parent: '', album: '제12회 정기연주회' })
   assert.equal(getGalleryCollection('', '제12회 정기연주회', '합창'), '정기연주회')

@@ -19,8 +19,9 @@ export function getGalleryView(data: PublicGalleryData, category: string, collec
   const collections = Array.from(new Set(allImages.map(item => item.parent_category).filter((value): value is string => Boolean(value))))
   const collectionImages = collection ? allImages.filter(item => item.parent_category === collection) : allImages
   const allAlbums = getPhotoAlbums(collectionImages)
-  const albums = allAlbums.filter(album =>
-    category === 'all' || album.value === category || album.photos[0].category === category)
+  const albums = category === 'all' ? allAlbums
+    : category.startsWith('album:') ? allAlbums.filter(album => album.value === category)
+    : getPhotoAlbums(collectionImages.filter(item => item.category === category))
   return {
     allImages,
     collections,
@@ -39,10 +40,14 @@ export function getGalleryView(data: PublicGalleryData, category: string, collec
 type Photo = PublicGalleryData['images'][number]
 const collageSize = 5
 
+function namedAlbumKey(photo: Photo, name: string) {
+  return JSON.stringify([photo.parent_category || photo.category, 'album', name])
+}
+
 function photoAlbumKey(photo: Photo) {
   const title = photo.title.trim()
   const scope = [photo.parent_category, photo.category]
-  if (photo.album_name) return JSON.stringify([...scope, 'album', photo.album_name])
+  if (photo.album_name) return namedAlbumKey(photo, photo.album_name)
   if (photo.concert_id) return JSON.stringify([...scope, 'concert', photo.concert_id])
   if (title) return JSON.stringify([...scope, 'title', title, photo.taken_at || null])
   return JSON.stringify(['single', photo.id])
@@ -50,9 +55,21 @@ function photoAlbumKey(photo: Photo) {
 
 /** Preserve first appearance and photo order, even if different uploads are interleaved. */
 export function getPhotoAlbums(images: readonly Photo[]) {
+  // An older, title-only album can be selected in the uploader. Match it to
+  // the new named album only if the name identifies a single legacy group.
+  const named = new Set(images.filter(photo => photo.album_name).map(photoAlbumKey))
+  const aliases = new Map<string, string | null>()
+  for (const photo of images) {
+    if (photo.album_name || !photo.title.trim()) continue
+    const name = namedAlbumKey(photo, photo.title.trim())
+    if (!named.has(name)) continue
+    const legacy = photoAlbumKey(photo)
+    aliases.set(name, aliases.has(name) && aliases.get(name) !== legacy ? null : legacy)
+  }
   const groups = new Map<string, Photo[]>()
   for (const photo of images) {
-    const key = photoAlbumKey(photo)
+    const rawKey = photoAlbumKey(photo)
+    const key = aliases.get(rawKey) ?? rawKey
     const group = groups.get(key)
     if (group) group.push(photo)
     else groups.set(key, [photo])

@@ -69,6 +69,7 @@ type AdminCrudListPageProps<TTable extends CmsTableName> = {
   prepareInitialData?: (row: CmsRowFor<TTable>) => Partial<CmsRowFor<TTable>>
   prepareRows?: (rows: Array<CmsRowFor<TTable>>) => Array<CmsRowFor<TTable>>
   renderBeforeForm?: (row: CmsRowFor<TTable>) => ReactNode
+  renderCreateAction?: (refresh: () => void) => ReactNode
   searchColumn?: Extract<keyof CmsRowFor<TTable>, string>
   searchPlaceholder?: string
   showVisibility?: boolean
@@ -104,6 +105,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
   preparePayload,
   prepareRows,
   renderBeforeForm,
+  renderCreateAction,
   searchColumn,
   searchPlaceholder,
   showVisibility = true,
@@ -275,8 +277,8 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
   return (
     <div className="space-y-6">
       <AdminPageTitle
-        action={
-          canCreate ? (
+        action={canCreate && (
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               onClick={() => {
                 setEditingRow(null)
@@ -284,12 +286,16 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
                 setIsFormDirty(false)
                 setIsFormOpen(true)
               }}
-              variant="gold"
+              variant={renderCreateAction ? 'secondary' : 'gold'}
             >
               새 항목 추가
             </Button>
-          ) : null
-        }
+            {renderCreateAction?.(() => {
+              crud.reload()
+              setEnglishReload(value => value + 1)
+            })}
+          </div>
+        )}
         description={description}
         title={title}
       />

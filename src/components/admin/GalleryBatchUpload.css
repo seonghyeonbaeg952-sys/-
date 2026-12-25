@@ -1,0 +1,109 @@
+.gallery-batch {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  color: var(--admin-ink);
+  font-size: 14px;
+}
+.gallery-batch fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.gallery-batch legend { font-weight: 700; font-size: 16px; }
+.gallery-batch label { display: block; margin-top: 12px; font-weight: 600; }
+.gallery-batch__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.gallery-batch :is(input:not([type="checkbox"],[type="file"]), select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 5px;
+  padding: 9px 12px;
+  background: white;
+  color: var(--admin-ink);
+  border: 1px solid var(--admin-line);
+  border-radius: 4px;
+  font-weight: 400;
+}
+.gallery-batch :is(input,button,summary,select):focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+.gallery-batch :is(input,button,select):disabled { cursor: default; opacity: .65; }
+.gallery-batch :is(button,summary) { min-height: 44px; cursor: pointer; }
+.gallery-batch :is(summary, .gallery-batch__visibility) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0;
+}
+.gallery-batch details { margin-top: 8px; border-block: 1px solid var(--admin-line); }
+.gallery-batch details[open] { padding-bottom: 14px; }
+.gallery-batch summary { justify-content: space-between; font-weight: 600; }
+.gallery-batch summary::after { content: '+'; font-size: 20px; }
+.gallery-batch details[open] summary::after { content: '−'; }
+.gallery-batch input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--admin-accent); }
+.gallery-batch .gallery-batch__hint, .gallery-batch__drop span, .gallery-batch small {
+  color: var(--admin-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.gallery-batch .gallery-batch__hint { margin-top: 8px; }
+.gallery-batch__drop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: -8px;
+  padding: 22px 14px;
+  color: var(--admin-accent);
+  background: var(--admin-canvas);
+  border: 1px dashed var(--admin-muted);
+  border-radius: 4px;
+  text-align: center;
+  word-break: keep-all;
+}
+.gallery-batch__drop > * { pointer-events: none; }
+.gallery-batch__drop:is(:hover,[data-dragging]) { border: 1px solid var(--admin-accent); }
+.gallery-batch [role="alert"] {
+  padding: 10px 14px;
+  border-left: 3px solid currentColor;
+  background: var(--admin-canvas);
+  overflow-wrap: anywhere;
+}
+.gallery-batch [role="alert"], .gallery-batch li[data-state="failed"] small { color: var(--color-state-error); }
+.gallery-batch [role="alert"] button, .gallery-batch__list-heading button { color: var(--admin-accent); text-decoration: underline; }
+.gallery-batch__list-heading, .gallery-batch__footer, .gallery-batch__actions, .gallery-batch__sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gallery-batch ol { min-width: 0; margin: -12px 0 0; }
+.gallery-batch li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  padding-block: 10px;
+  gap: 12px;
+  border-top: 1px solid var(--admin-line);
+  overflow-wrap: anywhere;
+}
+.gallery-batch img { width: 100%; height: 52px; object-fit: contain; background: var(--admin-canvas); }
+.gallery-batch li[data-state="saved"] small { color: var(--color-state-success); }
+.gallery-batch__sort { gap: 0; }
+.gallery-batch__sort button { width: 44px; }
+.gallery-batch__sort button:enabled:hover { color: var(--admin-accent); background: var(--admin-canvas); }
+.gallery-batch__footer { flex-wrap: wrap; }
+.gallery-batch__footer progress { display: block; width: 100%; height: 7px; margin-top: 5px; accent-color: var(--admin-accent); }
+.gallery-batch__actions { margin-left: auto; }
+@media (max-width: 560px) {
+  .gallery-batch__fields { grid-template-columns: minmax(0, 1fr); }
+  .gallery-batch :is(input,select) { font-size: 16px; }
+  .gallery-batch li { grid-template-columns: 50px minmax(0, 1fr); gap: 4px 10px; }
+  .gallery-batch__sort { grid-column: 2; justify-self: end; }
+  .gallery-batch__footer [role="status"] { width: 100%; }
+}

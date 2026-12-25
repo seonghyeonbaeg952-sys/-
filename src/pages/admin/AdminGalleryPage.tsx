@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 
 import { AdminCrudListPage } from '../../components/admin/AdminCrudListPage'
 import { AdminImagePreview } from '../../components/admin/AdminImagePreview'
+import { GalleryBatchUpload } from '../../components/admin/GalleryBatchUpload'
 import type { AdminFieldConfig } from '../../components/admin/AdminRecordForm'
 import type { AdminTableColumn } from '../../components/admin/AdminTable'
 import { useConcertOptions } from '../../hooks/useConcertOptions'
@@ -109,6 +110,9 @@ export function AdminGalleryPage() {
       order={{ column: 'display_order', ascending: true }}
       prepareInitialData={prepareInitialData}
       preparePayload={preparePayload}
+      renderCreateAction={refresh => (
+        <GalleryBatchUpload concerts={concertOptions} onSaved={refresh} />
+      )}
       searchColumn="title"
       searchPlaceholder="갤러리 제목 검색"
       table="gallery"
