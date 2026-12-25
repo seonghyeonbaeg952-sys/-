@@ -54,6 +54,31 @@
 .gallery-journal__collection-label { display: flex; min-height: 44px; align-items: center; font-size: 14px; font-weight: 600; }
 .gallery-journal__hint { margin: 0; color: var(--gallery-muted); font-size: 14px; line-height: 21px; text-align: right; overflow-wrap: anywhere; word-break: keep-all; }
 .gallery-journal__collection { min-width: 0; padding-bottom: 88px; }
+.gallery-journal__controls:has(+ .gallery-journal__collections) { margin-bottom: 8px; }
+.gallery-journal__collections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(14px, 2vw, 32px);
+  margin-bottom: clamp(20px, 2vw, 32px);
+}
+.gallery-journal__collections button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px 0;
+  color: var(--gallery-muted);
+  font-size: 15px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.gallery-journal__collections button:is(:hover, [aria-pressed="true"]) {
+  color: var(--gallery-burgundy);
+}
+.gallery-journal__collections button[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
 .gallery-journal__side-title { margin: 0 0 12px; color: var(--gallery-burgundy); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .gallery-journal__side-title:empty { display: none; }
 .gallery-journal__albums {
@@ -207,6 +232,8 @@
   .gallery-journal__tabs .animated-section-tabs { max-width: 380px; }
 }
 @media (max-width: 639px) {
+  .gallery-journal__collections { gap: 0 12px; margin-bottom: 14px; }
+  .gallery-journal__collections button { font-size: 13px; }
   .gallery-journal__shell { width: calc(100% - 48px); }
   .gallery-journal__intro { padding-block: 28px 20px; }
   .gallery-journal__eyebrow { margin-bottom: 10px; }

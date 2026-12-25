@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 
 const vite = await createServer({
@@ -22,6 +24,29 @@ function checkFields({ fields, defaultValues }, retained, retired) {
     assert.equal(key in defaultValues, false, key)
   }
 }
+
+test('갤러리 대분류와 앨범은 따로 편집하고 기존 카테고리 열로만 저장한다', async () => {
+  const { AdminGalleryPage } = await vite.ssrLoadModule('/src/pages/admin/AdminGalleryPage.tsx')
+  let page
+  function GalleryFormProbe() {
+    page = AdminGalleryPage().props
+    return null
+  }
+  renderToStaticMarkup(createElement(GalleryFormProbe))
+  checkFields(page, ['parent_category', 'category', 'title', 'image_url'], [])
+  const original = { title: '합창', category: '제12회 정기연주회' }
+  const initial = page.prepareInitialData(original)
+  assert.equal(initial.parent_category, '')
+  assert.deepEqual(page.preparePayload(initial), original)
+  const parent = page.columns.find(column => column.header === '대분류')
+  assert.equal(parent.render(original), '정기연주회')
+  const edited = { ...initial, parent_category: '해외 공연' }
+  const saved = page.preparePayload(edited)
+  assert.ok(!('parent_category' in saved))
+  assert.equal(parent.render(saved), '해외 공연')
+  assert.deepEqual(page.prepareInitialData(saved), edited)
+  assert.equal(page.preparePayload({ parent_category: null, category: null }).category, null)
+})
 
 test('소개 글은 실제 적용되는 위치만 새로 선택하고, 예전 위치의 글은 값을 유지할 수 있다', async () => {
   const { fields, validatePayload } = await pageProps('About')

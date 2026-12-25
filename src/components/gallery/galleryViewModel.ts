@@ -2,7 +2,7 @@ import type { PublicGalleryData } from '../../lib/publicData'
 import { extractYouTubeId, getYouTubeEmbedUrl } from '../../utils/youtube'
 
 export type GalleryTab = 'photos' | 'videos' | 'posters'
-export type GalleryLocation = { tab: GalleryTab; category: string; mediaId: string | null }
+export type GalleryLocation = { tab: GalleryTab; category: string; collection?: string; mediaId: string | null }
 
 const categoryLabels: Record<string, string> = {
   archive: '아카이브', concert: '공연', event: '행사', practice: '연습',
@@ -13,20 +13,23 @@ export function getGalleryCategoryLabel(category: string) {
   return Object.hasOwn(categoryLabels, value) ? categoryLabels[value] : value || '아카이브'
 }
 
-export function getGalleryView(data: PublicGalleryData, category: string) {
+export function getGalleryView(data: PublicGalleryData, category: string, collection = '') {
   // Defense in depth; server queries and RLS remain the source of public access.
   const allImages = data.images.filter(item => item.is_visible)
-  const allAlbums = getPhotoAlbums(allImages)
+  const collections = Array.from(new Set(allImages.map(item => item.parent_category).filter((value): value is string => Boolean(value))))
+  const collectionImages = collection ? allImages.filter(item => item.parent_category === collection) : allImages
+  const allAlbums = getPhotoAlbums(collectionImages)
   const albums = allAlbums.filter(album =>
     category === 'all' || album.value === category || album.photos[0].category === category)
   return {
     allImages,
+    collections,
     allAlbums,
     albums,
     images: category.startsWith('album:')
       ? albums[0]?.photos ?? []
-      : allImages.filter(item => category === 'all' || item.category === category),
-    categories: Array.from(new Set(allImages.map(item => item.category)))
+      : collectionImages.filter(item => category === 'all' || item.category === category),
+    categories: Array.from(new Set(collectionImages.map(item => item.category)))
       .map(value => ({ value, label: getGalleryCategoryLabel(value) })),
     videos: data.videos.filter(item => item.is_visible),
     posters: data.posters.filter(item => item.is_visible),
@@ -38,9 +41,10 @@ const collageSize = 5
 
 function photoAlbumKey(photo: Photo) {
   const title = photo.title.trim()
-  if (photo.album_name) return JSON.stringify([photo.category, 'album', photo.album_name])
-  if (photo.concert_id) return JSON.stringify([photo.category, 'concert', photo.concert_id])
-  if (title) return JSON.stringify([photo.category, 'title', title, photo.taken_at || null])
+  const scope = [photo.parent_category, photo.category]
+  if (photo.album_name) return JSON.stringify([...scope, 'album', photo.album_name])
+  if (photo.concert_id) return JSON.stringify([...scope, 'concert', photo.concert_id])
+  if (title) return JSON.stringify([...scope, 'title', title, photo.taken_at || null])
   return JSON.stringify(['single', photo.id])
 }
 
@@ -76,7 +80,9 @@ export function albumEntryId(album: PhotoAlbum, id: string) {
 
 export function readGalleryLocation(params: URLSearchParams): GalleryLocation {
   const tab = params.get('tab')
+  const collection = params.get('collection')?.trim()
   return {
+    ...(collection ? { collection } : {}),
     tab: tab === 'videos' || tab === 'posters' ? tab : 'photos',
     category: params.get('category')?.trim() || 'all',
     mediaId: params.get('media')?.trim() || null,
@@ -86,6 +92,12 @@ export function readGalleryLocation(params: URLSearchParams): GalleryLocation {
 export function updateGallerySearch(params: URLSearchParams, patch: Partial<GalleryLocation>) {
   const next = new URLSearchParams(params)
   if (patch.tab !== undefined) next.set('tab', patch.tab)
+  if (patch.collection !== undefined) {
+    if (patch.collection) next.set('collection', patch.collection)
+    else next.delete('collection')
+    next.delete('category')
+    next.delete('media')
+  }
   if (patch.category !== undefined) {
     if (patch.category === 'all') next.delete('category')
     else next.set('category', patch.category)

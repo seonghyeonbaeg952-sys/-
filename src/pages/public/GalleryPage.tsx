@@ -166,14 +166,14 @@ function VideoFigure({ video, onOpen }: { video: VideoItem; onOpen: OpenMedia })
 
 export function GalleryPage() {
   const { copy: copyText } = useSiteEditor()
-  const { enabled, language } = useSampleLanguage()
+  const { enabled, language, translate } = useSampleLanguage()
   const english = enabled && language === 'en'
   const t = usePageCopy('gallery')
   const galleryData = useGalleryData()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { tab, category, mediaId } = readGalleryLocation(searchParams)
-  const view = useMemo(() => getGalleryView(galleryData.data, category), [galleryData.data, category])
+  const { tab, category, collection = '', mediaId } = readGalleryLocation(searchParams)
+  const view = useMemo(() => getGalleryView(galleryData.data, category, collection), [galleryData.data, category, collection])
   const openedFromList = useRef<string | null>(null)
   const album = tab === 'photos' && mediaId
     ? view.albums.find(group => group.photos.some(photo => photo.id === mediaId))
@@ -184,16 +184,17 @@ export function GalleryPage() {
   const selectedIndex = items.findIndex(item => item.id === mediaId)
   const selectedIsPlayable = selectedItem && ('video_url' in selectedItem ? Boolean(getGalleryVideoLinks(selectedItem.video_url)) : true)
   const categoryOptions = [
-    { value: 'all', label: copyText('gallery', 'gallery.options.all', '전체 분류') },
+    { value: 'all', label: copyText('gallery', 'gallery.options.allAlbums', '전체 앨범') },
     ...view.categories
-      .filter(item => item.value !== 'archive' || view.categories.length > 1 || category === 'archive')
+      .filter(item => item.value === category)
       .map(item => ({ ...item, label: copyText('gallery', `gallery.category.${item.value}`, item.label) })),
     ...view.allAlbums.map(({ title, value, date }) => ({
       value, label: date ? `${title} · ${workflowDate(date, formatKoreanDate(date), english)}` : title,
     })),
   ]
   if (category !== 'all' && !categoryOptions.some(option => option.value === category)) {
-    categoryOptions.push({ value: category, label: copyText('gallery', `gallery.category.${category.trim() || 'archive'}`, getGalleryCategoryLabel(category)) + copyText('gallery', 'gallery.options.noResultsSuffix', ' (결과 없음)') })
+    const missingLabel = category.startsWith('album:') ? translate('사진 앨범') : getGalleryCategoryLabel(category)
+    categoryOptions.push({ value: category, label: missingLabel + copyText('gallery', 'gallery.options.noResultsSuffix', ' (결과 없음)') })
   }
 
   // A shared link has no opener to return to. Reveal the matching public item
@@ -240,6 +241,11 @@ export function GalleryPage() {
     setSearchParams(updateGallerySearch(searchParams, { category: value, mediaId: null }), { preventScrollReset: true })
   }
 
+  function changeCollection(value: string) {
+    if (collection === value && category === 'all' && !mediaId) return
+    setSearchParams(updateGallerySearch(searchParams, { collection: value }), { preventScrollReset: true })
+  }
+
   function selectMedia(id: string) {
     if (id !== mediaId) {
       setSearchParams(updateGallerySearch(searchParams, { mediaId: id }), { replace: true, preventScrollReset: true })
@@ -268,11 +274,27 @@ export function GalleryPage() {
           <AnimatedSectionTabs activeValue={tab} ariaLabel={copyText("gallery", "gallery.fixed.GalleryPage.07cccb114c", "갤러리 자료")} className="gallery-journal__tabs" onChange={changeTab} tabs={tabs.map(item => ({ ...item, label: t(item.value) }))} />
           <div className="gallery-journal__filter-row">
             {tab === 'photos' ? (
-              <FilterSelect className="gallery-journal__select" label={t('category')} onChange={changeCategory} options={categoryOptions} value={category} />
+              <FilterSelect className="gallery-journal__select" label={translate('사진 앨범')} onChange={changeCategory} options={categoryOptions} value={category} />
             ) : <span className="gallery-journal__collection-label">{<FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.5e1c40e141" text={copyText("gallery", "gallery.fixed.GalleryPage.5e1c40e141", "전체 ")}>{copyText("gallery", "gallery.fixed.GalleryPage.5e1c40e141", "전체 ")}</FormattedCopy>}{tab === 'videos' ? <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.be562142ef" text={copyText("gallery", "gallery.fixed.GalleryPage.be562142ef", "영상")}>{copyText("gallery", "gallery.fixed.GalleryPage.be562142ef", "영상")}</FormattedCopy> : <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.6386eae70b" text={copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}>{copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}</FormattedCopy>}</span>}
             <p className="gallery-journal__hint">{tab === 'videos' ? <FormattedCopy page="gallery" id="gallery.videoHint" text={t('videoHint')}>{t('videoHint')}</FormattedCopy> : tab === 'posters' ? <FormattedCopy page="gallery" id="gallery.posterHint" text={t('posterHint')}>{t('posterHint')}</FormattedCopy> : <FormattedCopy page="gallery" id="gallery.photoHint" text={t('photoHint')}>{t('photoHint')}</FormattedCopy>}</p>
           </div>
         </div>
+
+        {tab === 'photos' && (view.collections.length > 0 || collection) && (
+          <div className="gallery-journal__collections" role="group" aria-label={t('category')}>
+            {['', ...view.collections].map(value => (
+              <button
+                type="button"
+                key={value}
+                aria-pressed={collection === value}
+                aria-controls="gallery-panel-photos"
+                onClick={() => changeCollection(value)}
+              >
+                {value ? translate(value) : copyText('gallery', 'gallery.options.all', '전체 분류')}
+              </button>
+            ))}
+          </div>
+        )}
 
         {galleryData.error ? (
           <div className="gallery-journal__notice" role="status">
@@ -299,9 +321,9 @@ export function GalleryPage() {
           {galleryData.isLoading && items.length === 0 ? <LoadingState label={t('loading')} /> : null}
           {!galleryData.isLoading && items.length === 0 ? (
             <EmptyState
-              action={tab === 'photos' && category !== 'all' ? <button className="gallery-journal__command" onClick={() => changeCategory('all')} type="button">{<FormattedCopy page="gallery" id="gallery.allPhotos" text={t('allPhotos')}>{t('allPhotos')}</FormattedCopy>}</button> : undefined}
-              description={tab === 'photos' && category !== 'all' ? t('noCategoryHelp') : galleryData.error ? t('retryHelp') : t('emptyHelp')}
-              title={tab === 'photos' && category !== 'all' ? t('noCategory') : tab === 'photos' ? t('noPhotos') : tab === 'videos' ? t('noVideos') : t('noPosters')}
+              action={tab === 'photos' && (category !== 'all' || collection) ? <button className="gallery-journal__command" onClick={() => changeCollection('')} type="button">{<FormattedCopy page="gallery" id="gallery.allPhotos" text={t('allPhotos')}>{t('allPhotos')}</FormattedCopy>}</button> : undefined}
+              description={tab === 'photos' && (category !== 'all' || collection) ? t('noCategoryHelp') : galleryData.error ? t('retryHelp') : t('emptyHelp')}
+              title={tab === 'photos' && (category !== 'all' || collection) ? t('noCategory') : tab === 'photos' ? t('noPhotos') : tab === 'videos' ? t('noVideos') : t('noPosters')}
             />
           ) : null}
 

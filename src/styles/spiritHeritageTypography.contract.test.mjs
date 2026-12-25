@@ -51,5 +51,13 @@ test('Spirit web fonts are scoped to the route and print uses a local Korean fac
   assert.match(sharedSource, /font-family: "Cormorant Garamond";\s*src: url\("\/fonts\/CormorantGaramond-Variable\.woff2"\)/)
   assert.match(sharedSource, /font-family: "Gowun Batang";\s*src: url\("\/fonts\/GowunBatang-Regular\.woff2"\)/)
   assert.match(spiritSource, /font-family: "Fraunces";\s*src: url\("\/fonts\/Fraunces-Black-Latin\.woff2"\)/)
-  assert.doesNotMatch(spiritSource, /Barlow|sans-serif/)
+  assert.match(spiritSource, /font-family: "Barlow Condensed";\s*src: url\("\/fonts\/BarlowCondensed-SemiBold-Latin\.woff2"\)/)
+})
+
+test('only the MOTET curve uses the original condensed lettering', async () => {
+  const css = await read('./spirit-heritage.css')
+  assert.match(css, /\.spirit-heritage__lineage-motet\s*\{[^}]*font-family: "Barlow Condensed"[^}]*font-size: 24px;\s*font-weight: 500;/)
+  const selectors = [...css.matchAll(/([^{}]+)\{[^{}]*font-family:\s*"Barlow Condensed"/g)]
+    .map(match => match[1].trim()).filter(selector => selector !== '@font-face')
+  assert.deepEqual(selectors, ['.spirit-heritage__lineage-motet'])
 })

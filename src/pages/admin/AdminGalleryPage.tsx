@@ -5,7 +5,23 @@ import { AdminImagePreview } from '../../components/admin/AdminImagePreview'
 import type { AdminFieldConfig } from '../../components/admin/AdminRecordForm'
 import type { AdminTableColumn } from '../../components/admin/AdminTable'
 import { useConcertOptions } from '../../hooks/useConcertOptions'
-import type { GalleryRow } from '../../types/cms'
+import { getGalleryCollection, readGalleryCategory, writeGalleryCategory } from '../../lib/galleryCategory'
+import type { CmsMutationPayload, GalleryRow } from '../../types/cms'
+
+function prepareInitialData(row: GalleryRow) {
+  const { parent, album } = readGalleryCategory(row.category)
+  return { ...row, parent_category: parent, category: album }
+}
+
+function preparePayload({ parent_category, category, ...fields }: CmsMutationPayload) {
+  return {
+    ...fields,
+    category: writeGalleryCategory(
+      typeof parent_category === 'string' ? parent_category : '',
+      typeof category === 'string' ? category : '',
+    ),
+  }
+}
 
 const columns = [
   {
@@ -18,7 +34,14 @@ const columns = [
     ),
   },
   { header: '제목', value: 'title' },
-  { header: '카테고리', value: 'category' },
+  {
+    header: '대분류',
+    render: (row) => {
+      const { parent, album } = readGalleryCategory(row.category)
+      return getGalleryCollection(parent, album, row.title)
+    },
+  },
+  { header: '앨범', render: (row) => readGalleryCategory(row.category).album || '자동' },
   { header: '촬영일', value: 'taken_at' },
   { header: '순서', value: 'display_order' },
 ] satisfies Array<AdminTableColumn<GalleryRow>>
@@ -29,10 +52,18 @@ export function AdminGalleryPage() {
     () => [
       { name: 'title', label: '제목', type: 'text' },
       {
-        name: 'category',
-        label: '카테고리',
+        name: 'parent_category',
+        label: '대분류',
         type: 'text',
-        description: '같은 앨범에 넣을 사진에는 같은 이름을 적어 주세요. 예를 들어 “제12회 정기연주회”로 묶으면 사진마다 제목을 다르게 쓸 수 있습니다. 비워 두면 관련 공연이나 제목과 촬영일로 묶습니다.',
+        placeholder: '예: 정기연주회',
+        description: '원하는 분류명을 직접 입력하세요. 비워 두면 앨범 이름에서 정기연주회, 비전투어, 수련회를 찾고, 앨범 이름이 없으면 사진 제목으로 분류합니다.',
+      },
+      {
+        name: 'category',
+        label: '앨범 이름',
+        type: 'text',
+        placeholder: '예: 제12회 정기연주회',
+        description: '같은 대분류에서 앨범 이름이 같으면 사진 제목이 달라도 함께 표시됩니다. 비워 두면 관련 공연이나 제목과 촬영일로 묶습니다.',
       },
       {
         name: 'image_url',
@@ -71,11 +102,13 @@ export function AdminGalleryPage() {
     <AdminCrudListPage
       columns={columns}
       defaultValues={{ display_order: 0, is_visible: true }}
-      description="갤러리 사진, 관련 공연, 공개 여부를 관리합니다."
+      description="사진을 대분류와 앨범으로 나누고 관련 공연과 공개 여부를 관리합니다."
       emptyMessage="등록된 갤러리 사진이 없습니다."
       fields={fields}
       info="관련 공연은 공연 관리에 등록된 목록에서 선택합니다. Supabase 연결 실패 시 직접 ID 입력으로 대체됩니다."
       order={{ column: 'display_order', ascending: true }}
+      prepareInitialData={prepareInitialData}
+      preparePayload={preparePayload}
       searchColumn="title"
       searchPlaceholder="갤러리 제목 검색"
       table="gallery"

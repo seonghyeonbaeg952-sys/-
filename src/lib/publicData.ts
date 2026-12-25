@@ -1,4 +1,5 @@
 import { SUPABASE_SETUP_MESSAGE, getSupabaseClientSafe } from './auth'
+import { getGalleryCollection, readGalleryCategory } from './galleryCategory'
 import { videoArtworkSources } from '../features/site-photos/videoArtwork'
 import { submitContactIntake, submitSupportIntake } from './intakeApi'
 import { isSiteEditorPreview, PREVIEW_SUBMISSION_MESSAGE } from './siteEditorPreview'
@@ -781,11 +782,12 @@ function mapNotice(row: NoticeRow): Notice {
 }
 
 function mapGalleryImage(row: GalleryRow): GalleryImage {
-  const label = row.category?.trim()
+  const { parent, album: label } = readGalleryCategory(row.category)
   const category = mapGalleryCategory(label || null)
   return {
     id: row.id,
     category,
+    parent_category: getGalleryCollection(parent, label, row.title),
     // The CMS category is free text. Preserve named collections alongside the standard filters.
     album_name: label && label !== category ? label : undefined,
     concert_id: row.related_concert_id ?? undefined,

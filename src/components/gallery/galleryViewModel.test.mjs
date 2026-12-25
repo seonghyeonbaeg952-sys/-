@@ -16,6 +16,7 @@ async function moduleUrl(path, imports = {}) {
 
 const youtubeUrl = await moduleUrl('../../utils/youtube.ts')
 const model = await import(await moduleUrl('./galleryViewModel.ts', { '../../utils/youtube': youtubeUrl }))
+const { readGalleryCategory, writeGalleryCategory, getGalleryCollection } = await import(await moduleUrl('../../lib/galleryCategory.ts'))
 const row = (id, changes = {}) => ({
   id, title: 'CMS 제목', category: 'concert', description: '', image_url: '/public-photo.jpg',
   image_alt: 'CMS 제목', display_order: 0, is_visible: true,
@@ -131,4 +132,42 @@ test('the final collage tile opens the remainder and receives focus on shared ph
     assert.equal(model.albumEntryId(album, images.at(-1).id), String(Math.min(count, 5) - 1))
     assert.equal(model.albumEntryId(album, '0'), '0')
   }
+})
+
+test('legacy albums keep their label and can be classified without updating the row', () => {
+  assert.deepEqual(readGalleryCategory('제12회 정기연주회'), { parent: '', album: '제12회 정기연주회' })
+  assert.equal(getGalleryCollection('', '제12회 정기연주회', '합창'), '정기연주회')
+  assert.equal(getGalleryCollection('', '', '2026 겨울수련회'), '수련회')
+  assert.equal(getGalleryCollection('', '', '2025유럽비전투어'), '비전투어')
+  assert.equal(getGalleryCollection('기획 공연', '제12회 정기연주회', '합창'), '기획 공연')
+  assert.equal(writeGalleryCategory('', '초청공연'), '초청공연')
+  assert.equal(writeGalleryCategory('', ' '), null)
+  assert.deepEqual(readGalleryCategory(writeGalleryCategory(' 초청 / 교류 ', '달빛 "합창"')), { parent: '초청 / 교류', album: '달빛 "합창"' })
+  assert.deepEqual(readGalleryCategory('{옛 이름}'), { parent: '', album: '{옛 이름}' })
+})
+
+test('a collection shows separate editions and hides private-only collections and unrelated photos', () => {
+  const images = [
+    row('12a', { parent_category: '정기연주회', album_name: '제12회' }),
+    row('tour', { parent_category: '해외 공연', album_name: '제12회' }),
+    row('11', { parent_category: '정기연주회', album_name: '제11회' }),
+    row('12b', { parent_category: '정기연주회', album_name: '제12회' }),
+    row('hidden', { parent_category: '기타', is_visible: false }),
+  ]
+  const data = { images, videos: [row('clip')], posters: [row('poster')] }
+  assert.equal(model.getGalleryView(data, 'all').albums.length, 3)
+  const view = model.getGalleryView(data, 'all', '정기연주회')
+  assert.deepEqual(view.collections, ['정기연주회', '해외 공연'])
+  assert.deepEqual(view.albums.map(a => a.photos.map(p => p.id)), [['12a','12b'], ['11']])
+  assert.equal(view.videos.length, 1)
+  assert.equal(view.posters.length, 1)
+  assert.deepEqual(model.getGalleryView(data, 'album:tour', '정기연주회').images, [])
+  assert.deepEqual(model.getGalleryView(data, 'all', '기타').images, [])
+})
+
+test('changing the collection resets the previous album and photo while keeping language and tab', () => {
+  const original = new URLSearchParams('lang=en&tab=photos&category=album:12a&media=12b')
+  const next = model.updateGallerySearch(original, { collection: '정기연주회' })
+  assert.deepEqual(model.readGalleryLocation(next), { tab: 'photos', category: 'all', collection: '정기연주회', mediaId: null })
+  assert.equal(model.updateGallerySearch(next, { collection: '' }).toString(), 'lang=en&tab=photos')
 })

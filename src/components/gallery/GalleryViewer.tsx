@@ -148,7 +148,9 @@ export function GalleryViewer({ item, index, count, thumbnails, onSelect, onClos
         <header className="gallery-viewer__header">
           <div className="gallery-viewer__heading">
             <div className="gallery-viewer__caption">
-              <FormattedCopy page="gallery" id={categoryKey} text={copyText('gallery', categoryKey, category)}>{copyText('gallery', categoryKey, category)}</FormattedCopy>
+              {'parent_category' in item && item.parent_category
+                ? translate(item.parent_category)
+                : <FormattedCopy page="gallery" id={categoryKey} text={copyText('gallery', categoryKey, category)}>{copyText('gallery', categoryKey, category)}</FormattedCopy>}
               {date ? ` · ${workflowDate(date, formatKoreanDate(date), english, true)}` : ''}
             </div>
             <h2 id={titleId} lang={workflowTextLanguage(item.title, english)}>{item.title}</h2>
