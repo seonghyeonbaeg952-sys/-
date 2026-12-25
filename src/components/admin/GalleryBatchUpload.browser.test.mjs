@@ -5,7 +5,7 @@ import { createServer } from 'vite'
 
 const browserModule = process.env.SMYC_PLAYWRIGHT_MODULE
 const fixture = `<!doctype html><html lang="ko"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body><div id="root"></div><script type="module">
+<title>갤러리 관리</title><body><div id="root"></div><script type="module">
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import '/src/styles/globals.css'
@@ -20,9 +20,30 @@ createRoot(document.getElementById('root')).render(React.createElement(React.Str
 </script></body></html>`
 
 const mocks = {
-  'useCrudList': `export function useCrudList() {
-    return { rows: [], pageIndex: 0, isLoading: false, isMutating: false, error: null,
-      reload: () => window.refreshes++ }
+  'sampleContentApi': `export async function loadEnglishContentStates() { return { data: {}, error: null } }`,
+  'useCrudList': `import { useState } from 'react'
+  export function useCrudList({ search, table }) {
+    const [pageIndex, changePage] = useState(0)
+    const photos = table === 'gallery' ? window.photos : []
+    const visible = search ? photos.filter(row => row.title.includes(search.value)) : photos
+    return { rows: visible.slice(pageIndex*3, pageIndex*3+3), pageIndex, isLoading: false, isMutating: false,
+      hasNextPage: visible.length > (pageIndex+1)*3, nextPage: () => changePage(pageIndex+1),
+      previousPage: () => changePage(pageIndex-1), error: null, reload: () => window.refreshes++ }
+  }`,
+  'galleryBatchEdit': `export async function updateGalleryCategories(photos, destination) {
+    window.saves.push({ids:photos.map(photo => photo.id), destination})
+    await new Promise(resolve => setTimeout(resolve, 150))
+    const savedIds = [], failures = []
+    for (const photo of photos) {
+      if (photo.id === '4' && window.saves.length === 1) {
+        failures.push({id:photo.id,error:'연결을 확인해 주세요.'})
+      } else {
+        savedIds.push(photo.id)
+        const index = window.photos.findIndex(row => row.id === photo.id)
+        window.photos[index] = {...photo, category:JSON.stringify({collection:destination.parent,album:destination.album})}
+      }
+    }
+    return { savedIds, failures }
   }`,
   'galleryUploadOptions': `export async function loadGalleryUploadOptions() {
     return { data: { albums: [{parent:'정기연주회',album:'제12회 정기연주회'}],nextOrder:15 }, error:null }
@@ -37,14 +58,15 @@ const mocks = {
   }`,
 }
 
-test('gallery batch selects multiple photos and applies common settings, retrying only failed rows', { skip: !browserModule }, async t => {
+async function galleryPage(t, photos = []) {
   const vite = await createServer({
     logLevel: 'error', envDir: false, cacheDir: 'node_modules/.vite-gallery-batch-browser',
     server: { host: '127.0.0.1', port: 0 },
     plugins: [{
       name: 'gallery-batch-browser-fixture', enforce: 'pre',
-      resolveId(source) {
+      resolveId(source, importer) {
         const key = source.split('/').at(-1)
+        if (key === 'sampleContentApi' && !importer?.endsWith('AdminCrudListPage.tsx')) return
         if (Object.hasOwn(mocks, key)) return '\0mock:' + key
       },
       load(id) { if (id.startsWith('\0mock:')) return mocks[id.slice(6)] },
@@ -66,12 +88,22 @@ test('gallery batch selects multiple photos and applies common settings, retryin
   const base = vite.resolvedUrls.local[0]
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
+  page.on('console', msg => { if (['error','warning'].includes(msg.type())) errors.push(msg.text()) })
+  await page.addInitScript(photos => { window.photos = photos }, photos)
   await page.route('**/*', route => route.request().url().startsWith(base) && route.request().method() === 'GET' ? route.continue() : route.abort())
   await page.goto(base + 'gallery-batch-test')
   const button = name => page.getByRole('button', { name, exact: true })
   const open = button('사진 여러 장 등록')
   await open.waitFor({ timeout: 30000 }).catch(error => { throw new Error(errors.join('; ') || error.message) })
+  assert.equal(await page.title(), '갤러리 관리')
+  assert.equal(page.url(), base + 'gallery-batch-test')
+  assert.equal(await page.locator('vite-error-overlay').count(), 0)
   page.setDefaultTimeout(8000)
+  return { button, open, errors, page }
+}
+
+test('gallery batch selects multiple photos and applies common settings, retrying only failed rows', { skip: !browserModule }, async t => {
+  const { button, open, errors, page } = await galleryPage(t)
   await button('새 항목 추가').click()
   await page.getByRole('dialog', { name: '갤러리 관리 추가' }).waitFor()
   await page.keyboard.press('Escape')
@@ -86,7 +118,7 @@ test('gallery batch selects multiple photos and applies common settings, retryin
   await page.locator('.gallery-batch summary').click()
   await page.getByLabel('촬영일', { exact: true }).fill('2026-12-21')
   await page.locator('.gallery-batch summary').click()
-  await page.getByRole('checkbox').uncheck()
+  await page.getByRole('checkbox', {name:'등록한 사진을 홈페이지에 공개'}).uncheck()
   if (process.env.SMYC_GALLERY_QA) await page.screenshot({ path: process.env.SMYC_GALLERY_QA + '-start.png' })
   const buffer = await readFile('public/images/admin-help/gallery.jpg')
   const photo = name => ({ name, mimeType: 'image/jpeg', buffer })
@@ -139,5 +171,81 @@ test('gallery batch selects multiple photos and applies common settings, retryin
   assert.equal(last.settings.parent, '새 분류')
   assert.equal(last.settings.album, '새 앨범')
   assert.equal(last.settings.isVisible, true)
+  assert.deepEqual(errors, [])
+})
+
+test('existing photos stay selected across pages and searches, only unfinished moves retry', { skip: !browserModule }, async t => {
+  const previews = ['choir-performance', 'singing-together', 'choir-rehearsal', 'singing-together', 'choir-rehearsal']
+  const photos = ['무대 인사', '공연 준비', '무대 리허설', '단체 사진', '겨울 연습'].map((title, index) => ({
+    id: String(index + 1), title, image_url: '/images/spirit/tour-2025/' + previews[index] + '.webp',
+    is_visible: index !== 3, category: index < 3 ? '공연 모음' : null, display_order: index + 1,
+  }))
+  const { button, errors, page } = await galleryPage(t, photos)
+  const edit = button('대분류·앨범 변경')
+  const all = page.getByRole('checkbox', {name:'이 페이지 전체 선택'})
+  const first = page.getByRole('checkbox', {name:/무대 인사 사진 선택/})
+  const dialog = page.getByRole('dialog')
+  const search = page.getByRole('searchbox')
+  const tools = page.locator('.gallery-selection')
+  assert.ok(await edit.isDisabled())
+  await first.focus()
+  await page.keyboard.press('Space')
+  assert.ok(await all.evaluate(el => el.indeterminate))
+  await all.check()
+  await tools.getByText('3장 선택').waitFor()
+  await button('전체 해제').click()
+  await search.fill('무대')
+  await page.getByText('1페이지 · 2개 표시', {exact:false}).waitFor()
+  await all.check()
+  await search.clear()
+  await page.getByText('1페이지 · 3개 표시', {exact:false}).waitFor()
+  await edit.click()
+  await page.keyboard.press('Escape')
+  assert.ok(await first.isChecked())
+  assert.equal(await page.evaluate(() => window.saves.length), 0)
+  await button('다음').click()
+  await tools.getByText(/목록 밖 2장 포함/).waitFor()
+  await page.locator('.gallery-choice:visible label').first().click()
+  await tools.getByText('3장 선택').waitFor()
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: width > 700 ? 900 : 760 })
+    await tools.evaluate(el => el.scrollIntoView({block:'start', behavior:'instant'}))
+    await page.evaluate(() => document.fonts.ready)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'list ' + width)
+    if (process.env.SMYC_GALLERY_QA) await page.screenshot({ path: process.env.SMYC_GALLERY_QA + '-selection-' + width + '.png' })
+    await edit.click()
+    await dialog.getByText(/단체 사진 · 비공개/).waitFor()
+    await dialog.getByLabel('기존 앨범에서 선택').selectOption({label:'정기연주회 / 제12회 정기연주회'})
+    assert.equal(await dialog.evaluate(el => el.scrollWidth - el.clientWidth), 0, 'dialog ' + width)
+    assert.ok(await button('3장 변경하기').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), 'footer ' + width)
+    await dialog.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
+    if (process.env.SMYC_GALLERY_QA) await page.screenshot({ path: process.env.SMYC_GALLERY_QA + '-change-' + width + '.png' })
+    if (width !== 320) await button('취소').click()
+  }
+  await button('2번 사진 제외').click()
+  await dialog.locator('form').evaluate(form => { form.requestSubmit(); form.requestSubmit() })
+  await dialog.getByText('연결을 확인해 주세요.').waitFor()
+  assert.equal(await dialog.locator('li').count(), 1)
+  await button('1장 다시 시도').click()
+  await dialog.getByText('사진 2장을 변경했습니다.').waitFor()
+  await button('완료').click()
+  assert.ok(await edit.isDisabled())
+  assert.ok(await tools.getByRole('status').evaluate(el => el === document.activeElement))
+  assert.deepEqual(await page.evaluate(() => window.saves.map(call => call.ids)), [['1','4'], ['4']])
+  assert.equal(await page.evaluate(() => window.photos[3].is_visible), false)
+  await page.getByText('제12회 정기연주회', {exact:true}).filter({visible:true}).waitFor()
+  await button('이전').click()
+  await first.focus()
+  await page.keyboard.press('Space')
+  await edit.click()
+  assert.ok(await button('1장 변경하기').isDisabled())
+  await dialog.getByLabel('대분류').fill('  ')
+  await dialog.getByLabel('앨범 이름').fill('봄 음악회')
+  assert.ok(await button('1장 변경하기').isDisabled())
+  await dialog.getByLabel('대분류').fill(' 기획 공연 ')
+  await button('1장 변경하기').click()
+  await button('완료').click()
+  assert.deepEqual(await page.evaluate(() => window.saves.at(-1)), {ids:['1'],destination:{parent:'기획 공연',album:'봄 음악회'}})
+  assert.equal(await page.evaluate(() => window.refreshes), 3)
   assert.deepEqual(errors, [])
 })

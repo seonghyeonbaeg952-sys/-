@@ -1,5 +1,5 @@
 import { listRows } from './cms'
-import { getGalleryCollection, readGalleryCategory } from './galleryCategory'
+import { getGalleryAlbumDetails } from './galleryCategory'
 
 export type GalleryUploadOptions = {
   albums: Array<{ parent: string; album: string }>
@@ -7,7 +7,6 @@ export type GalleryUploadOptions = {
 }
 
 const pageSize = 100
-const legacyCategories = new Set(['archive', 'concert', 'event', 'practice'])
 const loadError = '갤러리 목록을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.'
 
 export async function loadGalleryUploadOptions(): Promise<
@@ -28,10 +27,8 @@ export async function loadGalleryUploadOptions(): Promise<
       if (offset === 0 && data.length) nextOrder = data[0].display_order + 1
 
       for (const row of data) {
-        const label = readGalleryCategory(row.category)
-        const album = label.album && !legacyCategories.has(label.album) ? label.album : row.title?.trim()
+        const { parent, album } = getGalleryAlbumDetails(row)
         if (!album) continue
-        const parent = getGalleryCollection(label.parent, label.album, row.title)
         albums.set(JSON.stringify([parent, album]), { parent, album })
       }
       if (data.length < pageSize) break

@@ -1,0 +1,64 @@
+.gallery-choice,
+.gallery-selection,
+.gallery-selection label,
+.gallery-selection__actions {
+  display: flex;
+  align-items: center;
+}
+.gallery-choice {
+  position: relative;
+  width: fit-content;
+  gap: 12px;
+  padding-left: 4px;
+}
+.gallery-choice label {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.gallery-choice input,
+.gallery-selection input {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--admin-accent);
+  cursor: pointer;
+}
+.gallery-choice input { position: relative; z-index: 1; }
+.gallery-selection p:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; }
+.gallery-choice input:checked + .admin-image-preview {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+.gallery-selection {
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 10px 16px;
+  color: var(--admin-ink);
+  background: var(--admin-paper);
+  border-block: 1px solid var(--admin-line);
+}
+.gallery-selection[data-active] {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--admin-canvas);
+}
+.gallery-selection label { gap: 10px; min-height: 44px; cursor: pointer; }
+.gallery-selection strong { color: var(--admin-accent); }
+.gallery-selection span { color: var(--admin-muted); }
+.gallery-selection__actions { margin-left: auto; gap: 6px; }
+.gallery-selection__actions button { min-height: 44px; }
+.gallery-edit li button { min-width: 44px; color: var(--admin-accent); }
+.gallery-edit .admin-image-preview { width: 100%; height: 54px; }
+.gallery-edit li button:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .gallery-selection { padding: 6px 8px; justify-content: space-between; gap: 0 6px; }
+  .gallery-selection span { display: block; font-size: 12px; }
+  .gallery-selection p { text-align: right; }
+  .gallery-selection__actions { width: 100%; }
+  .gallery-selection__actions button { flex: 1 0 auto; padding-inline: 8px; }
+  .gallery-edit.gallery-batch li { grid-template-columns: 48px minmax(0, 1fr) 44px; }
+}
+@media (max-height: 440px) {
+  .gallery-selection[data-active] { position: static; }
+}

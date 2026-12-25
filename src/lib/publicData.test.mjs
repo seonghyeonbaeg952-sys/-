@@ -524,6 +524,29 @@ test('keeps successful home queries when another query fails', () => {
   assert.deepEqual(result.data.notices, [])
 })
 
+test('explicit album names survive a gallery move even when they match a legacy category', async () => {
+  const rows = [
+    { id: 'legacy', title: '겨울 공연', category: 'concert', is_visible: true },
+    { id: 'moved', title: '다른 제목', category: '{"collection":"정기연주회","album":"concert"}', is_visible: true },
+  ]
+  globalThis[concertFixtureKey] = {
+    from(table) {
+      assert.equal(table, 'gallery')
+      return {
+        select() { return this },
+        eq(key, value) { assert.deepEqual([key, value], ['is_visible', true]); return this },
+        order() { return this },
+        data: rows, error: null,
+      }
+    },
+  }
+  const { data } = await publicData.getPublicGalleryImages()
+  assert.equal(data[0].album_name, undefined)
+  assert.equal(data[1].parent_category, '정기연주회')
+  assert.equal(data[1].album_name, 'concert')
+  assert.equal(data[1].title, '다른 제목')
+})
+
 test('keeps successful gallery collections when one collection fails', () => {
   const galleryImage = { id: 'live-gallery' }
   const poster = { id: 'live-poster' }

@@ -65,6 +65,7 @@ test('100-row pages preserve the highest order and unique album names within eac
     { category: '{"collection":"정기연주회","album":"제12회 정기연주회"}', title: '연습', display_order: 3 },
     { category: '{"collection":"해외 공연","album":"제12회 정기연주회"}', title: null, display_order: 3 },
     { category: 'practice', title: ' 발성 연습 ', display_order: 2 },
+    { category: '{"collection":"기획 공연","album":"practice"}', title: '연습 사진', display_order: 2 },
     { category: null, title: '2026 겨울수련회', display_order: 1 },
     { category: '{"collection":"정기연주회","album":""}', title: '제11회', display_order: 0 },
   ]
@@ -74,6 +75,7 @@ test('100-row pages preserve the highest order and unique album names within eac
       { parent: '정기연주회', album: '제12회 정기연주회' },
       { parent: '해외 공연', album: '제12회 정기연주회' },
       { parent: '연습', album: '발성 연습' },
+      { parent: '기획 공연', album: 'practice' },
       { parent: '수련회', album: '2026 겨울수련회' },
       { parent: '정기연주회', album: '제11회' },
     ],

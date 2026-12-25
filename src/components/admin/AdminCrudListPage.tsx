@@ -70,6 +70,8 @@ type AdminCrudListPageProps<TTable extends CmsTableName> = {
   prepareRows?: (rows: Array<CmsRowFor<TTable>>) => Array<CmsRowFor<TTable>>
   renderBeforeForm?: (row: CmsRowFor<TTable>) => ReactNode
   renderCreateAction?: (refresh: () => void) => ReactNode
+  renderListActions?: (visibleRows: Array<CmsRowFor<TTable>>, refresh: () => void) => ReactNode
+  onRowChanged?: (id: string) => void
   searchColumn?: Extract<keyof CmsRowFor<TTable>, string>
   searchPlaceholder?: string
   showVisibility?: boolean
@@ -106,6 +108,8 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
   prepareRows,
   renderBeforeForm,
   renderCreateAction,
+  renderListActions,
+  onRowChanged,
   searchColumn,
   searchPlaceholder,
   showVisibility = true,
@@ -159,6 +163,11 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
   })
 
   const isSaving = isPreparing || crud.isMutating
+  function refreshList() {
+    crud.reload()
+    setEnglishReload(value => value + 1)
+  }
+
   useUnsavedChangesGuard({
     enabled: isFormOpen && (isFormDirty || isSaving),
     message: isSaving
@@ -232,6 +241,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
         setFormError(result.error)
         return false
       }
+      if (editingRow) onRowChanged?.(editingRow.id)
       resetAndCloseForm()
       return true
     } catch (error) {
@@ -256,6 +266,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
       return
     }
 
+    onRowChanged?.(targetId)
     setDeleteTarget(null)
     setDeleteError(null)
   }
@@ -290,10 +301,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
             >
               새 항목 추가
             </Button>
-            {renderCreateAction?.(() => {
-              crud.reload()
-              setEnglishReload(value => value + 1)
-            })}
+            {renderCreateAction?.(refreshList)}
           </div>
         )}
         description={description}
@@ -345,6 +353,8 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
           {crud.message}
         </p>
       ) : null}
+
+      {renderListActions?.(crud.isLoading || crud.error || debouncedSearchValue !== searchValue.trim() ? [] : visibleRows, refreshList)}
 
       <AdminTable
         columns={languageColumns}
@@ -412,7 +422,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
       <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="목록 페이지">
         <p className="text-sm text-text-muted" role="status">{crud.isLoading ? '목록을 불러오는 중입니다.' : crud.error ? '목록을 확인할 수 없습니다.' : `${crud.pageIndex + 1}페이지 · ${visibleRows.length}개 표시 · 한 번에 최대 25개`}</p>
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={() => { crud.reload(); setEnglishReload(value => value + 1) }} disabled={crud.isLoading || crud.isMutating}>목록 새로고침</Button>
+          <Button variant="secondary" onClick={refreshList} disabled={crud.isLoading || crud.isMutating}>목록 새로고침</Button>
           <Button variant="secondary" onClick={crud.previousPage} disabled={crud.isLoading || crud.isMutating || crud.pageIndex === 0}>이전</Button>
           <Button variant="secondary" onClick={crud.nextPage} disabled={crud.isLoading || crud.isMutating || !crud.hasNextPage}>다음</Button>
         </div>

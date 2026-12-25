@@ -1,12 +1,12 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import { AdminCrudListPage } from '../../components/admin/AdminCrudListPage'
-import { AdminImagePreview } from '../../components/admin/AdminImagePreview'
+import { GalleryBatchEdit, GalleryPhotoChoice } from '../../components/admin/GalleryBatchEdit'
 import { GalleryBatchUpload } from '../../components/admin/GalleryBatchUpload'
 import type { AdminFieldConfig } from '../../components/admin/AdminRecordForm'
 import type { AdminTableColumn } from '../../components/admin/AdminTable'
 import { useConcertOptions } from '../../hooks/useConcertOptions'
-import { getGalleryCollection, readGalleryCategory, writeGalleryCategory } from '../../lib/galleryCategory'
+import { getGalleryAlbumDetails, readGalleryCategory, writeGalleryCategory } from '../../lib/galleryCategory'
 import type { CmsMutationPayload, GalleryRow } from '../../types/cms'
 
 function prepareInitialData(row: GalleryRow) {
@@ -24,31 +24,45 @@ function preparePayload({ parent_category, category, ...fields }: CmsMutationPay
   }
 }
 
-const columns = [
-  {
-    header: '이미지',
-    render: (row) => (
-      <AdminImagePreview
-        alt={`${row.title ?? '갤러리'} 이미지`}
-        src={row.image_url}
-      />
-    ),
-  },
+const detailColumns = [
   { header: '제목', value: 'title' },
+  { header: '대분류', render: (row) => getGalleryAlbumDetails(row).parent },
   {
-    header: '대분류',
+    header: '앨범',
     render: (row) => {
-      const { parent, album } = readGalleryCategory(row.category)
-      return getGalleryCollection(parent, album, row.title)
+      const { album, automatic } = getGalleryAlbumDetails(row)
+      return automatic ? album ? `${album} (자동)` : '자동' : album
     },
   },
-  { header: '앨범', render: (row) => readGalleryCategory(row.category).album || '자동' },
   { header: '촬영일', value: 'taken_at' },
   { header: '순서', value: 'display_order' },
 ] satisfies Array<AdminTableColumn<GalleryRow>>
 
 export function AdminGalleryPage() {
   const concertOptions = useConcertOptions()
+  const [selected, setSelected] = useState(() => new Map<string, GalleryRow>())
+  function exclude(ids: string[]) {
+    setSelected(current => {
+      const next = new Map(current)
+      for (const id of ids) next.delete(id)
+      return next
+    })
+  }
+  function select(rows: GalleryRow[], checked: boolean) {
+    if (!checked) return exclude(rows.map(row => row.id))
+    setSelected(current => {
+      const next = new Map(current)
+      for (const row of rows) next.set(row.id, row)
+      return next
+    })
+  }
+  const columns: Array<AdminTableColumn<GalleryRow>> = [
+    {
+      header: '사진 선택',
+      render: row => <GalleryPhotoChoice row={row} checked={selected.has(row.id)} onChange={checked => select([row], checked)} />,
+    },
+    ...detailColumns,
+  ]
   const fields = useMemo<Array<AdminFieldConfig<GalleryRow>>>(
     () => [
       { name: 'title', label: '제목', type: 'text' },
@@ -106,12 +120,16 @@ export function AdminGalleryPage() {
       description="사진을 대분류와 앨범으로 나누고 관련 공연과 공개 여부를 관리합니다."
       emptyMessage="등록된 갤러리 사진이 없습니다."
       fields={fields}
-      info="관련 공연은 공연 관리에 등록된 목록에서 선택합니다. Supabase 연결 실패 시 직접 ID 입력으로 대체됩니다."
+      info="사진을 선택하면 대분류와 앨범을 한 번에 변경할 수 있습니다. 검색하거나 다른 페이지로 이동해도 선택이 유지됩니다."
+      onRowChanged={id => exclude([id])}
       order={{ column: 'display_order', ascending: true }}
       prepareInitialData={prepareInitialData}
       preparePayload={preparePayload}
       renderCreateAction={refresh => (
         <GalleryBatchUpload concerts={concertOptions} onSaved={refresh} />
+      )}
+      renderListActions={(rows, refresh) => (
+        <GalleryBatchEdit rows={rows} selected={selected} onSelect={select} onExclude={exclude} onSaved={refresh} />
       )}
       searchColumn="title"
       searchPlaceholder="갤러리 제목 검색"

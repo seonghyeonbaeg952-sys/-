@@ -789,7 +789,7 @@ function mapGalleryImage(row: GalleryRow): GalleryImage {
     category,
     parent_category: getGalleryCollection(parent, label, row.title),
     // The CMS category is free text. Preserve named collections alongside the standard filters.
-    album_name: label && label !== category ? label : undefined,
+    album_name: label && (parent || label !== category) ? label : undefined,
     concert_id: row.related_concert_id ?? undefined,
     created_at: row.created_at ?? '',
     description: nullableString(row.description),

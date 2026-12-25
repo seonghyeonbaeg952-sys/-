@@ -1,3 +1,5 @@
+const legacyCategories = new Set(['archive', 'concert', 'event', 'practice'])
+
 // Keep existing album labels readable without rewriting legacy gallery rows.
 // Only an explicit parent needs structured data in the existing text field.
 export function readGalleryCategory(value: string | null | undefined) {
@@ -24,7 +26,7 @@ export function writeGalleryCategory(parent: string, album: string) {
 
 export function getGalleryCollection(parent: string, album: string, title: string | null | undefined) {
   if (parent.trim()) return parent.trim()
-  const label = album && !['concert', 'practice', 'event', 'archive'].includes(album) ? album : title || ''
+  const label = album && !legacyCategories.has(album) ? album : title || ''
   if (/정기\s*연주회|annual concert/i.test(label)) return '정기연주회'
   if (/비전\s*투어|vision tour/i.test(label)) return '비전투어'
   if (/수련회|retreat/i.test(label)) return '수련회'
@@ -32,4 +34,14 @@ export function getGalleryCollection(parent: string, album: string, title: strin
   if (album === 'practice') return '연습'
   if (album === 'event') return '행사'
   return '합창단 활동'
+}
+
+export function getGalleryAlbumDetails(row: { category: string | null; title: string | null }) {
+  const label = readGalleryCategory(row.category)
+  const automatic = !label.album || (!label.parent && legacyCategories.has(label.album))
+  return {
+    parent: getGalleryCollection(label.parent, label.album, row.title),
+    album: automatic ? row.title?.trim() || '' : label.album,
+    automatic,
+  }
 }

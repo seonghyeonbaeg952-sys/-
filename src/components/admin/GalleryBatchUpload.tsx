@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import type { useConcertOptions } from '../../hooks/useConcertOptions'
+import { useGalleryUploadOptions } from '../../hooks/useGalleryUploadOptions'
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard'
 import { getGalleryCollection } from '../../lib/galleryCategory'
-import { loadGalleryUploadOptions, type GalleryUploadOptions } from '../../lib/galleryUploadOptions'
 import { Button } from '../common/Button'
 import { AdminModal } from './AdminModal'
+import { GalleryAlbumFields } from './GalleryAlbumFields'
 import { runGalleryBatch, selectGalleryFiles, type GalleryBatchItem } from './galleryBatchQueue'
 import './GalleryBatchUpload.css'
 
@@ -25,9 +26,7 @@ function BatchDialog({ concerts, onSaved, onClose }: Props & { onClose: () => vo
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const active = useRef<AbortController | null>(null)
-  const [options, setOptions] = useState<GalleryUploadOptions>()
-  const [loadError, setLoadError] = useState('')
-  const [reload, setReload] = useState(0)
+  const { options, loadError, retry } = useGalleryUploadOptions()
   const [parent, setParent] = useState('')
   const [album, setAlbum] = useState('')
   const [visible, setVisible] = useState(true)
@@ -45,23 +44,9 @@ function BatchDialog({ concerts, onSaved, onClose }: Props & { onClose: () => vo
   const failed = items.filter(item => item.status === 'failed').length
   const remaining = items.length - saved
   const complete = items.length > 0 && remaining === 0
-  const albums = options?.albums ?? []
-  const parents = Array.from(new Set(albums.map(option => option.parent)))
-  const existing = albums.findIndex(option => option.parent === parent && option.album === album)
   const start = order === '' ? options?.nextOrder : Number(order)
   const finalOrder = start === undefined ? null : start + Math.max(0, items.length - 1)
   useUnsavedChangesGuard({ enabled: remaining > 0 })
-
-  useEffect(() => {
-    let current = true
-    const unavailable = '기존 앨범과 순서를 불러오지 못했습니다. 다시 시도하거나 시작 순서를 직접 입력해 주세요.'
-    void loadGalleryUploadOptions().then(result => {
-      if (!current) return
-      if (result.data) setOptions(result.data)
-      else setLoadError(unavailable)
-    }).catch(() => { if (current) setLoadError(unavailable) })
-    return () => { current = false }
-  }, [reload])
 
   useEffect(() => () => active.current?.abort(), [])
 
@@ -155,32 +140,19 @@ function BatchDialog({ concerts, onSaved, onClose }: Props & { onClose: () => vo
         <fieldset disabled={locked}>
           <legend>모든 사진에 적용</legend>
           {loadError && !locked ? (
-            <p role="alert">{loadError} <button type="button" onClick={() => { setLoadError(''); setReload(value => value + 1) }}>다시 시도</button></p>
+            <p role="alert">{loadError} 다시 시도하거나 시작 순서를 직접 입력해 주세요. <button type="button" onClick={retry}>다시 시도</button></p>
           ) : !options && !locked ? <p role="status">기존 앨범을 불러오고 있습니다.</p> : null}
-          {albums.length > 0 && !locked && (
-            <label>기존 앨범에서 선택
-              <select value={existing < 0 ? '' : String(existing)} onChange={event => {
-                const selected = event.target.value ? albums[Number(event.target.value)] : undefined
-                setParent(selected?.parent ?? '')
-                setAlbum(selected?.album ?? '')
-                setError('')
-              }}>
-                <option value="">새 앨범 직접 입력</option>
-                {albums.map((entry, index) => (
-                  <option value={index} key={index}>{entry.parent} / {entry.album}</option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div className="gallery-batch__fields">
-            <label>대분류
-              <input list={id + '-parents'} placeholder="예: 정기연주회" value={parent} onChange={event => setParent(event.target.value)} />
-              <datalist id={id + '-parents'}>{parents.map(name => <option key={name} value={name} />)}</datalist>
-            </label>
-            <label>앨범 이름 *
-              <input required placeholder="예: 제12회 정기연주회" value={album} onChange={event => { setAlbum(event.target.value); setError('') }} />
-            </label>
-          </div>
+          <GalleryAlbumFields
+            albums={options?.albums ?? []}
+            parent={parent}
+            album={album}
+            locked={locked}
+            onChange={(nextParent, nextAlbum) => {
+              setParent(nextParent)
+              setAlbum(nextAlbum)
+              setError('')
+            }}
+          />
           <p className="gallery-batch__hint">
             {!parent.trim() && `대분류는 ‘${getGalleryCollection('', album, album)}’으로 자동 지정됩니다. `}
             앨범 이름이 각 사진의 제목이 됩니다. 등록 후 한 장씩 수정할 수 있습니다.
