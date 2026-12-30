@@ -163,6 +163,23 @@ test('published popup poster and button both lead to the application, previews a
   }
 })
 
+test('an image and link without body copy use the compact poster and a collapsible mobile title', () => {
+  const popup = { title: '단원 모집', button_label: '입단신청', image_url: '/images/poster.png', button_href: '/join' }
+  const onClose = () => {}
+  const onToggle = () => {}
+  const collapsed = PopupNoticePanel({ popup, onClose, onToggle })
+  assert.match(collapsed.props.className, /popup-notice--poster/)
+  const toggle = find(collapsed, node => node.props?.onClick === onToggle)
+  assert.equal(toggle.props['aria-expanded'], false)
+  const expanded = PopupNoticePanel({ popup, onClose, onToggle, expanded: true })
+  assert.equal(expanded.props['data-expanded'], true)
+  assert.equal(find(expanded, node => node.props?.onClick === onToggle).props['aria-expanded'], true)
+  const message = PopupNoticePanel({ popup: {...popup, content:'공지 본문'}, onClose, onToggle })
+  assert.doesNotMatch(message.props.className, /popup-notice--poster/)
+  assert.ok(find(message, node => node.props?.children === '공지 본문'))
+  assert.equal(find(message, node => node.props?.onClick === onToggle), undefined)
+})
+
 test('choosing and replacing photos stages previews only; restoring the original revokes both', async () => {
   const original = 'https://example.org/old.png'
   const form = popup(original)

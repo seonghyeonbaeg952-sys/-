@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { popupScheduleStatus } from '../../lib/popupNoticeDates'
 import { getSeoulDateString } from '../../lib/publicData'
 import type { PopupNotice } from '../../types/content'
 import { PopupNoticePanel } from './PopupNoticePanel'
-
-const focusableSelector = 'a[href], button:not([disabled])'
 
 function getDismissedTodayKey(popupId: string, todayKey: string) {
   return `smyc-home-popup-dismissed:${popupId}:${todayKey}`
@@ -35,8 +34,7 @@ function dismissToday(popupId: string, todayKey: string) {
 }
 
 export function HomePopupManager({ popups }: { popups: PopupNotice[] }) {
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null)
-  const dialogRef = useRef<HTMLDialogElement | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
   const [todayKey, setTodayKey] = useState(() => getSeoulDateString())
   const [closedPopupIds, setClosedPopupIds] = useState<Set<string>>(() => new Set())
 
@@ -57,91 +55,32 @@ export function HomePopupManager({ popups }: { popups: PopupNotice[] }) {
     .sort((first, second) => first.display_order - second.display_order)
     .slice(0, 3)
     .find(popup => !closedPopupIds.has(popup.id) && !isDismissedToday(popup.id, todayKey))
-  const hasActivePopup = Boolean(activePopup)
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog || !hasActivePopup) return
-    const previousBodyOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    dialog.showModal()
-    return () => {
-      dialog.close()
-      document.body.style.overflow = previousBodyOverflow
+  const id = activePopup?.id
+  useEffect(() => {
+    if (!id) return
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog:modal')) return
+      if (id) setClosedPopupIds(current => new Set(current).add(id))
     }
-  }, [hasActivePopup])
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [id])
 
-  useLayoutEffect(() => {
-    if (dialogRef.current) dialogRef.current.scrollTop = 0
-    closeButtonRef.current?.focus({ preventScroll: true })
-  }, [activePopup?.id])
-
-  if (!activePopup) return null
-
-  const closePopup = () => {
-    setClosedPopupIds(current => new Set(current).add(activePopup.id))
-  }
-
-  const closeForToday = () => {
-    dismissToday(activePopup.id, todayKey)
-    closePopup()
-  }
-
-  const handleDialogKeyDown = (event: ReactKeyboardEvent<HTMLDialogElement>) => {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      closePopup()
-      return
-    }
-
-    if (event.key !== 'Tab' || !dialogRef.current) {
-      return
-    }
-
-    const focusableElements = Array.from(
-      dialogRef.current.querySelectorAll<HTMLElement>(focusableSelector),
-    ).filter(
-      (element) =>
-        element.getAttribute('aria-hidden') !== 'true' &&
-        !element.closest('[inert]') &&
-        element.getClientRects().length > 0,
-    )
-
-    if (focusableElements.length === 0) {
-      event.preventDefault()
-      dialogRef.current.focus()
-      return
-    }
-
-    const firstElement = focusableElements[0]
-    const lastElement = focusableElements[focusableElements.length - 1]
-
-    if (event.shiftKey && document.activeElement === firstElement) {
-      event.preventDefault()
-      lastElement.focus()
-    } else if (!event.shiftKey && document.activeElement === lastElement) {
-      event.preventDefault()
-      firstElement.focus()
-    }
-  }
-
-  return (
-    <dialog
-      aria-labelledby="home-popup-title"
-      aria-modal="true"
-      className="popup-notice-dialog"
-      onCancel={event => { event.preventDefault(); closePopup() }}
-      onKeyDown={handleDialogKeyDown}
-      ref={dialogRef}
-    >
+  if (!activePopup || typeof document === 'undefined') return null
+  const closePopup = () => setClosedPopupIds(current => new Set(current).add(activePopup.id))
+  return createPortal(
+    <dialog open key={activePopup.id} aria-labelledby="home-popup-title" className="popup-notice-dialog">
       <PopupNoticePanel
-        key={activePopup.id}
         popup={activePopup}
-        closeButtonRef={closeButtonRef}
+        expanded={expandedId === activePopup.id}
+        onToggle={() => setExpandedId(current => current === activePopup.id ? null : activePopup.id)}
         onClose={closePopup}
-        onDismissToday={closeForToday}
+        onDismissToday={() => {
+          dismissToday(activePopup.id, todayKey)
+          closePopup()
+        }}
       />
-    </dialog>
+    </dialog>,
+    document.body,
   )
 }

@@ -1,4 +1,3 @@
-import type { Ref } from 'react'
 import { getNoticeImageUrl } from '../../lib/noticeResources'
 import { getPopupLink } from '../../lib/popupNoticeLink'
 import type { PopupNotice } from '../../types/content'
@@ -10,29 +9,35 @@ import './PopupNoticePanel.css'
 
 type PopupNoticePanelProps = {
   popup: Pick<PopupNotice, 'title' | 'content' | 'image_url' | 'image_alt' | 'button_label' | 'button_href'>
-  closeButtonRef?: Ref<HTMLButtonElement>
+  expanded?: boolean
+  onToggle?: () => void
   stagedImage?: string
   onClose?: () => void
   onDismissToday?: () => void
 }
 
 /** Admin previews use the identical layout, without links, storage writes or a second dialog. */
-export function PopupNoticePanel({ popup, stagedImage, closeButtonRef, onClose, onDismissToday }: PopupNoticePanelProps) {
+export function PopupNoticePanel({ popup, stagedImage, expanded, onToggle, onClose, onDismissToday }: PopupNoticePanelProps) {
   const { copy: copyText } = useSiteEditor()
   const href = getPopupLink(popup.button_href)
   const preview = !onClose
   const image = preview && stagedImage?.startsWith('blob:') && stagedImage === popup.image_url
     ? stagedImage : getNoticeImageUrl(popup.image_url)
+  const poster = Boolean(image && href && popup.button_label && !popup.content?.trim())
+  const action = popup.button_label && href && (
+    preview
+      ? <Button disabled showArrow variant="gold">{popup.button_label}</Button>
+      : <Button href={href} onClick={onClose} variant="gold">{popup.button_label}</Button>
+  )
   return (
-    <div className="popup-notice">
+    <div className={poster ? 'popup-notice popup-notice--poster' : 'popup-notice'} data-expanded={expanded || undefined}>
       <div className="popup-notice__bar">
-        <p>{copyText("home", "home.fixed.HomePopupManager.dfb14fbb9e", "NOTICE")}</p>
+        {!poster && <p>{copyText("home", "home.fixed.HomePopupManager.dfb14fbb9e", "NOTICE")}</p>}
         <button
           aria-label={copyText("home", "home.fixed.HomePopupManager.5eb0f35253", "팝업 닫기")}
           className="popup-notice__close"
           disabled={preview}
           onClick={onClose}
-          ref={closeButtonRef}
           type="button"
         >
           <span aria-hidden="true">×</span>
@@ -57,22 +62,23 @@ export function PopupNoticePanel({ popup, stagedImage, closeButtonRef, onClose, 
           )}
         </OptimizedImage>
       )}
-      <div className="popup-notice__copy">
+      <div className={poster ? 'sr-only' : 'popup-notice__copy'}>
         <h2 id={preview ? undefined : 'home-popup-title'}>{popup.title}</h2>
         {popup.content && <p>{popup.content}</p>}
-        {popup.button_label && href && (
-          preview
-            ? <Button disabled showArrow variant="gold">{popup.button_label}</Button>
-            : <Button href={href} onClick={onClose} variant="gold">{popup.button_label}</Button>
-        )}
+        {!poster && action}
       </div>
       <div className="popup-notice__actions">
-        <button disabled={preview} onClick={onDismissToday} type="button">
+        {poster && onToggle && (
+          <button className="popup-notice__toggle" aria-expanded={Boolean(expanded)} onClick={onToggle} type="button">
+            <span>{popup.title}</span><span aria-hidden="true">{expanded ? '−' : '+'}</span>
+          </button>
+        )}
+        <button className="popup-notice__dismiss" disabled={preview} onClick={onDismissToday} type="button">
           {copyText("home", "home.fixed.HomePopupManager.2e4a51cc4d", "오늘 하루 보지 않기")}
         </button>
-        <button disabled={preview} onClick={onClose} type="button">
+        {poster ? action : <button disabled={preview} onClick={onClose} type="button">
           {copyText("home", "home.fixed.HomePopupManager.1e8c10206f", "닫기")}
-        </button>
+        </button>}
       </div>
     </div>
   )

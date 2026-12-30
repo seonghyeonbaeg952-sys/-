@@ -17,7 +17,7 @@ const fields = [
   },
   { name: 'button_label', label: '버튼 문구', type: 'text', fullWidth: true, section: '공지와 연결 버튼', description: '버튼 없이 표시하려면 링크와 문구를 모두 비워 두세요.' },
   { name: 'title', label: '팝업 제목', type: 'text', required: true, fullWidth: true, section: '팝업 내용' },
-  { name: 'content', label: '팝업 내용', type: 'textarea', rows: 4, section: '팝업 내용', description: '짧은 요약을 권장합니다. 긴 글과 첨부 파일은 연결한 공지에서 확인하도록 안내하세요.' },
+  { name: 'content', label: '팝업 내용', type: 'textarea', rows: 4, section: '팝업 내용', description: '사진과 버튼을 넣고 내용을 비우면 포스터와 하단 버튼만 표시됩니다. 휴대폰에서는 제목을 눌러 포스터를 펼칩니다.' },
   {
     name: 'image_url',
     label: '팝업 사진',
