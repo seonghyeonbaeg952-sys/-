@@ -95,9 +95,12 @@
 .popup-notice__image img {
   width: 100%;
   height: auto;
-  max-height: 42svh;
+  max-height: clamp(12rem, min(60svh, 100dvh - 21rem), 29rem);
   object-fit: contain;
 }
+
+.popup-notice__image-link { position: absolute; inset: 0; }
+.popup-notice .popup-notice__image-link:focus-visible { outline-offset: -4px; }
 
 .popup-notice__copy { padding: 8px var(--popup-space) 24px; }
 .popup-notice__image + .popup-notice__copy { padding-top: 20px; }

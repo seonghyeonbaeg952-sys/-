@@ -29,6 +29,7 @@ const { PopupNoticePanel } = (await compile('../home/PopupNoticePanel.tsx'))({
   '../../lib/popupNoticeLink': (await compile('../../lib/popupNoticeLink.ts'))({ './noticeResources': resources }),
   '../common/Button': { Button: 'Button' },
   '../common/OptimizedImage': { OptimizedImage: 'Image' },
+  '../common/TransitionLink': { TransitionLink: 'TransitionLink' },
   '../site-editor/useSiteEditor': { useSiteEditor: () => ({ copy: (_page, _key, original) => original }) },
   './PopupNoticePanel.css': {},
 })
@@ -145,6 +146,21 @@ test('popup panels allow live selections only in preview and share the published
   assert.deepEqual(render(selected, '', false), [undefined, false])
   form.unmount()
   assert.deepEqual(render(selected, '', true), [undefined, false])
+})
+
+test('published popup poster and button both lead to the application, previews and invalid links remain inert', () => {
+  const href = '/join?section=contact#application'
+  const popup = { title: '단원 모집', button_label: '입단신청', image_url: '/images/popups/recruitment.png', button_href: href }
+  const onClose = () => {}
+  const live = PopupNoticePanel({ popup, onClose })
+  const imageLink = find(live, node => node.type === 'TransitionLink')
+  assert.equal(imageLink.props.to, href)
+  assert.equal(imageLink.props.children.props.children, popup.button_label)
+  assert.equal(imageLink.props.onClick, onClose)
+  assert.equal(find(live, node => node.type === 'Button').props.href, href)
+  for (const tree of [PopupNoticePanel({popup}), PopupNoticePanel({popup: {...popup, button_href:'javascript:void(0)'}, onClose})]) {
+    assert.equal(find(tree, node => node.type === 'TransitionLink' || node.type === 'a'), undefined)
+  }
 })
 
 test('choosing and replacing photos stages previews only; restoring the original revokes both', async () => {

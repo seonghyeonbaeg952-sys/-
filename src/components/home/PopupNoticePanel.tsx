@@ -4,6 +4,7 @@ import { getPopupLink } from '../../lib/popupNoticeLink'
 import type { PopupNotice } from '../../types/content'
 import { Button } from '../common/Button'
 import { OptimizedImage } from '../common/OptimizedImage'
+import { TransitionLink } from '../common/TransitionLink'
 import { useSiteEditor } from '../site-editor/useSiteEditor'
 import './PopupNoticePanel.css'
 
@@ -48,7 +49,13 @@ export function PopupNoticePanel({ popup, stagedImage, closeButtonRef, onClose, 
           sizes="(min-width: 768px) 512px, calc(100vw - 40px)"
           src={image}
           transform={{ quality: 78, resize: 'contain', width: 960, widths: [480, 720, 960, 1280] }}
-        />
+        >
+          {!preview && popup.button_label && href && (
+            href.startsWith('/') || href.startsWith('#')
+              ? <TransitionLink className="popup-notice__image-link" onClick={onClose} to={href}><span className="sr-only">{popup.button_label}</span></TransitionLink>
+              : <a className="popup-notice__image-link" onClick={onClose} href={href}><span className="sr-only">{popup.button_label}</span></a>
+          )}
+        </OptimizedImage>
       )}
       <div className="popup-notice__copy">
         <h2 id={preview ? undefined : 'home-popup-title'}>{popup.title}</h2>

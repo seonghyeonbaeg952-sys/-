@@ -85,7 +85,10 @@ function harness(initialData = null, notices = []) {
   list = { component: page.type, props: page.props, slots: [] }
   render(list)
   if (initialData) find(node => node.type === 'AdminTable', list.tree)[0].props.onEdit(initialData)
-  else find(node => node.type === 'AdminPageTitle', list.tree)[0].props.action.props.onClick()
+  else {
+    const actions = find(node => node.type === 'AdminPageTitle', list.tree)[0].props.action
+    find(node => node.type === 'Button' && node.props.children === '새 항목 추가', actions)[0].props.onClick()
+  }
   render(list)
   const recordForm = find(node => node.type === load('form').AdminRecordForm, list.tree)[0]
   form = { component: recordForm.type, props: recordForm.props, slots: [] }
