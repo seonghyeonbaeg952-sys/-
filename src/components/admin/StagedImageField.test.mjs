@@ -190,6 +190,18 @@ test('compact mobile posters show the image, CTA and dismissal immediately while
   assert.equal(find(message, node => 'aria-expanded' in node.props), undefined)
 })
 
+test('only the linked recruitment artwork uses the enlarged poster layout', () => {
+  const popup = {
+    title: '2027 단원 모집', image_url: '/images/popups/smyc-recruitment-2027.png',
+    button_label: '입단신청', button_href: '/join?section=contact#application',
+  }
+  const enlarged = (changes = {}) => PopupNoticePanel({ popup: { ...popup, ...changes } }).props['data-recruitment-poster']
+  assert.equal(enlarged(), true)
+  assert.equal(enlarged({ image_url: '/images/another-poster.png' }), undefined)
+  assert.equal(enlarged({ content: '별도 공지 본문' }), undefined)
+  assert.equal(enlarged({ button_href: '' }), undefined)
+})
+
 test('choosing and replacing photos stages previews only; restoring the original revokes both', async () => {
   const original = 'https://example.org/old.png'
   const form = popup(original)

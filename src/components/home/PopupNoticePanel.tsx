@@ -25,13 +25,14 @@ export function PopupNoticePanel({ popup, stagedImage, onClose, onDismissToday }
   const image = preview && stagedImage?.startsWith('blob:') && stagedImage === popup.image_url
     ? stagedImage : getNoticeImageUrl(popup.image_url)
   const poster = Boolean(image && href && popup.button_label && !popup.content?.trim())
+  const recruitmentPoster = poster && image === '/images/popups/smyc-recruitment-2027.png'
   const action = popup.button_label && href && (
     preview
       ? <Button disabled showArrow variant="gold">{popup.button_label}</Button>
       : <Button href={href} onClick={onClose} variant="gold">{popup.button_label}</Button>
   )
   return (
-    <div className={poster ? 'popup-notice popup-notice--poster' : 'popup-notice'}>
+    <div className={poster ? 'popup-notice popup-notice--poster' : 'popup-notice'} data-recruitment-poster={recruitmentPoster || undefined}>
       <div className="popup-notice__bar">
         {!poster && <p>{copyText("home", "home.fixed.HomePopupManager.dfb14fbb9e", "NOTICE")}</p>}
         {!preview && (
