@@ -144,7 +144,9 @@
   background: #f9f8f5;
   color: #19293c;
 }
-.popup-notice-dialog:has(.popup-notice--poster) { width: clamp(220px, min(32svh, 31vw), 272px); }
+.popup-notice-dialog:has(.popup-notice--poster) {
+  width: clamp(230px, min(36vw, 56svh - 124px), 440px);
+}
 .popup-notice--poster .popup-notice__bar {
   position: absolute;
   inset: 0 0 auto auto;
@@ -179,16 +181,21 @@
   border: 0;
   font-size: 12px;
 }
+.popup-notice--poster .popup-notice__actions :is(button, a.motion-button) {
+  min-height: 30px;
+  padding-block: 3px;
+  line-height: 1.25;
+  font-size: 12px;
+  transform: none;
+}
 .popup-notice--poster .popup-notice__actions .motion-button {
   align-self: stretch;
-  min-height: 44px;
   width: auto;
   border-radius: 0;
   border: 0;
-  padding: 8px 12px;
+  padding: 3px 10px;
   background: #19293c;
   color: white;
-  font-size: 13px;
   box-shadow: none;
 }
 .popup-notice--poster .popup-notice__actions .motion-button:hover { background: #2c4260; }
@@ -205,7 +212,9 @@
     color: #fff;
   }
   .popup-notice-dialog .popup-notice--poster .popup-notice__close {
-    min-height: 32px;
+    min-height: 26px;
+    min-width: 34px;
+    font-size: 19px;
     padding: 0;
     place-items: center;
   }
@@ -216,13 +225,13 @@
     display: grid;
     flex: 1;
     place-items: center;
-    min-height: 32px;
-    padding-left: 48px;
+    min-height: 26px;
+    padding-left: 38px;
     cursor: grab;
   }
   .popup-notice__move span {
-    width: 30px;
-    height: 5px;
+    width: 26px;
+    height: 4px;
     border-block: 1px solid currentColor;
     opacity: .8;
     pointer-events: none;
@@ -260,19 +269,10 @@
     top: calc(84px + env(safe-area-inset-top));
     right: max(10px, env(safe-area-inset-right));
     transform: none;
-    width: clamp(130px, min(65vw - 76px, 54vw - 32px, 25svh), 200px);
+    width: clamp(140px, min(64vw - 22px, 45svh - 108px, 87vw - 110px), 300px);
   }
   .popup-notice-dialog .popup-notice--poster .popup-notice__image img {
     max-height: min(32svh, calc(100svh - 152px));
-  }
-  .popup-notice-dialog .popup-notice--poster .popup-label-full { display: none; }
-  .popup-notice-dialog .popup-notice--poster .popup-label-short { display: inline; }
-  .popup-notice-dialog .popup-notice--poster .popup-notice__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .popup-notice-dialog .popup-notice--poster .popup-notice__actions :is(button, a) {
-    min-width: 0;
-    padding-inline: 2px;
-    font-size: 12px;
-    letter-spacing: -.025em;
   }
   .popup-notice-dialog .popup-notice--poster .popup-notice__close {
     font-size: 17px;
@@ -281,10 +281,81 @@
   .popup-notice-dialog .popup-notice--poster .popup-notice__close span { width: 18px; height: 18px; }
 }
 
-/* The short landscape hero places its controls in the right column. */
+/* Keep the mobile wordmark clear of the poster without moving the links below it. */
+@media (max-width: 550px) {
+  body:has(> .popup-notice-dialog .popup-notice--poster) .home-hero-copy {
+    & .home-hero-title-en {
+      scale: .66;
+      transform-origin: left center;
+    }
+    & .bg-gold-warm[aria-hidden] { translate: 0 8vw; }
+  }
+}
+@media (max-width: 550px) and (min-aspect-ratio: 11/20) {
+  body:has(> .popup-notice-dialog .popup-notice--poster) .home-hero-copy .home-hero-title-en {
+    scale: .76;
+  }
+}
+
+/* The bottom 14px are transparent touch space, clear of the linked poster. */
+@media (pointer: coarse), (max-width: 767px), (max-height: 560px) {
+  .popup-notice-dialog:has(.popup-notice--poster) { overflow: visible; }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__actions {
+    grid-template-columns: minmax(0, 1fr) clamp(62px, 35%, 90px);
+  }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__actions :is(button, a.motion-button) {
+    align-self: stretch;
+    min-width: 0;
+    min-height: 44px;
+    margin-bottom: -14px;
+    padding: 0 0 14px;
+    background-clip: content-box;
+    letter-spacing: -.025em;
+  }
+}
+
+/* On short landscape layouts the right column contains the hero links.
+   Sit in the gap between the two columns instead. */
 @media (orientation: landscape) and (min-width: 660px) and (max-height: 550px) {
   .popup-notice-dialog:has(.popup-notice--poster) {
     right: calc(52.5vw + 4px);
-    width: clamp(122px, 17.5vw, 156px);
+    width: clamp(136px, min(22vw, 76svh - 107px), 210px);
+  }
+  body:has(> .popup-notice-dialog .popup-notice--poster) .home-hero-copy .home-hero-title-en {
+    scale: .8;
+    transform-origin: left center;
+  }
+}
+@media (max-width: 767px), (max-height: 675px) {
+  .popup-notice-dialog .popup-notice--poster .popup-label-full { display: none; }
+  .popup-notice-dialog .popup-notice--poster .popup-label-short { display: inline; }
+}
+@media (max-height: 675px) {
+  body:has([data-home-viewport='tablet']) > .popup-notice-dialog:has(.popup-notice--poster) {
+    right: 55vw;
+    width: min(22vw, 42svh);
+  }
+  body:has(> .popup-notice-dialog .popup-notice--poster) [data-home-viewport='tablet'] .home-hero-title-en {
+    scale: .66;
+    transform-origin: left center;
+  }
+}
+@media (min-width: 768px) and (max-width: 999px) and (min-height: 676px) {
+  .popup-notice-dialog:has(.popup-notice--poster) { top: 84px; }
+  body:has(> .popup-notice-dialog .popup-notice--poster) [data-home-viewport='tablet'] .home-hero-copy .type-body {
+    max-width: calc(64vw - 88px);
+  }
+  body:has(> .popup-notice-dialog .popup-notice--poster) [data-home-viewport='tablet'] .home-hero-cta-row > a {
+    max-width: calc(32vw - 52px);
+  }
+}
+@media (min-width: 1000px) and (min-height: 676px) {
+  body:has([data-home-viewport='tablet']) > .popup-notice-dialog:has(.popup-notice--poster) {
+    width: min(36vw, 46svh, 100vw - 680px, 440px);
+  }
+}
+@media (max-height: 750px) {
+  body:has(> .popup-notice-dialog .popup-notice--poster) [data-home-viewport='desktop'] .home-hero-controls {
+    translate: -16vw 0;
   }
 }

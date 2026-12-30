@@ -56,7 +56,7 @@ export function PopupNoticePanel({ popup, stagedImage, onClose, onDismissToday }
           loading="eager"
           objectFit="contain"
           priority
-          sizes={poster ? '(min-width: 768px) 272px, 160px' : '(min-width: 768px) 352px, calc(100vw - 24px)'}
+          sizes={poster ? '(min-width: 768px) min(36vw, 440px), min(64vw, 300px)' : '(min-width: 768px) 352px, calc(100vw - 24px)'}
           src={image}
           transform={{ quality: 78, resize: 'contain', width: 960, widths: [480, 720, 960, 1280] }}
         >
