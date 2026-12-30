@@ -27,7 +27,7 @@ after(async () => {
   delete globalThis.__smycGalleryOptionsClient
   await vite.close()
 })
-const { loadGalleryUploadOptions } = await vite.ssrLoadModule('/src/lib/galleryUploadOptions.ts')
+const { loadGalleryRows, loadGalleryUploadOptions } = await vite.ssrLoadModule('/src/lib/galleryUploadOptions.ts')
 
 function fixture(rows, failAt = -1) {
   const calls = []
@@ -56,6 +56,22 @@ test('empty galleries start at zero and fetch only the suggestion fields', async
     table: 'gallery', columns: 'title,category,display_order',
     order: [['display_order', false], ['id', true]], range: [0, 99],
   }])
+})
+
+test('catalog loads all photos in stable order including private items, without exposing partial pages on error', async () => {
+  const rows = Array.from({ length: 201 }, (_, id) => ({ id: String(id), display_order: 2, is_visible: id !== 200 }))
+  const calls = fixture(rows)
+  assert.deepEqual(await loadGalleryRows(), { data: rows, error: null })
+  assert.deepEqual(calls.map(call => call.range), [[0, 99], [100, 199], [200, 299]])
+  for (const call of calls) {
+    assert.equal(call.table, 'gallery')
+    assert.equal(call.columns, '*')
+    assert.deepEqual(call.order, [['display_order', true], ['id', true]])
+  }
+  fixture(rows, 100)
+  const denied = await loadGalleryRows()
+  assert.equal(denied.data, null)
+  assert.ok(denied.error)
 })
 
 test('100-row pages preserve the highest order and unique album names within each parent', async () => {

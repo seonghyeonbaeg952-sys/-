@@ -74,10 +74,12 @@ export function getPhotoAlbums(images: readonly Photo[]) {
     if (group) group.push(photo)
     else groups.set(key, [photo])
   }
-  return Array.from(groups.values(), photos => {
+  return Array.from(groups, ([groupKey, photos]) => {
     const first = photos[0]
     const previews = photos.slice(0, collageSize)
     return {
+      // CMS filters identify the group even if the first photo is moved.
+      groupKey,
       value: `album:${first.id}`,
       title: first.album_name || first.title.trim() || getGalleryCategoryLabel(first.category),
       date: photos.every(photo => photo.taken_at === first.taken_at) ? first.taken_at : undefined,

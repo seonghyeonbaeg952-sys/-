@@ -781,7 +781,7 @@ function mapNotice(row: NoticeRow): Notice {
   }
 }
 
-function mapGalleryImage(row: GalleryRow): GalleryImage {
+export function mapGalleryImage(row: GalleryRow): GalleryImage {
   const { parent, album: label } = readGalleryCategory(row.category)
   const category = mapGalleryCategory(label || null)
   return {

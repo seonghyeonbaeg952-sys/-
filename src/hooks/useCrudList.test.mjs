@@ -83,6 +83,35 @@ test('single record save updates the returned row without unmounting the form fo
   assert.equal(h.render().item.title, '저장')
 })
 
+test('catalog refreshes complete results on reload and after editing without applying server pagination', async () => {
+  const h = harness('useCrudList')
+  const rows = Array.from({ length: 26 }, (_, id) => ({ id: String(id) }))
+  let calls = 0
+  const loadCollection = async () => {
+    calls++
+    if (calls === 2) throw new Error('offline')
+    return { data: rows.slice(), error: null }
+  }
+  h.setOptions({ table: 'gallery', pageSize: 25, loadCollection })
+  let state = await h.ready()
+  assert.equal(state.rows.length, 26)
+  assert.equal(state.hasNextPage, false)
+  state.reload()
+  state = await h.ready()
+  assert.ok(state.error)
+  assert.equal(state.rows.length, 0)
+  state.reload()
+  state = await h.ready()
+  assert.equal(state.rows.length, 26)
+  h.setResponse({ data: true, error: null })
+  await state.deleteItem('25')
+  rows.pop()
+  state = await h.ready()
+  assert.equal(state.rows.length, 25)
+  assert.equal(calls, 4)
+  assert.equal(h.reads.length, 0)
+})
+
 test('CMS page navigation probes one next row, resets on a changed filter and backs up after deleting the last row', async () => {
   const h = harness('useCrudList')
   h.setOptions({ table: 'contacts', pageSize: 2 })

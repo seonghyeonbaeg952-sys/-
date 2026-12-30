@@ -47,6 +47,7 @@ const tests = [
   'src/components/admin/ImageUploader.test.mjs',
   'src/components/admin/GalleryBatchUpload.browser.test.mjs',
   'src/lib/galleryBatchEdit.test.mjs',
+  'src/lib/galleryCatalog.test.mjs',
   'src/lib/galleryBatchUpload.test.mjs',
   'src/lib/galleryUploadOptions.test.mjs',
   'src/lib/storage.test.mjs',

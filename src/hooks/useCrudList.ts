@@ -34,6 +34,7 @@ type UseCrudListOptions<TTable extends CmsTableName> = {
   search?: CmsSearchOption<TTable>
   table: TTable
   pageSize?: number
+  loadCollection?: () => Promise<CmsResult<Array<CmsRowFor<TTable>>>>
 }
 
 export function useCrudList<TTable extends CmsTableName>({
@@ -42,6 +43,7 @@ export function useCrudList<TTable extends CmsTableName>({
   search,
   table,
   pageSize,
+  loadCollection,
 }: UseCrudListOptions<TTable>) {
   const [reloadToken, setReloadToken] = useState(0)
   const mutationLock = useRef(false)
@@ -59,7 +61,7 @@ export function useCrudList<TTable extends CmsTableName>({
   const serializedFilters = useMemo(() => JSON.stringify(filters), [filters])
   const serializedOrder = useMemo(() => JSON.stringify(order ?? null), [order])
   const serializedSearch = useMemo(() => JSON.stringify(search ?? null), [search])
-  const size = pageSize === undefined ? undefined : Number.isFinite(pageSize) ? Math.max(1, Math.min(100, Math.floor(pageSize))) : 25
+  const size = loadCollection || pageSize === undefined ? undefined : Number.isFinite(pageSize) ? Math.max(1, Math.min(100, Math.floor(pageSize))) : 25
   const criteria = `${table}:${serializedFilters}:${serializedOrder}:${serializedSearch}:${size ?? 'all'}`
   const [pagination, setPagination] = useState({ criteria, index: 0 })
   const pageIndex = pagination.criteria === criteria ? pagination.index : 0
@@ -83,13 +85,13 @@ export function useCrudList<TTable extends CmsTableName>({
       const parsedOrder = JSON.parse(serializedOrder) as CmsOrderOption<TTable> | null
       const parsedSearch = JSON.parse(serializedSearch) as CmsSearchOption<TTable> | null
 
-      const result = await listRows({
+      const result = await (loadCollection ? loadCollection() : listRows({
         filters: parsedFilters,
         order: parsedOrder ?? undefined,
         search: parsedSearch ?? undefined,
         table,
         range: size === undefined ? undefined : { offset: pageIndex * size, limit: size + 1 },
-      }).catch(() => ({ data: null, error: '목록을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.' }))
+      })).catch(() => ({ data: null, error: '목록을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.' }))
 
       if (!isMounted) {
         return
@@ -116,6 +118,7 @@ export function useCrudList<TTable extends CmsTableName>({
     }
   }, [
     reloadToken,
+    loadCollection,
     serializedFilters,
     serializedOrder,
     serializedSearch,

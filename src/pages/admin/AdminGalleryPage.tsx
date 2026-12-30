@@ -3,10 +3,13 @@ import { useMemo, useState } from 'react'
 import { AdminCrudListPage } from '../../components/admin/AdminCrudListPage'
 import { GalleryBatchEdit, GalleryPhotoChoice } from '../../components/admin/GalleryBatchEdit'
 import { GalleryBatchUpload } from '../../components/admin/GalleryBatchUpload'
+import { GalleryCatalogControls, GalleryCatalogGrid } from '../../components/admin/GalleryCatalog'
 import type { AdminFieldConfig } from '../../components/admin/AdminRecordForm'
 import type { AdminTableColumn } from '../../components/admin/AdminTable'
 import { useConcertOptions } from '../../hooks/useConcertOptions'
+import { getGalleryCatalog } from '../../lib/galleryCatalog'
 import { getGalleryAlbumDetails, readGalleryCategory, writeGalleryCategory } from '../../lib/galleryCategory'
+import { loadGalleryRows } from '../../lib/galleryUploadOptions'
 import type { CmsMutationPayload, GalleryRow } from '../../types/cms'
 
 function prepareInitialData(row: GalleryRow) {
@@ -40,6 +43,25 @@ const detailColumns = [
 
 export function AdminGalleryPage() {
   const concertOptions = useConcertOptions()
+  const [filters, setFilters] = useState({ parent: '', album: '', search: '' })
+  const [grid, setGrid] = useState(false)
+  const catalog = useMemo(() => ({
+    load: loadGalleryRows,
+    build(rows: GalleryRow[]) {
+      const { parent, album, search } = filters
+      const result = getGalleryCatalog(rows, parent, album, search)
+      return {
+        rows: result.rows,
+        key: JSON.stringify([parent, album, search]),
+        controls: (
+          <GalleryCatalogControls
+            result={result} filters={filters} onChange={setFilters}
+            grid={grid} onGridChange={setGrid}
+          />
+        ),
+      }
+    },
+  }), [filters, grid])
   const [selected, setSelected] = useState(() => new Map<string, GalleryRow>())
   function exclude(ids: string[]) {
     setSelected(current => {
@@ -115,12 +137,15 @@ export function AdminGalleryPage() {
 
   return (
     <AdminCrudListPage
+      catalog={catalog}
       columns={columns}
       defaultValues={{ display_order: 0, is_visible: true }}
       description="사진을 대분류와 앨범으로 나누고 관련 공연과 공개 여부를 관리합니다."
-      emptyMessage="등록된 갤러리 사진이 없습니다."
+      emptyMessage={filters.parent || filters.album || filters.search.trim()
+        ? '조건에 맞는 사진이 없습니다. 필터를 초기화하거나 다른 검색어를 입력해 주세요.'
+        : '등록된 갤러리 사진이 없습니다.'}
       fields={fields}
-      info="사진을 선택하면 대분류와 앨범을 한 번에 변경할 수 있습니다. 검색하거나 다른 페이지로 이동해도 선택이 유지됩니다."
+      info="사진을 선택하면 대분류와 앨범을 한 번에 변경할 수 있습니다. 필터나 보기 방식을 바꾸고 다른 페이지로 이동해도 선택이 유지됩니다."
       onRowChanged={id => exclude([id])}
       order={{ column: 'display_order', ascending: true }}
       prepareInitialData={prepareInitialData}
@@ -131,8 +156,9 @@ export function AdminGalleryPage() {
       renderListActions={(rows, refresh) => (
         <GalleryBatchEdit rows={rows} selected={selected} onSelect={select} onExclude={exclude} onSaved={refresh} />
       )}
-      searchColumn="title"
-      searchPlaceholder="갤러리 제목 검색"
+      renderGrid={grid ? (rows, edit) => (
+        <GalleryCatalogGrid rows={rows} selected={selected} onSelect={select} onEdit={edit} />
+      ) : undefined}
       table="gallery"
       title="갤러리 관리"
     />

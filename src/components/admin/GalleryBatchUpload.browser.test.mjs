@@ -22,13 +22,10 @@ createRoot(document.getElementById('root')).render(React.createElement(React.Str
 const mocks = {
   'sampleContentApi': `export async function loadEnglishContentStates() { return { data: {}, error: null } }`,
   'useCrudList': `import { useState } from 'react'
-  export function useCrudList({ search, table }) {
-    const [pageIndex, changePage] = useState(0)
-    const photos = table === 'gallery' ? window.photos : []
-    const visible = search ? photos.filter(row => row.title.includes(search.value)) : photos
-    return { rows: visible.slice(pageIndex*3, pageIndex*3+3), pageIndex, isLoading: false, isMutating: false,
-      hasNextPage: visible.length > (pageIndex+1)*3, nextPage: () => changePage(pageIndex+1),
-      previousPage: () => changePage(pageIndex-1), error: null, reload: () => window.refreshes++ }
+  export function useCrudList({ loadCollection, table }) {
+    const [rows, setRows] = useState(() => table === 'gallery' && loadCollection ? [...window.photos] : [])
+    return { rows, pageIndex: 0, isLoading: false, isMutating: false, error: null,
+      reload: () => { window.refreshes++; setRows([...window.photos]) } }
   }`,
   'galleryBatchEdit': `export async function updateGalleryCategories(photos, destination) {
     window.saves.push({ids:photos.map(photo => photo.id), destination})
@@ -45,7 +42,8 @@ const mocks = {
     }
     return { savedIds, failures }
   }`,
-  'galleryUploadOptions': `export async function loadGalleryUploadOptions() {
+  'galleryUploadOptions': `export async function loadGalleryRows() { return { data:window.photos,error:null } }
+  export async function loadGalleryUploadOptions() {
     return { data: { albums: [{parent:'정기연주회',album:'제12회 정기연주회'}],nextOrder:15 }, error:null }
   }`,
   'galleryBatchUpload': `export async function uploadGalleryPhoto({ file, displayOrder, settings, onStage, receipt }) {
@@ -113,7 +111,7 @@ test('gallery batch selects multiple photos and applies common settings, retryin
   }
   await open.click()
   await page.getByLabel('기존 앨범에서 선택').selectOption({ label: '정기연주회 / 제12회 정기연주회' })
-  assert.equal(await page.getByLabel('대분류').inputValue(), '정기연주회')
+  assert.equal(await page.getByRole('dialog').getByLabel('대분류').inputValue(), '정기연주회')
   assert.equal(await page.getByLabel('앨범 이름').inputValue(), '제12회 정기연주회')
   await page.locator('.gallery-batch summary').click()
   await page.getByLabel('촬영일', { exact: true }).fill('2026-12-21')
@@ -159,7 +157,7 @@ test('gallery batch selects multiple photos and applies common settings, retryin
   await button('완료').click()
   assert.ok(await open.evaluate(el => document.activeElement === el))
   await open.click()
-  await page.getByLabel('대분류').fill('새 분류')
+  await page.getByRole('dialog').getByLabel('대분류').fill('새 분류')
   await page.getByLabel('앨범 이름').fill('새 앨범')
   await input.setInputFiles([photo('연습.jpg'), photo('무대.jpg')])
   await button('무대.jpg 선택 취소').click()
@@ -180,6 +178,9 @@ test('existing photos stay selected across pages and searches, only unfinished m
     id: String(index + 1), title, image_url: '/images/spirit/tour-2025/' + previews[index] + '.webp',
     is_visible: index !== 3, category: index < 3 ? '공연 모음' : null, display_order: index + 1,
   }))
+  photos.splice(3, 0, ...Array.from({length:22}, (_, i) => ({
+    ...photos[1], id:'other-' + i, title:'가을 공연 ' + (i + 1), display_order: i + 4,
+  })))
   const { button, errors, page } = await galleryPage(t, photos)
   const edit = button('대분류·앨범 변경')
   const all = page.getByRole('checkbox', {name:'이 페이지 전체 선택'})
@@ -192,13 +193,13 @@ test('existing photos stay selected across pages and searches, only unfinished m
   await page.keyboard.press('Space')
   assert.ok(await all.evaluate(el => el.indeterminate))
   await all.check()
-  await tools.getByText('3장 선택').waitFor()
+  await tools.getByText('25장 선택').waitFor()
   await button('전체 해제').click()
   await search.fill('무대')
   await page.getByText('1페이지 · 2개 표시', {exact:false}).waitFor()
   await all.check()
   await search.clear()
-  await page.getByText('1페이지 · 3개 표시', {exact:false}).waitFor()
+  await page.getByText('1페이지 · 25개 표시', {exact:false}).waitFor()
   await edit.click()
   await page.keyboard.press('Escape')
   assert.ok(await first.isChecked())
@@ -232,13 +233,14 @@ test('existing photos stay selected across pages and searches, only unfinished m
   assert.ok(await edit.isDisabled())
   assert.ok(await tools.getByRole('status').evaluate(el => el === document.activeElement))
   assert.deepEqual(await page.evaluate(() => window.saves.map(call => call.ids)), [['1','4'], ['4']])
-  assert.equal(await page.evaluate(() => window.photos[3].is_visible), false)
+  assert.equal(await page.evaluate(() => window.photos.find(row => row.id === '4').is_visible), false)
   await page.getByText('제12회 정기연주회', {exact:true}).filter({visible:true}).waitFor()
   await button('이전').click()
   await first.focus()
   await page.keyboard.press('Space')
   await edit.click()
-  assert.ok(await button('1장 변경하기').isDisabled())
+  assert.equal(await dialog.getByLabel('앨범 이름').inputValue(), '제12회 정기연주회', await dialog.innerText())
+  assert.ok(await button('1장 변경하기').isDisabled(), await dialog.innerText())
   await dialog.getByLabel('대분류').fill('  ')
   await dialog.getByLabel('앨범 이름').fill('봄 음악회')
   assert.ok(await button('1장 변경하기').isDisabled())
@@ -247,5 +249,60 @@ test('existing photos stay selected across pages and searches, only unfinished m
   await button('완료').click()
   assert.deepEqual(await page.evaluate(() => window.saves.at(-1)), {ids:['1'],destination:{parent:'기획 공연',album:'봄 음악회'}})
   assert.equal(await page.evaluate(() => window.refreshes), 3)
+  assert.deepEqual(errors, [])
+})
+
+test('gallery collection and album controls find later photos, preserve selection and support grid editing', {skip: !browserModule}, async t => {
+  const photos = Array.from({length:31}, (_, index) => ({
+    id: String(index + 1), title: index === 30 ? '피날레' : '공연 사진 ' + (index + 1),
+    category: JSON.stringify({
+      collection: index < 26 ? '해외 공연' : '정기연주회',
+      album: index < 29 ? '겨울 음악회' : '제12회 정기연주회',
+    }),
+    image_url: '/images/spirit/tour-2025/' + ['choir-performance','singing-together','choir-rehearsal'][index % 3] + '.webp',
+    display_order: index, is_visible: index !== 30,
+  }))
+  const { page, button, errors } = await galleryPage(t, photos)
+  const parent = page.getByRole('combobox', {name:'대분류', exact:true})
+  const album = page.getByRole('combobox', {name:'앨범', exact:true})
+  const grid = page.getByRole('list', {name:'갤러리 사진'})
+  await button('다음').click()
+  await page.getByText(/2페이지 · 6개 표시/).waitFor()
+  await parent.selectOption('정기연주회')
+  await page.getByText(/1페이지 · 5개 표시/).waitFor()
+  await button('사진 보기').click()
+  assert.equal(await grid.locator('li').count(), 5)
+  await album.selectOption({label:'겨울 음악회 (3장)'})
+  assert.equal(await grid.locator('li').count(), 3)
+  await page.getByRole('checkbox',{name:'이 페이지 전체 선택'}).check()
+  await album.selectOption({label:'제12회 정기연주회 (2장)'})
+  await grid.getByText(/비공개/).waitFor()
+  await grid.locator('.gallery-catalog-grid__photo label').last().click()
+  await page.getByText('4장 선택', {exact:true}).waitFor()
+  for (const width of [1440,768,390,320]) {
+    await page.setViewportSize({width, height:width > 700 ? 900 : 780})
+    await page.locator('.gallery-catalog').evaluate(el => window.scrollTo({top:scrollY+el.getBoundingClientRect().top-12,behavior:'instant'}))
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'catalog ' + width)
+    if (process.env.SMYC_GALLERY_QA) await page.screenshot({ path:process.env.SMYC_GALLERY_QA+'-grid-'+width+'.png' })
+  }
+  await page.getByRole('searchbox').fill('피날레')
+  assert.equal(await grid.locator('li').count(), 1)
+  await grid.getByRole('button',{name:'수정'}).click()
+  assert.equal(await page.getByRole('dialog').locator('input[name="title"]').inputValue(), '피날레')
+  await page.keyboard.press('Escape')
+  await page.getByRole('searchbox').fill('검색 결과 없음')
+  await page.getByText(/조건에 맞는 사진이 없습니다/).waitFor()
+  await button('필터 초기화').click()
+  assert.equal(await grid.locator('li').count(), 25)
+  await button('목록 보기').click()
+  await page.getByText('4장 선택', {exact:true}).waitFor()
+  await button('대분류·앨범 변경').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('기존 앨범에서 선택').selectOption({label:'정기연주회 / 제12회 정기연주회'})
+  await button('4장 변경하기').click()
+  await button('완료').click()
+  await parent.selectOption('정기연주회')
+  await album.selectOption({label:'제12회 정기연주회 (5장)'})
+  await page.getByText(/1페이지 · 5개 표시/).waitFor()
   assert.deepEqual(errors, [])
 })

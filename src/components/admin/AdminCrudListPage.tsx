@@ -12,6 +12,7 @@ import type {
 import type {
   CmsMutationPayload,
   CmsRecord,
+  CmsResult,
   CmsRowFor,
   CmsTableName,
   CmsValue,
@@ -51,6 +52,10 @@ function parseFilterValue(value: string): CmsValue {
 type AdminCrudListPageProps<TTable extends CmsTableName> = {
   canCreate?: boolean
   canDelete?: boolean
+  catalog?: {
+    load: () => Promise<CmsResult<Array<CmsRowFor<TTable>>>>
+    build: (rows: Array<CmsRowFor<TTable>>) => { rows: Array<CmsRowFor<TTable>>; key: string; controls: ReactNode }
+  }
   columns: Array<AdminTableColumn<CmsRowFor<TTable>>>
   defaultValues?: CmsMutationPayload
   deleteLabel?: string
@@ -70,6 +75,7 @@ type AdminCrudListPageProps<TTable extends CmsTableName> = {
   prepareRows?: (rows: Array<CmsRowFor<TTable>>) => Array<CmsRowFor<TTable>>
   renderBeforeForm?: (row: CmsRowFor<TTable>) => ReactNode
   renderCreateAction?: (refresh: () => void) => ReactNode
+  renderGrid?: (rows: Array<CmsRowFor<TTable>>, edit: (row: CmsRowFor<TTable>) => void) => ReactNode
   renderListActions?: (visibleRows: Array<CmsRowFor<TTable>>, refresh: () => void) => ReactNode
   onRowChanged?: (id: string) => void
   searchColumn?: Extract<keyof CmsRowFor<TTable>, string>
@@ -89,9 +95,12 @@ function focusSaveError(element: HTMLParagraphElement | null) {
   element?.focus()
 }
 
+const pageSize = 25
+
 export function AdminCrudListPage<TTable extends CmsTableName>({
   canCreate = true,
   canDelete = true,
+  catalog,
   columns,
   defaultValues,
   deleteLabel,
@@ -108,6 +117,7 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
   prepareRows,
   renderBeforeForm,
   renderCreateAction,
+  renderGrid,
   renderListActions,
   onRowChanged,
   searchColumn,
@@ -159,8 +169,24 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
         ? { column: searchColumn, value: debouncedSearchValue }
         : undefined,
     table,
-    pageSize: 25,
+    pageSize,
+    loadCollection: catalog?.load,
   })
+
+  // Group the complete catalog before limiting translation requests and selection to one page.
+  const view = useMemo(() => catalog?.build(crud.rows), [catalog, crud.rows])
+  const [page, setPage] = useState({ key: view?.key, index: 0 })
+  const lastPage = view ? Math.max(0, Math.ceil(view.rows.length / pageSize) - 1) : 0
+  const index = page.key === view?.key ? Math.min(page.index, lastPage) : 0
+  if (view && (view.key !== page.key || index !== page.index)) {
+    setPage({ key: view.key, index })
+  }
+  const pagination = view ? {
+    pageIndex: index,
+    previousPage: () => setPage({ key: view.key, index: index - 1 }),
+    nextPage: () => setPage({ key: view.key, index: index + 1 }),
+    hasNextPage: index < lastPage,
+  } : crud
 
   const isSaving = isPreparing || crud.isMutating
   function refreshList() {
@@ -201,10 +227,10 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
 
   const formInitialData =
     editingRow && prepareInitialData ? prepareInitialData(editingRow) : editingRow
-  const rows = useMemo(
-    () => (prepareRows ? prepareRows(crud.rows) : crud.rows),
-    [crud.rows, prepareRows],
-  )
+  const rows = useMemo(() => {
+    const current = view ? view.rows.slice(index * pageSize, (index + 1) * pageSize) : crud.rows
+    return prepareRows ? prepareRows(current) : current
+  }, [view, index, crud.rows, prepareRows])
   const englishResource = table !== 'members' && isSampleContentResource(table) ? table : undefined
   const englishIds = rows.map(row => row.id).sort().join(',')
   const englishSignature = `${table}:${englishIds}:${englishReload}`
@@ -219,6 +245,9 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
   const englishStatusesReady = englishStates.signature === englishSignature && !englishStates.error
   const englishPageCounts = englishResource && englishStatusesReady ? getPageEnglishStatus(rows, englishStates.statuses) : null
   const visibleRows = englishResource ? filterPageEnglishRows(rows, englishStatusesReady ? englishStates.statuses : null, englishFilter) : rows
+  const noRowsMessage = englishFilter !== 'all' && englishStatusesReady && rows.length > 0
+    ? '현재 페이지에서 선택한 영문 상태의 항목이 없습니다. 다른 상태나 다음 페이지를 확인하세요.'
+    : emptyMessage
   const languageColumns: Array<AdminTableColumn<CmsRowFor<TTable>>> = englishResource ? [...columns, {
     header: 'English', render: row => <span className="text-sm text-text-muted">{englishStates.signature !== englishSignature ? '확인 중' : englishStates.error ? '확인 불가' : englishStates.statuses[row.id] === 'published' ? '영문 게시본' : englishStates.statuses[row.id] === 'draft' ? '영문 초안' : '원본 사용'}</span>,
   }] : columns
@@ -269,6 +298,13 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
     onRowChanged?.(targetId)
     setDeleteTarget(null)
     setDeleteError(null)
+  }
+
+  const openEditDialog = (row: CmsRowFor<TTable>) => {
+    setEditingRow(row)
+    setFormError(null)
+    setIsFormDirty(false)
+    setIsFormOpen(true)
   }
 
   const openDeleteDialog = (row: CmsRowFor<TTable>) => {
@@ -324,7 +360,9 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
         {englishPageCounts ? <p className="text-sm leading-6 text-text-muted" role="status">현재 페이지 {englishPageCounts.total}개 · 영문 없음 {englishPageCounts.missing} · 초안 {englishPageCounts.draft} · 게시 {englishPageCounts.published}</p> : englishStates.signature !== englishSignature ? <p className="text-sm text-text-muted" role="status">영문 상태를 확인하는 중입니다.</p> : <div className="flex flex-wrap items-center gap-2"><p className="text-sm text-state-error" role="alert">영문 상태를 불러오지 못해 전체 항목을 표시합니다.</p><Button onClick={() => setEnglishReload(value => value + 1)} size="sm" variant="secondary">다시 시도</Button></div>}
       </div> : null}
 
-      {(searchColumn || filters.length > 0 || toolbarFilters.length > 0) ? (
+      {view ? (
+        <fieldset disabled={crud.isLoading} className="min-w-0">{view.controls}</fieldset>
+      ) : (searchColumn || filters.length > 0 || toolbarFilters.length > 0) ? (
         <AdminToolbar
           filters={[
             ...filters.map((filter) => ({
@@ -356,24 +394,23 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
 
       {renderListActions?.(crud.isLoading || crud.error || debouncedSearchValue !== searchValue.trim() ? [] : visibleRows, refreshList)}
 
-      <AdminTable
-        columns={languageColumns}
-        editActionLabel={editActionLabel}
-        emptyMessage={englishFilter !== 'all' && englishStatusesReady ? '현재 페이지에서 선택한 영문 상태의 항목이 없습니다. 다른 상태나 다음 페이지를 확인하세요.' : emptyMessage}
-        error={crud.error}
-        isDeleting={crud.isMutating}
-        loading={crud.isLoading}
-        onDelete={canDelete ? openDeleteDialog : undefined}
-        onEdit={(row) => {
-          setEditingRow(row)
-          setFormError(null)
-          setIsFormDirty(false)
-          setIsFormOpen(true)
-        }}
-        onEditEnglish={englishResource ? setEnglishRow : undefined}
-        rows={visibleRows}
-        showVisibility={showVisibility}
-      />
+      {renderGrid && !crud.isLoading && !crud.error && visibleRows.length > 0 ? (
+        renderGrid(visibleRows, openEditDialog)
+      ) : (
+        <AdminTable
+          columns={languageColumns}
+          editActionLabel={editActionLabel}
+          emptyMessage={noRowsMessage}
+          error={crud.error}
+          isDeleting={crud.isMutating}
+          loading={crud.isLoading}
+          onDelete={canDelete ? openDeleteDialog : undefined}
+          onEdit={openEditDialog}
+          onEditEnglish={englishResource ? setEnglishRow : undefined}
+          rows={visibleRows}
+          showVisibility={showVisibility}
+        />
+      )}
 
       <AdminModal
         footer={null}
@@ -420,11 +457,11 @@ export function AdminCrudListPage<TTable extends CmsTableName>({
       />
 
       <nav className="flex flex-wrap items-center justify-between gap-3" aria-label="목록 페이지">
-        <p className="text-sm text-text-muted" role="status">{crud.isLoading ? '목록을 불러오는 중입니다.' : crud.error ? '목록을 확인할 수 없습니다.' : `${crud.pageIndex + 1}페이지 · ${visibleRows.length}개 표시 · 한 번에 최대 25개`}</p>
-        <div className="flex gap-2">
+        <p className="text-sm text-text-muted" role="status">{crud.isLoading ? '목록을 불러오는 중입니다.' : crud.error ? '목록을 확인할 수 없습니다.' : `${pagination.pageIndex + 1}페이지 · ${visibleRows.length}개 표시 · 한 번에 최대 ${pageSize}개`}</p>
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={refreshList} disabled={crud.isLoading || crud.isMutating}>목록 새로고침</Button>
-          <Button variant="secondary" onClick={crud.previousPage} disabled={crud.isLoading || crud.isMutating || crud.pageIndex === 0}>이전</Button>
-          <Button variant="secondary" onClick={crud.nextPage} disabled={crud.isLoading || crud.isMutating || !crud.hasNextPage}>다음</Button>
+          <Button variant="secondary" onClick={pagination.previousPage} disabled={crud.isLoading || crud.isMutating || pagination.pageIndex === 0}>이전</Button>
+          <Button variant="secondary" onClick={pagination.nextPage} disabled={crud.isLoading || crud.isMutating || !pagination.hasNextPage}>다음</Button>
         </div>
       </nav>
     </div>
