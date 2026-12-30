@@ -18,6 +18,8 @@ type PopupNoticePanelProps = {
 export function PopupNoticePanel({ popup, stagedImage, onClose, onDismissToday }: PopupNoticePanelProps) {
   const { copy: copyText } = useSiteEditor()
   const dismissLabel = copyText("home", "home.fixed.HomePopupManager.2e4a51cc4d", "오늘 하루 보지 않기")
+  const compactDismissLabel = dismissLabel === '오늘 하루 보지 않기' ? '오늘은 보지 않기'
+    : dismissLabel === 'Don’t show again today' ? 'Hide today' : dismissLabel
   const href = getPopupLink(popup.button_href)
   const preview = !onClose
   const image = preview && stagedImage?.startsWith('blob:') && stagedImage === popup.image_url
@@ -73,9 +75,9 @@ export function PopupNoticePanel({ popup, stagedImage, onClose, onDismissToday }
         {!poster && action}
       </div>
       <div className="popup-notice__actions">
-        <button className="popup-notice__dismiss" aria-label={dismissLabel} disabled={preview} onClick={onDismissToday} type="button">
+        <button className="popup-notice__dismiss" disabled={preview} onClick={onDismissToday} type="button">
           <span className="popup-label-full">{dismissLabel}</span>
-          {poster && <span className="popup-label-short">{dismissLabel === '오늘 하루 보지 않기' ? '오늘 그만' : 'Hide today'}</span>}
+          {poster && <span className="popup-label-short">{compactDismissLabel}</span>}
         </button>
         {poster ? action : <button disabled={preview} onClick={onClose} type="button">
           {copyText("home", "home.fixed.HomePopupManager.1e8c10206f", "닫기")}

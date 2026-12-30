@@ -301,7 +301,7 @@
 @media (pointer: coarse), (max-width: 767px), (max-height: 560px) {
   .popup-notice-dialog:has(.popup-notice--poster) { overflow: visible; }
   .popup-notice-dialog .popup-notice--poster .popup-notice__actions {
-    grid-template-columns: minmax(0, 1fr) clamp(62px, 35%, 90px);
+    grid-template-columns: minmax(0, 1fr) clamp(54px, 35%, 90px);
   }
   .popup-notice-dialog .popup-notice--poster .popup-notice__actions :is(button, a.motion-button) {
     align-self: stretch;
@@ -329,6 +329,9 @@
 @media (max-width: 767px), (max-height: 675px) {
   .popup-notice-dialog .popup-notice--poster .popup-label-full { display: none; }
   .popup-notice-dialog .popup-notice--poster .popup-label-short { display: inline; }
+}
+@media (max-height: 365px), (max-width: 340px) {
+  .popup-notice-dialog .popup-label-short { font-size: 11px; }
 }
 @media (max-height: 675px) {
   body:has([data-home-viewport='tablet']) > .popup-notice-dialog:has(.popup-notice--poster) {
