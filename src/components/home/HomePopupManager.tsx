@@ -4,6 +4,7 @@ import { popupScheduleStatus } from '../../lib/popupNoticeDates'
 import { getSeoulDateString } from '../../lib/publicData'
 import type { PopupNotice } from '../../types/content'
 import { PopupNoticePanel } from './PopupNoticePanel'
+import { attachPopupMovement } from './popupMovement'
 
 function getDismissedTodayKey(popupId: string, todayKey: string) {
   return `smyc-home-popup-dismissed:${popupId}:${todayKey}`
@@ -34,7 +35,6 @@ function dismissToday(popupId: string, todayKey: string) {
 }
 
 export function HomePopupManager({ popups }: { popups: PopupNotice[] }) {
-  const [expandedId, setExpandedId] = useState<string | null>(null)
   const [todayKey, setTodayKey] = useState(() => getSeoulDateString())
   const [closedPopupIds, setClosedPopupIds] = useState<Set<string>>(() => new Set())
 
@@ -69,11 +69,9 @@ export function HomePopupManager({ popups }: { popups: PopupNotice[] }) {
   if (!activePopup || typeof document === 'undefined') return null
   const closePopup = () => setClosedPopupIds(current => new Set(current).add(activePopup.id))
   return createPortal(
-    <dialog open key={activePopup.id} aria-labelledby="home-popup-title" className="popup-notice-dialog">
+    <dialog open key={activePopup.id} ref={attachPopupMovement} aria-labelledby="home-popup-title" className="popup-notice-dialog">
       <PopupNoticePanel
         popup={activePopup}
-        expanded={expandedId === activePopup.id}
-        onToggle={() => setExpandedId(current => current === activePopup.id ? null : activePopup.id)}
         onClose={closePopup}
         onDismissToday={() => {
           dismissToday(activePopup.id, todayKey)

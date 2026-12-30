@@ -144,7 +144,7 @@
   background: #f9f8f5;
   color: #19293c;
 }
-.popup-notice-dialog:has(.popup-notice--poster) { width: clamp(204px, 27svh, 220px); }
+.popup-notice-dialog:has(.popup-notice--poster) { width: clamp(220px, min(32svh, 31vw), 272px); }
 .popup-notice--poster .popup-notice__bar {
   position: absolute;
   inset: 0 0 auto auto;
@@ -194,8 +194,59 @@
 .popup-notice--poster .popup-notice__actions .motion-button:hover { background: #2c4260; }
 .popup-notice--poster .popup-notice__actions :focus-visible { outline-offset: -4px; }
 .popup-notice--poster .popup-notice__actions .motion-button:focus-visible { outline-color: white; }
-.popup-notice__toggle { display: none; }
+.popup-label-short, .popup-notice__move { display: none; }
 .popup-notice--poster .btn-arrow { display: none; }
+
+@media (min-width: 768px) and (min-height: 561px) and (pointer: fine) {
+  .popup-notice-dialog .popup-notice--poster .popup-notice__bar {
+    position: relative;
+    gap: 0;
+    background: #19293c;
+    color: #fff;
+  }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__close {
+    min-height: 32px;
+    padding: 0;
+    place-items: center;
+  }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__close span { background: none; }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__bar button:hover { background: #2c4260; color: white; }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__bar button:focus-visible { outline-color: white; outline-offset: -3px; }
+  .popup-notice-dialog .popup-notice__move {
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-height: 32px;
+    padding-left: 48px;
+    cursor: grab;
+  }
+  .popup-notice__move span {
+    width: 30px;
+    height: 5px;
+    border-block: 1px solid currentColor;
+    opacity: .8;
+    pointer-events: none;
+  }
+  .popup-notice-dialog :is(.popup-notice__bar, .popup-notice__image, .popup-notice__image-link) {
+    cursor: grab;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .popup-notice-dialog[data-dragging] * { cursor: grabbing; }
+}
+
+/* Frame only the supplied 2246 × 3174 artwork below its 256px logo strip.
+   Anchor the full width to the bottom edge so the QR code is always visible. */
+.popup-notice--poster .popup-notice__image:has(> img[src="/images/popups/smyc-recruitment-2027.png"]) {
+  aspect-ratio: 2246 / 2918;
+  min-height: 0;
+  & > img {
+    position: absolute;
+    inset: auto 0 0;
+    max-height: none;
+    height: auto;
+  }
+}
 
 @media (max-width: 767px), (max-height: 560px) {
   .popup-notice-dialog {
@@ -205,24 +256,35 @@
     max-height: calc(100svh - 96px);
     transform: translateY(-100%);
   }
-  .popup-notice-dialog:has(.popup-notice--poster) { width: min(248px, 100vw - 24px); }
-  .popup-notice-dialog .popup-notice--poster:not([data-expanded]) :is(.popup-notice__image,.popup-notice__dismiss) { display: none; }
-  .popup-notice-dialog .popup-notice--poster .popup-notice__image img { max-height: min(42svh, 100svh - 192px); }
-  .popup-notice-dialog .popup-notice--poster .popup-notice__actions { padding-right: 44px; }
-  .popup-notice-dialog .popup-notice--poster .popup-notice__bar { top: auto; bottom: 0; }
-  .popup-notice-dialog .popup-notice--poster:not([data-expanded]) .popup-notice__close { place-items: center; }
-  .popup-notice-dialog .popup-notice__toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-    padding: 4px 10px;
-    font-size: 13px;
-    text-align: left;
-    overflow-wrap: anywhere;
+  .popup-notice-dialog:has(.popup-notice--poster) {
+    top: calc(84px + env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+    transform: none;
+    width: clamp(130px, min(65vw - 76px, 54vw - 32px, 25svh), 200px);
   }
-  .popup-notice-dialog .popup-notice__toggle span:last-child { font-size: 18px; }
-  .popup-notice-dialog .popup-notice--poster .popup-notice__dismiss { grid-row: 1; grid-column: 1 / -1; }
-  .popup-notice-dialog .popup-notice--poster[data-expanded] .popup-notice__actions { padding-right: 0; }
-  .popup-notice-dialog .popup-notice--poster[data-expanded] .popup-notice__bar { top: 0; bottom: auto; }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__image img {
+    max-height: min(32svh, calc(100svh - 152px));
+  }
+  .popup-notice-dialog .popup-notice--poster .popup-label-full { display: none; }
+  .popup-notice-dialog .popup-notice--poster .popup-label-short { display: inline; }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__actions :is(button, a) {
+    min-width: 0;
+    padding-inline: 2px;
+    font-size: 12px;
+    letter-spacing: -.025em;
+  }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__close {
+    font-size: 17px;
+    padding: 2px;
+  }
+  .popup-notice-dialog .popup-notice--poster .popup-notice__close span { width: 18px; height: 18px; }
+}
+
+/* The short landscape hero places its controls in the right column. */
+@media (orientation: landscape) and (min-width: 660px) and (max-height: 550px) {
+  .popup-notice-dialog:has(.popup-notice--poster) {
+    right: calc(52.5vw + 4px);
+    width: clamp(122px, 17.5vw, 156px);
+  }
 }

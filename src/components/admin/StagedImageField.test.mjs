@@ -163,21 +163,30 @@ test('published popup poster and button both lead to the application, previews a
   }
 })
 
-test('an image and link without body copy use the compact poster and a collapsible mobile title', () => {
-  const popup = { title: '단원 모집', button_label: '입단신청', image_url: '/images/poster.png', button_href: '/join' }
+test('compact mobile posters show the image, CTA and dismissal immediately while notices retain their copy', async () => {
+  const popup = { title: '단원 모집', button_label: '입단신청', image_url: '/images/poster.png', button_href: '/join?section=contact#application' }
   const onClose = () => {}
-  const onToggle = () => {}
-  const collapsed = PopupNoticePanel({ popup, onClose, onToggle })
-  assert.match(collapsed.props.className, /popup-notice--poster/)
-  const toggle = find(collapsed, node => node.props?.onClick === onToggle)
-  assert.equal(toggle.props['aria-expanded'], false)
-  const expanded = PopupNoticePanel({ popup, onClose, onToggle, expanded: true })
-  assert.equal(expanded.props['data-expanded'], true)
-  assert.equal(find(expanded, node => node.props?.onClick === onToggle).props['aria-expanded'], true)
-  const message = PopupNoticePanel({ popup: {...popup, content:'공지 본문'}, onClose, onToggle })
+  const onDismissToday = () => {}
+  const poster = PopupNoticePanel({ popup, onClose, onDismissToday })
+  assert.match(poster.props.className, /popup-notice--poster/)
+  assert.equal(find(poster, node => 'aria-expanded' in node.props), undefined)
+  const photo = find(poster, node => node.type === 'Image')
+  assert.equal(photo.props.src, popup.image_url)
+  assert.equal(photo.props.loading, 'eager')
+  assert.equal(photo.props.objectFit, 'contain')
+  assert.equal(find(photo, node => node.type === 'TransitionLink').props.to, popup.button_href)
+  const actions = find(poster, node => node.props.className === 'popup-notice__actions')
+  assert.equal(find(actions, node => node.type === 'Button').props.href, popup.button_href)
+  const dismiss = find(actions, node => node.props.onClick === onDismissToday)
+  assert.equal(dismiss.props['aria-label'] ?? dismiss.props.children, '오늘 하루 보지 않기')
+  assert.equal(find(poster, node => node.props['aria-label'] === '팝업 닫기').props.onClick, onClose)
+  const css = await readFile(new URL('../home/PopupNoticePanel.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(css, /popup-notice__toggle|data-expanded/)
+  assert.doesNotMatch(css, /\.popup-notice__(?:image|dismiss)\b[^{}]*\{[^}]*display:\s*none/)
+  const message = PopupNoticePanel({ popup: {...popup, content:'공지 본문'}, onClose, onDismissToday })
   assert.doesNotMatch(message.props.className, /popup-notice--poster/)
   assert.ok(find(message, node => node.props?.children === '공지 본문'))
-  assert.equal(find(message, node => node.props?.onClick === onToggle), undefined)
+  assert.equal(find(message, node => 'aria-expanded' in node.props), undefined)
 })
 
 test('choosing and replacing photos stages previews only; restoring the original revokes both', async () => {

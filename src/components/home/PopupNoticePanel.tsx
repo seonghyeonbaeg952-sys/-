@@ -9,16 +9,15 @@ import './PopupNoticePanel.css'
 
 type PopupNoticePanelProps = {
   popup: Pick<PopupNotice, 'title' | 'content' | 'image_url' | 'image_alt' | 'button_label' | 'button_href'>
-  expanded?: boolean
-  onToggle?: () => void
   stagedImage?: string
   onClose?: () => void
   onDismissToday?: () => void
 }
 
 /** Admin previews use the identical layout, without links, storage writes or a second dialog. */
-export function PopupNoticePanel({ popup, stagedImage, expanded, onToggle, onClose, onDismissToday }: PopupNoticePanelProps) {
+export function PopupNoticePanel({ popup, stagedImage, onClose, onDismissToday }: PopupNoticePanelProps) {
   const { copy: copyText } = useSiteEditor()
+  const dismissLabel = copyText("home", "home.fixed.HomePopupManager.2e4a51cc4d", "오늘 하루 보지 않기")
   const href = getPopupLink(popup.button_href)
   const preview = !onClose
   const image = preview && stagedImage?.startsWith('blob:') && stagedImage === popup.image_url
@@ -30,9 +29,15 @@ export function PopupNoticePanel({ popup, stagedImage, expanded, onToggle, onClo
       : <Button href={href} onClick={onClose} variant="gold">{popup.button_label}</Button>
   )
   return (
-    <div className={poster ? 'popup-notice popup-notice--poster' : 'popup-notice'} data-expanded={expanded || undefined}>
+    <div className={poster ? 'popup-notice popup-notice--poster' : 'popup-notice'}>
       <div className="popup-notice__bar">
         {!poster && <p>{copyText("home", "home.fixed.HomePopupManager.dfb14fbb9e", "NOTICE")}</p>}
+        {!preview && (
+          <button className="popup-notice__move" type="button" aria-label="팝업 위치 이동"
+            title="상단을 끌거나 방향키로 이동 · 누르면 반대편으로 이동">
+            <span aria-hidden="true" />
+          </button>
+        )}
         <button
           aria-label={copyText("home", "home.fixed.HomePopupManager.5eb0f35253", "팝업 닫기")}
           className="popup-notice__close"
@@ -51,14 +56,14 @@ export function PopupNoticePanel({ popup, stagedImage, expanded, onToggle, onClo
           loading="eager"
           objectFit="contain"
           priority
-          sizes="(min-width: 768px) 512px, calc(100vw - 40px)"
+          sizes={poster ? '(min-width: 768px) 272px, 160px' : '(min-width: 768px) 352px, calc(100vw - 24px)'}
           src={image}
           transform={{ quality: 78, resize: 'contain', width: 960, widths: [480, 720, 960, 1280] }}
         >
           {!preview && popup.button_label && href && (
             href.startsWith('/') || href.startsWith('#')
-              ? <TransitionLink className="popup-notice__image-link" onClick={onClose} to={href}><span className="sr-only">{popup.button_label}</span></TransitionLink>
-              : <a className="popup-notice__image-link" onClick={onClose} href={href}><span className="sr-only">{popup.button_label}</span></a>
+              ? <TransitionLink className="popup-notice__image-link" draggable={false} onClick={onClose} to={href}><span className="sr-only">{popup.button_label}</span></TransitionLink>
+              : <a className="popup-notice__image-link" draggable={false} onClick={onClose} href={href}><span className="sr-only">{popup.button_label}</span></a>
           )}
         </OptimizedImage>
       )}
@@ -68,13 +73,9 @@ export function PopupNoticePanel({ popup, stagedImage, expanded, onToggle, onClo
         {!poster && action}
       </div>
       <div className="popup-notice__actions">
-        {poster && onToggle && (
-          <button className="popup-notice__toggle" aria-expanded={Boolean(expanded)} onClick={onToggle} type="button">
-            <span>{popup.title}</span><span aria-hidden="true">{expanded ? '−' : '+'}</span>
-          </button>
-        )}
-        <button className="popup-notice__dismiss" disabled={preview} onClick={onDismissToday} type="button">
-          {copyText("home", "home.fixed.HomePopupManager.2e4a51cc4d", "오늘 하루 보지 않기")}
+        <button className="popup-notice__dismiss" aria-label={dismissLabel} disabled={preview} onClick={onDismissToday} type="button">
+          <span className="popup-label-full">{dismissLabel}</span>
+          {poster && <span className="popup-label-short">{dismissLabel === '오늘 하루 보지 않기' ? '오늘 그만' : 'Hide today'}</span>}
         </button>
         {poster ? action : <button disabled={preview} onClick={onClose} type="button">
           {copyText("home", "home.fixed.HomePopupManager.1e8c10206f", "닫기")}
