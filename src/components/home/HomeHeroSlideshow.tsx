@@ -29,6 +29,12 @@ type SlideState = {
   phase: 'idle' | 'loading' | 'out' | 'in'
 }
 
+const recruitmentDurationMs = 10_000
+
+function isRecruitmentPoster(slide: HeroSlide | undefined) {
+  return slide?.poster_only === true && slide.poster_href === '/join?section=contact#application'
+}
+
 function heroImageAlt(slide: HeroSlide, language: 'ko' | 'en') {
   const description = slide.image_alt?.trim()
   // The original performance caption also accompanies a posed group portrait.
@@ -58,8 +64,9 @@ function revealLoadedSlide(current: SlideState, slides: HeroSlide[], reduceMotio
   const { shownIndex, activeIndex } = current
   const from = slides[shownIndex]
   const to = slides[activeIndex]
-  const leavingRecruitment = from?.poster_only && from.poster_href === '/join?section=contact#application'
-  if (!reduceMotion && leavingRecruitment && !to?.poster_only && activeIndex === (shownIndex + 1) % slides.length) {
+  const fade = (isRecruitmentPoster(from) && !to?.poster_only)
+    || (!from?.poster_only && isRecruitmentPoster(to))
+  if (!reduceMotion && fade) {
     return { ...current, phase: 'out' }
   }
   // Leave the standard CSS transition in charge for the photo sequence.
@@ -335,7 +342,10 @@ export function HomeHeroSlideshow({
   const safeActiveIndex = activeIndex % renderedSlides.length
   const displayedIndex = shownIndex % renderedSlides.length
   const posterOnly = renderedSlides[displayedIndex].poster_only === true
+  const durationMs = isRecruitmentPoster(renderedSlides[displayedIndex]) ? recruitmentDurationMs : intervalMs
   const isAutoplayPaused = isUserPaused || prefersReducedMotion
+  const isTimerRunning = hasMultipleSlides && isDocumentVisible && !isAutoplayPaused
+    && phase !== 'loading' && phase !== 'out'
   const playbackLabel = language === 'en'
     ? isUserPaused ? 'Resume hero slideshow autoplay' : 'Pause hero slideshow autoplay'
     : isUserPaused ? 'Hero 슬라이드 자동 재생 시작' : 'Hero 슬라이드 자동 재생 일시정지'
@@ -379,20 +389,12 @@ export function HomeHeroSlideshow({
   }, [activeIndex, phase, prefersReducedMotion])
 
   useEffect(() => {
-    if (!hasMultipleSlides || isAutoplayPaused || !isDocumentVisible || phase === 'out' || phase === 'loading') return
+    if (!isTimerRunning) return
     const timer = window.setTimeout(() => {
       setSlide(current => selectSlide(current, current.activeIndex + 1, renderedSlides.length))
-    }, intervalMs)
+    }, durationMs)
     return () => window.clearTimeout(timer)
-  }, [
-    displayedIndex,
-    phase,
-    hasMultipleSlides,
-    intervalMs,
-    isDocumentVisible,
-    isAutoplayPaused,
-    renderedSlides.length,
-  ])
+  }, [displayedIndex, durationMs, isTimerRunning, renderedSlides.length])
 
   const goToSlide = (nextIndex: number) => {
     setSlide(current => selectSlide(current, nextIndex, renderedSlides.length))
@@ -624,11 +626,11 @@ export function HomeHeroSlideshow({
         <div
           aria-hidden="true"
           className="home-hero-autoplay-progress"
-          data-paused={isAutoplayPaused ? 'true' : 'false'}
+          data-paused={!isTimerRunning}
         >
           <span
-            key={`${displayedIndex}-${isAutoplayPaused || !isDocumentVisible ? 'paused' : 'running'}`}
-            style={{ animationDuration: `${intervalMs}ms` }}
+            key={`${displayedIndex}-${isTimerRunning}`}
+            style={{ animationDuration: `${durationMs}ms` }}
           />
         </div>
       ) : null}

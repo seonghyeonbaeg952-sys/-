@@ -76,6 +76,18 @@ const poster = {
   poster_href: '/join?section=contact#application', title: '2027 단원 모집',
 }
 
+test('only the recruitment poster gets a ten-second progress track', () => {
+  const next = { ...firstSlide, id: 'next', display_order: 2 }
+  for (const [slide, ms] of [
+    [poster, 10000],
+    [{ ...poster, poster_href: '/concerts' }, 5000],
+    [{ ...poster, poster_only: false }, 5000],
+    [firstSlide, 5000],
+  ]) {
+    assert.ok(render(390, [slide, next]).includes(`animation-duration:${ms}ms`))
+  }
+})
+
 test('a standalone poster preserves both sources, one accessible link and no branded hero copy', () => {
   const html = render(390, [poster])
   assert.match(html, /data-poster-only="true"/)
@@ -207,7 +219,7 @@ test('Korean hero retains indexed image names and the default pause action', () 
   assert.match(html, /aria-label="Hero 슬라이드 자동 재생 일시정지"/)
 })
 
-test('hero playback and image selection survive language changes without resetting state', { skip: !process.env.SMYC_PLAYWRIGHT_MODULE }, async () => {
+test('hero playback survives language changes and fades both ways for recruitment', { skip: !process.env.SMYC_PLAYWRIGHT_MODULE }, async () => {
   const entry = `
     import { createElement, useState } from 'react';
     import { createRoot } from 'react-dom/client';
@@ -215,6 +227,9 @@ test('hero playback and image selection survive language changes without resetti
     import { HomeHeroSlideshow } from '/src/components/home/HomeHeroSlideshow.tsx';
     import { SampleLanguageContext } from '/src/features/sample-language/useSampleLanguage.ts';
     const slides = ${JSON.stringify([ { ...firstSlide, image_url: '/test-photo-one.svg' }, { ...firstSlide, id: 'next', image_url: '/test-photo-two.svg', display_order: 2 } ])};
+    if (location.hash === '#poster') slides.push(${JSON.stringify({
+      ...poster, id: 'recruitment', image_url: '/test-photo-poster.svg', mobile_image_url: null, display_order: 3,
+    })});
     function Fixture() {
       const [language, setLanguage] = useState('en');
       const value = { enabled: true, isSample: false, language, setLanguage,
@@ -295,6 +310,30 @@ test('hero playback and image selection survive language changes without resetti
       assert.equal(await page.locator('.home-hero-dots [tabindex="0"]').count(), 1)
     }
     assert.equal(await page.locator('.home-hero-autoplay-progress').getAttribute('data-paused'), 'true')
+    await page.goto(`${origin}/__hero-controls-fixture#poster`)
+    await page.reload()
+    await frames.first().locator('img').evaluate(image => image.decode())
+    const hero = page.locator('.home-hero-section')
+    const progress = page.locator('.home-hero-autoplay-progress span')
+    await tabs.nth(1).click()
+    await page.waitForSelector('.home-hero-slide-active img[src="/test-photo-two.svg"]')
+    assert.equal(await hero.getAttribute('data-hero-fade'), null)
+    const originalBar = await progress.elementHandle()
+    await tabs.nth(2).click()
+    await page.waitForFunction(() => {
+      if (!document.querySelector('[data-hero-fade="out"]')) return false
+      document.querySelectorAll('.home-hero-dot')[1].click()
+      return true
+    })
+    await page.waitForSelector('.home-hero-autoplay-progress[data-paused="false"]', { state: 'attached' })
+    assert.equal(await originalBar.evaluate(bar => bar.isConnected), false)
+    assert.equal(await hero.getAttribute('data-hero-fade'), null)
+    for (const [index, duration] of [[2, '10s'], [0, '60s']]) {
+      await tabs.nth(index).click()
+      await page.waitForFunction(i => document.querySelectorAll('.home-hero-slide')[i].classList.contains('home-hero-slide-active'), index)
+      assert.equal(await hero.getAttribute('data-hero-fade'), 'in')
+      assert.equal(await progress.evaluate(bar => getComputedStyle(bar).animationDuration), duration)
+    }
     assert.deepEqual(errors, [])
   } finally {
     await browser?.close()
