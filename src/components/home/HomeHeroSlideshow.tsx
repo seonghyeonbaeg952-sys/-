@@ -25,6 +25,7 @@ type HomeHeroSlideshowProps = {
 type SlideState = {
   activeIndex: number
   shownIndex: number
+  previousPhoto?: number
   phase: 'idle' | 'loading' | 'out' | 'in'
 }
 
@@ -46,7 +47,26 @@ function selectSlide(current: SlideState, next: number, count: number): SlideSta
   const activeIndex = (next + count) % count
   if (activeIndex === current.activeIndex) return current
   const shownIndex = current.shownIndex % count
+  // Reversing a normal photo transition reuses the already loaded image.
+  if (activeIndex === current.previousPhoto) {
+    return { activeIndex, shownIndex: activeIndex, previousPhoto: shownIndex, phase: 'idle' }
+  }
   return { activeIndex, shownIndex, phase: activeIndex === shownIndex ? 'idle' : 'loading' }
+}
+
+function revealLoadedSlide(current: SlideState, slides: HeroSlide[], reduceMotion: boolean): SlideState {
+  const { shownIndex, activeIndex } = current
+  const from = slides[shownIndex]
+  const to = slides[activeIndex]
+  const leavingRecruitment = from?.poster_only && from.poster_href === '/join?section=contact#application'
+  if (!reduceMotion && leavingRecruitment && !to?.poster_only && activeIndex === (shownIndex + 1) % slides.length) {
+    return { ...current, phase: 'out' }
+  }
+  // Leave the standard CSS transition in charge for the photo sequence.
+  return {
+    activeIndex, shownIndex: activeIndex, phase: 'idle',
+    previousPhoto: !from?.poster_only && !to?.poster_only ? shownIndex : undefined,
+  }
 }
 
 const fallbackSlide: HeroSlide = {
@@ -288,7 +308,7 @@ export function HomeHeroSlideshow({
 }: HomeHeroSlideshowProps) {
   const { copy: copyText } = useSiteEditor()
   const { language, translate } = useSampleLanguage()
-  const [{ activeIndex, shownIndex, phase }, setSlide] = useState<SlideState>({
+  const [{ activeIndex, shownIndex, previousPhoto, phase }, setSlide] = useState<SlideState>({
     activeIndex: 0,
     shownIndex: 0,
     phase: 'idle',
@@ -403,7 +423,7 @@ export function HomeHeroSlideshow({
         const hasImage =
           Boolean(slide.image_url) &&
           !failedImageIds.has(slide.id) &&
-          (isActive || isOnScreen)
+          (isActive || isOnScreen || index === previousPhoto)
 
         return (
           <div
@@ -420,7 +440,7 @@ export function HomeHeroSlideshow({
             onLoadCapture={event => {
               if (!isActive || !(event.target instanceof HTMLImageElement)) return
               setSlide(current => current.phase === 'loading' && current.activeIndex === index
-                ? { ...current, phase: 'out' }
+                ? revealLoadedSlide(current, renderedSlides, prefersReducedMotion)
                 : current)
             }}
           >
