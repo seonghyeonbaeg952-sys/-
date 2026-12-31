@@ -60,6 +60,7 @@ export type AdminFieldConfig<TRow extends CmsRecord> = {
   required?: boolean
   rows?: number
   section?: string
+  showWhen?: (values: Readonly<FormValues>) => boolean
   type: AdminFieldType
   uploadCommitHint?: string
   uploadOnSave?: boolean
@@ -172,7 +173,13 @@ export function AdminRecordForm<TRow extends CmsRecord>({
   const submitLock = useRef(false)
   const valuesRef = useRef(values)
   const busy = disabled || isSubmitting
-  const hasPendingImages = fields.some(field => ['selected', 'uploading', 'error'].includes(uploadStates[field.name]))
+  const hasPendingImage = (current: FormValues, uploads: Record<string, ImageUploadState>) =>
+    fields.some(field => {
+      const state = uploads[field.name]
+      // Let any in-flight upload finish, even if the operator changed modes.
+      return state === 'uploading' || (field.showWhen?.(current) !== false && (state === 'selected' || state === 'error'))
+    })
+  const hasPendingImages = hasPendingImage(values, uploadStates)
   const isDirty = useMemo(
     () =>
       hasPendingImages || fields.some(
@@ -187,8 +194,8 @@ export function AdminRecordForm<TRow extends CmsRecord>({
 
   const setValue = (name: string, value: CmsValue) => {
     valuesRef.current = { ...valuesRef.current, [name]: value }
-    onDirtyChange?.(fields.some(field => valuesRef.current[field.name] !== savedValues[field.name]
-      || ['selected', 'uploading', 'error'].includes(uploadStatesRef.current[field.name])))
+    onDirtyChange?.(hasPendingImage(valuesRef.current, uploadStatesRef.current)
+      || fields.some(field => valuesRef.current[field.name] !== savedValues[field.name]))
     setValues(valuesRef.current)
     setErrors((current) => validateFields && Object.values(current).some(Boolean)
       ? getValidationErrors(valuesRef.current)
@@ -198,8 +205,8 @@ export function AdminRecordForm<TRow extends CmsRecord>({
 
   const updateUploadState = (name: string, state: ImageUploadState) => {
     uploadStatesRef.current = { ...uploadStatesRef.current, [name]: state }
-    onDirtyChange?.(fields.some(field => valuesRef.current[field.name] !== savedValues[field.name]
-      || ['selected', 'uploading', 'error'].includes(uploadStatesRef.current[field.name])))
+    onDirtyChange?.(hasPendingImage(valuesRef.current, uploadStatesRef.current)
+      || fields.some(field => valuesRef.current[field.name] !== savedValues[field.name]))
     setUploadStates(uploadStatesRef.current)
     setSubmitError(null)
   }
@@ -208,6 +215,10 @@ export function AdminRecordForm<TRow extends CmsRecord>({
     const nextErrors: FormErrors = { ...validateFields?.(currentValues) }
 
     for (const field of fields) {
+      if (field.showWhen?.(currentValues) === false) {
+        delete nextErrors[field.name]
+        continue
+      }
       const value = currentValues[field.name]
 
       if (
@@ -246,7 +257,7 @@ export function AdminRecordForm<TRow extends CmsRecord>({
     event.preventDefault()
 
     if (disabled || submitLock.current) return
-    if (fields.some(field => ['selected', 'uploading', 'error'].includes(uploadStatesRef.current[field.name]))) {
+    if (hasPendingImage(valuesRef.current, uploadStatesRef.current)) {
       setSubmitError('선택한 이미지의 업로드를 완료하거나 선택을 취소한 뒤 저장해 주세요.')
       return
     }
@@ -259,9 +270,10 @@ export function AdminRecordForm<TRow extends CmsRecord>({
     setIsSubmitting(true)
     setSubmitError(null)
     const snapshot = { ...valuesRef.current }
+    const activeFields = fields.filter(field => field.showWhen?.(snapshot) !== false)
     const payload = cleanPayload(
       Object.fromEntries(
-        fields.map((field) => [
+        activeFields.map((field) => [
           field.name,
           normalizeInputValue(
             field as AdminFieldConfig<CmsRecord>,
@@ -272,7 +284,7 @@ export function AdminRecordForm<TRow extends CmsRecord>({
     )
 
     try {
-      for (const field of fields) {
+      for (const field of activeFields) {
         if (field.type !== 'image' || !field.uploadOnSave) continue
         const handle = stagedImages.current[field.name]
         if (handle) payload[field.name] = await handle.prepare()
@@ -290,6 +302,18 @@ export function AdminRecordForm<TRow extends CmsRecord>({
   }
 
   const renderField = (field: AdminFieldConfig<TRow>) => {
+    if (!field.showWhen) return renderControl(field)
+    // Retain the local file selection across toggles without validating hidden inputs.
+    const hidden = !field.showWhen(values)
+    return (
+      <fieldset key={field.name} disabled={hidden} hidden={hidden}
+        className={field.fullWidth || field.type === 'image' ? 'min-w-0 md:col-span-2' : 'min-w-0'}>
+        {renderControl(field)}
+      </fieldset>
+    )
+  }
+
+  const renderControl = (field: AdminFieldConfig<TRow>) => {
     const value = values[field.name]
     const textFeedback = field.getTextFeedback?.(typeof value === 'string' ? value : '')
     const fieldId = `${generatedId}-${field.name}`

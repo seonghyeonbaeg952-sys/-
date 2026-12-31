@@ -12,6 +12,7 @@ import { OptimizedImage } from '../common/OptimizedImage'
 import { Reveal } from '../common/Reveal'
 import { getStorageImageUrl } from '../../utils/supabaseImage'
 import { useHomeResponsiveViewport } from './useHomeResponsiveViewport'
+import { HomeHeroPoster } from './HomeHeroPoster'
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 
 type HomeHeroSlideshowProps = {
@@ -21,7 +22,11 @@ type HomeHeroSlideshowProps = {
   slides: HeroSlide[]
 }
 
-type SlideState = { activeIndex: number; previousIndex: number; waiting: boolean }
+type SlideState = {
+  activeIndex: number
+  shownIndex: number
+  phase: 'idle' | 'loading' | 'out' | 'in'
+}
 
 function heroImageAlt(slide: HeroSlide, language: 'ko' | 'en') {
   const description = slide.image_alt?.trim()
@@ -39,12 +44,9 @@ function heroImageAlt(slide: HeroSlide, language: 'ko' | 'en') {
 // Keep the last complete frame visible, including through fast successive taps.
 function selectSlide(current: SlideState, next: number, count: number): SlideState {
   const activeIndex = (next + count) % count
-  const previousIndex = (current.waiting ? current.previousIndex : current.activeIndex) % count
-  return {
-    activeIndex,
-    previousIndex,
-    waiting: activeIndex !== previousIndex && activeIndex !== current.previousIndex,
-  }
+  if (activeIndex === current.activeIndex) return current
+  const shownIndex = current.shownIndex % count
+  return { activeIndex, shownIndex, phase: activeIndex === shownIndex ? 'idle' : 'loading' }
 }
 
 const fallbackSlide: HeroSlide = {
@@ -286,10 +288,10 @@ export function HomeHeroSlideshow({
 }: HomeHeroSlideshowProps) {
   const { copy: copyText } = useSiteEditor()
   const { language, translate } = useSampleLanguage()
-  const [{ activeIndex, previousIndex, waiting }, setSlide] = useState<SlideState>({
+  const [{ activeIndex, shownIndex, phase }, setSlide] = useState<SlideState>({
     activeIndex: 0,
-    previousIndex: 0,
-    waiting: false,
+    shownIndex: 0,
+    phase: 'idle',
   })
   const carouselId = useId()
   const [isUserPaused, setIsUserPaused] = useState(false)
@@ -302,15 +304,17 @@ export function HomeHeroSlideshow({
   const useOriginalImage = viewport !== 'desktop'
   const visibleSlides = useMemo(() => {
     return [...slides]
-      .filter((slide) => slide.is_visible)
+      .filter((slide) => slide.is_visible && slide.image_url.trim() && !failedImageIds.has(slide.id))
       .sort((first, second) => first.display_order - second.display_order)
-  }, [slides])
+  }, [slides, failedImageIds])
 
   const renderedSlides = useMemo(() => {
     return visibleSlides.length > 0 ? visibleSlides : [fallbackSlide]
   }, [visibleSlides])
   const hasMultipleSlides = renderedSlides.length > 1
   const safeActiveIndex = activeIndex % renderedSlides.length
+  const displayedIndex = shownIndex % renderedSlides.length
+  const posterOnly = renderedSlides[displayedIndex].poster_only === true
   const isAutoplayPaused = isUserPaused || prefersReducedMotion
   const playbackLabel = language === 'en'
     ? isUserPaused ? 'Resume hero slideshow autoplay' : 'Pause hero slideshow autoplay'
@@ -327,7 +331,7 @@ export function HomeHeroSlideshow({
 
     const nextSlide = renderedSlides[(safeActiveIndex + 1) % renderedSlides.length]
 
-    if (!nextSlide?.image_url || failedImageIds.has(nextSlide.id)) {
+    if (nextSlide?.poster_only || !nextSlide?.image_url || failedImageIds.has(nextSlide.id)) {
       return
     }
 
@@ -342,19 +346,27 @@ export function HomeHeroSlideshow({
     useOriginalImage,
   ])
 
+  // The old frame stays intact until the selected image has actually loaded.
+  // An interrupted transition must never promote an obsolete selection.
   useEffect(() => {
-    if (!hasMultipleSlides || isAutoplayPaused || !isDocumentVisible) {
-      return
-    }
+    if (phase !== 'out') return
+    const timer = window.setTimeout(() => {
+      setSlide(current => current.phase === 'out' && current.activeIndex === activeIndex
+        ? { ...current, shownIndex: activeIndex, phase: 'in' }
+        : current)
+    }, prefersReducedMotion ? 0 : 300)
+    return () => window.clearTimeout(timer)
+  }, [activeIndex, phase, prefersReducedMotion])
 
-    const timer = window.setInterval(() => {
+  useEffect(() => {
+    if (!hasMultipleSlides || isAutoplayPaused || !isDocumentVisible || phase === 'out' || phase === 'loading') return
+    const timer = window.setTimeout(() => {
       setSlide(current => selectSlide(current, current.activeIndex + 1, renderedSlides.length))
     }, intervalMs)
-
-    return () => {
-      window.clearInterval(timer)
-    }
+    return () => window.clearTimeout(timer)
   }, [
+    displayedIndex,
+    phase,
     hasMultipleSlides,
     intervalMs,
     isDocumentVisible,
@@ -366,11 +378,18 @@ export function HomeHeroSlideshow({
     setSlide(current => selectSlide(current, nextIndex, renderedSlides.length))
   }
 
+  function skipUnavailable(slide: HeroSlide) {
+    setFailedImageIds(current => new Set(current).add(slide.id))
+    setSlide({ activeIndex: 0, shownIndex: 0, phase: 'idle' })
+  }
+
   return (
     <section
       aria-label={copyText("home", "home.fixed.HomeHeroSlideshow.de3d95d04b", "홈 메인 비주얼")}
       className="flow-section home-hero-section relative isolate overflow-hidden bg-navy-midnight text-bg-warm-white"
       data-flow-section="hero"
+      data-poster-only={posterOnly || undefined}
+      data-hero-fade={phase === 'out' || phase === 'in' ? phase : undefined}
     >
       <div className="absolute inset-0 bg-linear-to-br from-navy-midnight via-navy-deep to-navy-midnight" />
       <div aria-hidden="true" className="spotlight-glow home-spotlight-glow" />
@@ -379,12 +398,12 @@ export function HomeHeroSlideshow({
       {renderedSlides.map((slide, index) => {
         const isActive = index === safeActiveIndex
         const imageAlt = heroImageAlt(slide, language)
-        const isOnScreen = waiting ? index === previousIndex % renderedSlides.length : isActive
+        const isOnScreen = index === displayedIndex
         const isPrioritySlide = index === 0
         const hasImage =
           Boolean(slide.image_url) &&
           !failedImageIds.has(slide.id) &&
-          (isActive || index === previousIndex % renderedSlides.length)
+          (isActive || isOnScreen)
 
         return (
           <div
@@ -395,17 +414,27 @@ export function HomeHeroSlideshow({
             className={[
               'home-hero-slide absolute inset-0 motion-reduce:transition-none',
               isOnScreen ? 'home-hero-slide-active' : '',
+              slide.poster_only ? 'home-hero-slide-poster' : '',
             ].join(' ')}
             key={slide.id}
             onLoadCapture={event => {
               if (!isActive || !(event.target instanceof HTMLImageElement)) return
-              setSlide(current => current.waiting && current.activeIndex === index
-                ? { ...current, waiting: false }
+              setSlide(current => current.phase === 'loading' && current.activeIndex === index
+                ? { ...current, phase: 'out' }
                 : current)
             }}
           >
             {/* The tab panel already announces the image description. */}
-            {hasImage ? (
+            {hasImage && slide.poster_only ? (
+              <HomeHeroPoster
+                slide={slide}
+                alt={imageAlt}
+                priority={isPrioritySlide}
+                interactive={isOnScreen && isActive}
+                onFocus={() => setIsUserPaused(true)}
+                onError={() => skipUnavailable(slide)}
+              />
+            ) : hasImage ? (
               <div aria-hidden="true" className="size-full">
                 <OptimizedImage
                   alt={imageAlt}
@@ -414,13 +443,7 @@ export function HomeHeroSlideshow({
                   imageClassName="object-center"
                   loading={isPrioritySlide ? 'eager' : 'lazy'}
                   objectFit="cover"
-                  onError={() => {
-                    setFailedImageIds((current) => {
-                      const next = new Set(current)
-                      next.add(slide.id)
-                      return next
-                    })
-                  }}
+                  onError={() => skipUnavailable(slide)}
                   priority={isPrioritySlide}
                   sizes={HOME_DESKTOP_HERO_IMAGE_SIZES}
                   src={slide.image_url}
@@ -452,48 +475,54 @@ export function HomeHeroSlideshow({
       </div>
       <Container className="home-hero-layout relative z-20">
         <div className="home-hero-copy min-w-0">
-          <Reveal delayMs={0}>
-            <div aria-hidden="true" className="mb-6 h-1 w-16 rounded-full bg-gold-warm" />
-          </Reveal>
-          <Reveal delayMs={80}>
-            <h1 className="type-hero-title home-hero-title-en max-w-[12ch] text-bg-warm-white">
-              {HOME_HERO_REFERENCE_COPY.titleLines.map((line) => (
-                <span className="block" key={line}>
-                  {renderHeroTitleLine(line)}
-                </span>
-              ))}
-            </h1>
-          </Reveal>
-          <Reveal delayMs={150}>
-            <p className="type-body mt-6 max-w-[560px] text-bg-ivory/88">
-              <SiteCopy page="home" id="home.heroSupplement.fallbackDescription" fallback={description} />
-            </p>
-          </Reveal>
-          <Reveal delayMs={220}>
-            <div className="home-hero-cta-row mt-9 grid gap-3 sm:flex sm:flex-wrap">
-              <Button
-                className="w-full sm:w-auto"
-                focusTone="dark"
-                href={HOME_HERO_REFERENCE_COPY.primaryCta.href}
-                size="lg"
-                variant="gold"
-              >
-                {translate(HOME_HERO_REFERENCE_COPY.primaryCta.label)}
-              </Button>
-              <Button
-                className="w-full !border-bg-warm-white/72 !bg-bg-warm-white/[0.07] !text-bg-warm-white hover:!border-bg-warm-white hover:!bg-bg-warm-white/[0.12] hover:!text-gold-soft sm:w-auto"
-                focusTone="dark"
-                href={HOME_HERO_REFERENCE_COPY.secondaryCta.href}
-                size="lg"
-                variant="secondary"
-              >
-                <SiteCopy page="home" id="home.content.hero.secondaryLabel" fallback={HOME_HERO_REFERENCE_COPY.secondaryCta.label} />
-              </Button>
-            </div>
-          </Reveal>
-          <Reveal delayMs={280}>
-            <MottoChips chips={mottoChips} />
-          </Reveal>
+          {posterOnly ? (
+            <h1 className="sr-only">{heroImageAlt(renderedSlides[displayedIndex], language)}</h1>
+          ) : (
+            <>
+              <Reveal delayMs={0}>
+                <div aria-hidden="true" className="mb-6 h-1 w-16 rounded-full bg-gold-warm" />
+              </Reveal>
+              <Reveal delayMs={80}>
+                <h1 className="type-hero-title home-hero-title-en max-w-[12ch] text-bg-warm-white">
+                  {HOME_HERO_REFERENCE_COPY.titleLines.map((line) => (
+                    <span className="block" key={line}>
+                      {renderHeroTitleLine(line)}
+                    </span>
+                  ))}
+                </h1>
+              </Reveal>
+              <Reveal delayMs={150}>
+                <p className="type-body mt-6 max-w-[560px] text-bg-ivory/88">
+                  <SiteCopy page="home" id="home.heroSupplement.fallbackDescription" fallback={description} />
+                </p>
+              </Reveal>
+              <Reveal delayMs={220}>
+                <div className="home-hero-cta-row mt-9 grid gap-3 sm:flex sm:flex-wrap">
+                  <Button
+                    className="w-full sm:w-auto"
+                    focusTone="dark"
+                    href={HOME_HERO_REFERENCE_COPY.primaryCta.href}
+                    size="lg"
+                    variant="gold"
+                  >
+                    {translate(HOME_HERO_REFERENCE_COPY.primaryCta.label)}
+                  </Button>
+                  <Button
+                    className="w-full !border-bg-warm-white/72 !bg-bg-warm-white/[0.07] !text-bg-warm-white hover:!border-bg-warm-white hover:!bg-bg-warm-white/[0.12] hover:!text-gold-soft sm:w-auto"
+                    focusTone="dark"
+                    href={HOME_HERO_REFERENCE_COPY.secondaryCta.href}
+                    size="lg"
+                    variant="secondary"
+                  >
+                    <SiteCopy page="home" id="home.content.hero.secondaryLabel" fallback={HOME_HERO_REFERENCE_COPY.secondaryCta.label} />
+                  </Button>
+                </div>
+              </Reveal>
+              <Reveal delayMs={280}>
+                <MottoChips chips={mottoChips} />
+              </Reveal>
+            </>
+          )}
 
             {hasMultipleSlides ? (
               <div className="home-hero-controls">
@@ -578,7 +607,7 @@ export function HomeHeroSlideshow({
           data-paused={isAutoplayPaused ? 'true' : 'false'}
         >
           <span
-            key={`${safeActiveIndex}-${isAutoplayPaused ? 'paused' : 'running'}`}
+            key={`${displayedIndex}-${isAutoplayPaused || !isDocumentVisible ? 'paused' : 'running'}`}
             style={{ animationDuration: `${intervalMs}ms` }}
           />
         </div>

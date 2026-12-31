@@ -142,6 +142,9 @@ export interface HeroSlide {
   description: string
   image_url: string
   image_alt: string
+  poster_only?: boolean
+  mobile_image_url?: string
+  poster_href?: string
   primary_cta_label: string
   primary_cta_href: string
   secondary_cta_label: string

@@ -71,6 +71,35 @@ function heroImage(html) {
   return html.match(/<img\b[^>]*class="size-full object-cover object-center"[^>]*>/)?.[0] ?? ''
 }
 
+const poster = {
+  ...firstSlide, poster_only: true, mobile_image_url: '/images/vertical.png',
+  poster_href: '/join?section=contact#application', title: '2027 단원 모집',
+}
+
+test('a standalone poster preserves both sources, one accessible link and no branded hero copy', () => {
+  const html = render(390, [poster])
+  assert.match(html, /data-poster-only="true"/)
+  assert.match(html, /<source media="\(orientation: portrait\)" srcSet="\/images\/vertical.png"/)
+  assert.ok(html.includes('src="' + originalUrl + '"'))
+  assert.match(html, /href="\/join\?section=contact#application"/)
+  assert.doesNotMatch(html, /home-hero-title-en|home-hero-cta-row|home-hero-controls|home-hero-background-image/)
+  assert.equal((html.match(/<a /g) ?? []).length, 1)
+})
+
+test('poster controls remain available, hidden slides and unsafe links stay out of the DOM', () => {
+  const html = render(1440, [
+    { ...poster, poster_href: 'javascript:alert(1)', mobile_image_url: null },
+    { ...firstSlide, id: 'next', display_order: 2 },
+    { ...poster, id: 'hidden', is_visible: false, image_url: '/hidden.png' },
+  ])
+  assert.match(html, /home-hero-controls/)
+  assert.match(html, /home-hero-autoplay-progress/)
+  assert.doesNotMatch(html, /javascript:|hidden.png|<source|<a /)
+  const photo = render(1440, [{ ...poster, poster_only: false }])
+  assert.match(photo, /home-hero-title-en/)
+  assert.doesNotMatch(photo, /data-poster-only|vertical.png|#application/)
+})
+
 test('hero photos carry the CMS description, a trimmed title, or a localized fallback', () => {
   for (const width of [390, 834, 1440]) {
     assert.match(heroImage(render(width)), /alt="CMS choir photo"/)
@@ -197,6 +226,7 @@ test('hero playback and image selection survive language changes without resetti
     createRoot(document.getElementById('fixture')).render(createElement(Fixture));`
   const server = await createServer({
     root: process.cwd(), configFile: false, appType: 'custom', logLevel: 'silent',
+    cacheDir: 'node_modules/.vite-hero-controls-test',
     server: { host: '127.0.0.1', port: 0 },
     plugins: [{ name: 'offline-hero-controls-language-fixture', configureServer(server) {
       server.middlewares.use(async (request, response, next) => {

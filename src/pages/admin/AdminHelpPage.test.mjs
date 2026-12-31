@@ -25,6 +25,7 @@ test('help matches titles, instructions, aliases and mixed-width queries, scoped
     ['ＰＤＦ', 'files'], ['블 로 그', 'notice'], ['공지 대표 사진', 'cover'],
     ['공지사진 업로드', 'article-photo'], ['YouTube', 'video'], ['직접 수정한 문구', 'popup'],
     ['업로드 실패', 'file-errors'], ['게시 이력', 'publish'], ['사진 교체', 'photos'],
+    ['포스터만 표시', 'slide'], ['모바일 포스터', 'slide'],
   ]) {
     assert.ok(searchHelp(query).some(row => row.id === expected), query)
   }

@@ -158,6 +158,10 @@ function toCmsError(error: unknown, fallback: string) {
   const status = getErrorStatus(error)
   const lowerMessage = message.toLowerCase()
 
+  if (['poster_only', 'mobile_image_url', 'poster_href'].some(column => isMissingColumnError(error, column))) {
+    return '포스터 설정을 저장하려면 홈 슬라이드 데이터베이스를 먼저 업데이트해 주세요. 입력한 내용은 유지됩니다.'
+  }
+
   if (lowerMessage.includes('popup_notices_date_range_check')) {
     return '노출 종료일은 시작일과 같거나 이후여야 합니다.'
   }

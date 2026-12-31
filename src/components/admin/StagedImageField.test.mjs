@@ -74,6 +74,47 @@ function find(tree, predicate) {
   }
 }
 
+test('changing poster mode keeps the mobile selection but never saves hidden values or abandons an upload', async () => {
+  const react = hooks(), saves = []
+  const { AdminRecordForm } = loadForm({
+    react, 'react/jsx-runtime': jsx, '../../lib/cms': { cleanPayload: payload => payload }, '../../lib/intakeModel': {},
+    '../common/Button': { Button: 'Button' }, './AdminFormField': {}, './AdminSwitch': { AdminSwitch: 'Switch' },
+    './ImageUploader': { ImageUploader: 'Uploader' }, './StagedImageField': {}, './AdminSelect': {}, './AdminTextarea': {},
+  })
+  const props = {
+    fields: [
+      { name: 'poster_only', type: 'switch', label: '포스터만 표시' },
+      { name: 'mobile_image_url', type: 'image', label: '모바일 포스터', showWhen: values => values.poster_only },
+    ],
+    initialData: { poster_only: true, mobile_image_url: uploaded },
+    onSubmit: async payload => { saves.push({ ...payload }); return true },
+  }
+  function render() {
+    react.reset()
+    return AdminRecordForm(props)
+  }
+  const toggle = checked => find(render(), node => node.type === 'Switch').props.onChange(checked)
+  const mobile = () => find(render(), node => node.type === 'Uploader').props
+  const submit = () => render().props.onSubmit({ preventDefault() {} })
+  mobile().onUploadStateChange('selected')
+  await submit()
+  assert.equal(saves.length, 0)
+  toggle(false)
+  await submit()
+  assert.deepEqual(saves, [{ poster_only: false }])
+  toggle(true)
+  assert.equal(mobile().value, uploaded)
+  mobile().onUploadStateChange('uploading')
+  toggle(false)
+  await submit()
+  assert.equal(saves.length, 1)
+  mobile().onChange('https://example.org/updated.png')
+  mobile().onUploadStateChange('uploaded')
+  toggle(true)
+  await submit()
+  assert.deepEqual(saves[1], { poster_only: true, mobile_image_url: 'https://example.org/updated.png' })
+})
+
 function popup(original = '', save = async () => true) {
   const formHooks = hooks(), fieldHooks = hooks()
   const writes = [], payloads = [], revoked = [], dirty = []
@@ -188,6 +229,14 @@ test('compact mobile posters show the image, CTA and dismissal immediately while
   assert.doesNotMatch(message.props.className, /popup-notice--poster/)
   assert.ok(find(message, node => node.props?.children === '공지 본문'))
   assert.equal(find(message, node => 'aria-expanded' in node.props), undefined)
+})
+
+test('floating popups never move the hero or use document offsets when dragged', async () => {
+  const css = await readFile(new URL('../home/PopupNoticePanel.css', import.meta.url), 'utf8')
+  const movement = await readFile(new URL('../home/popupMovement.ts', import.meta.url), 'utf8')
+  assert.match(css, /\.popup-notice-dialog\s*\{\s*position:\s*fixed/)
+  assert.doesNotMatch(css, /\.home-(?:hero|quick-action)/)
+  assert.doesNotMatch(movement, /window\.scroll[XY]/)
 })
 
 test('only the linked recruitment artwork uses the enlarged poster layout', () => {

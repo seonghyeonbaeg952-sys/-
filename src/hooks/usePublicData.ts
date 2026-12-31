@@ -505,7 +505,7 @@ export function useSpiritPageData() {
   const loader = useCallback(async (): Promise<PublicDataResult<SpiritPageData>> => {
     const [aboutSections, slides] = await Promise.all([
       getPublicAboutSections(),
-      getPublicHeroSlides({ limit: 1 }),
+      getPublicHeroSlides({ limit: 5 }),
     ])
     const error = combineErrors([aboutSections, slides])
 

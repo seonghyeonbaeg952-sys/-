@@ -1,6 +1,6 @@
 /**
- * The homepage hero is a fixed brand introduction from the approved V2 HTML.
- * Hero slide records own the rotating images, order and visibility only.
+ * Photo slides share the fixed brand introduction from the approved V2 HTML.
+ * A poster has its own typography and optional destination instead.
  */
 export const HOME_HERO_REFERENCE_COPY = {
   description:

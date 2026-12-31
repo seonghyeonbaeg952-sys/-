@@ -19,7 +19,7 @@ export function SpiritPage() {
     title: '마음을 담은 음악으로\n다음 세대를 세웁니다',
   })
   const cta = getAboutSectionCopy(aboutSections, 'spirit_cta', defaultSpiritCta)
-  const heroImage = heroSlides.find((slide) => slide.image_url.trim())?.image_url ?? null
+  const heroImage = heroSlides.find((slide) => !slide.poster_only && slide.image_url.trim())?.image_url ?? null
 
   return (
     <>

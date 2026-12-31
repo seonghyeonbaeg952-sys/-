@@ -316,13 +316,13 @@ function failure(error) {
 function stubPublicReads(rows, queryError = () => null, memberError = null) {
   const calls = []
   function from(table) {
-    const call = { table, filters: [] }
+    const call = { table, filters: [], order: [] }
     calls.push(call)
     const query = {
       select(columns) { call.fields = columns.split(','); return query },
       eq(...filter) { call.filters.push(filter); return query },
-      order() { return query },
-      limit() { return query },
+      order(key, options) { call.order.push([key, options.ascending]); return query },
+      limit(value) { call.limit = value; return query },
       maybeSingle() { call.single = true; return query },
       then(resolve, reject) {
         const error = queryError(call)
@@ -343,6 +343,54 @@ function stubPublicReads(rows, queryError = () => null, memberError = null) {
   }
   return calls
 }
+
+test('public hero slides expose only active poster settings and safe destinations', async () => {
+  const poster = {
+    id: 'poster', title: '2027 단원 모집', is_visible: true, image_url: '/images/hero/wide.png',
+    poster_only: true, mobile_image_url: '/images/hero/portrait.png', poster_href: '/join?section=contact#application',
+  }
+  const calls = stubPublicReads({ hero_slides: [
+    poster,
+    { ...poster, id: 'standard', poster_only: false },
+    { ...poster, id: 'bad-link', poster_href: 'javascript:alert(1)', mobile_image_url: '//example.org/invalid' },
+    { ...poster, id: 'hidden', is_visible: false },
+  ] })
+  const { data, error } = await publicData.getPublicHeroSlides()
+  assert.equal(error, null)
+  assert.deepEqual(calls[0].filters, [['is_visible', true]])
+  for (const key of ['poster_only', 'mobile_image_url', 'poster_href']) assert.ok(calls[0].fields.includes(key))
+  assert.deepEqual(data.map(row => [row.id, row.poster_only, row.mobile_image_url, row.poster_href]), [
+    ['poster', true, poster.mobile_image_url, poster.poster_href],
+    ['standard', false, '', ''],
+    ['bad-link', true, '', ''],
+  ])
+})
+
+test('only missing hero poster columns allow a legacy read, retaining visibility, order and limit', async () => {
+  const rows = { hero_slides: [{ id: 'old', title: '사진', is_visible: true, image_url: '/images/hero/photo.jpg' }] }
+  for (const error of [
+    { code: '42703', message: 'column hero_slides.poster_only does not exist' },
+    { code: 'PGRST204', message: "Could not find the 'mobile_image_url' column" },
+  ]) {
+    const calls = stubPublicReads(rows, call => call.fields.includes('poster_only') ? error : null)
+    const result = await publicData.getPublicHeroSlides({ limit: 5 })
+    assert.equal(result.data[0].poster_only, false)
+    assert.equal(result.data[0].image_url, rows.hero_slides[0].image_url)
+    assert.equal(calls.length, 2)
+    assert.deepEqual(calls[1].filters, [['is_visible', true]])
+    assert.deepEqual(calls[1].order, [['display_order', true], ['created_at', true]])
+    assert.equal(calls[1].limit, 5)
+    assert.deepEqual(calls[0], { ...calls[1], fields: [...calls[1].fields, 'poster_only', 'mobile_image_url', 'poster_href'] })
+  }
+  for (const error of [
+    { code: '42501', message: 'permission denied for column poster_href' },
+    { code: '42703', message: 'column hero_slides.is_visible does not exist' },
+  ]) {
+    const calls = stubPublicReads(rows, () => error)
+    assert.ok((await publicData.getPublicHeroSlides()).error)
+    assert.equal(calls.length, 1)
+  }
+})
 
 test('public settings, copy, directions and profiles exclude editor metadata, private notes and obsolete contacts', async () => {
   const visible = { id: 'example', is_visible: true, internal_notes: 'PRIVATE' }

@@ -5,6 +5,7 @@ import { submitContactIntake, submitSupportIntake } from './intakeApi'
 import { isSiteEditorPreview, PREVIEW_SUBMISSION_MESSAGE } from './siteEditorPreview'
 import { noticeArticleText, publicNoticeArticle } from './noticeArticle'
 import { getNoticeAttachmentPaths, getNoticeExternalUrl, getNoticeImageUrl } from './noticeResources'
+import { getPopupLink } from './popupNoticeLink'
 import {
   mockSiteSettings,
   mockSupportSettings,
@@ -191,6 +192,12 @@ const SPONSOR_SELECT = [
   'display_order',
   'is_visible',
   'created_at',
+].join(',')
+
+const HERO_SLIDE_SELECT = [
+  'id', 'title', 'subtitle', 'description', 'image_url', 'image_alt',
+  'primary_cta_label', 'primary_cta_href', 'secondary_cta_label', 'secondary_cta_href',
+  'display_order', 'is_visible', 'created_at',
 ].join(',')
 
 const POPUP_NOTICE_SELECT = [
@@ -708,12 +715,16 @@ function mapSponsor(row: SponsorRow): Sponsor {
 }
 
 function mapHeroSlide(row: HeroSlideRow): HeroSlide {
+  const posterOnly = row.poster_only === true
   return {
     id: row.id,
     description: nullableString(row.description),
     display_order: row.display_order,
     image_alt: nullableString(row.image_alt, nullableString(row.title, 'Hero 이미지')),
     image_url: nullableString(row.image_url),
+    poster_only: posterOnly,
+    mobile_image_url: posterOnly ? getNoticeImageUrl(row.mobile_image_url) ?? '' : '',
+    poster_href: posterOnly ? getPopupLink(row.poster_href) ?? '' : '',
     is_visible: row.is_visible,
     primary_cta_href: nullableString(row.primary_cta_href),
     primary_cta_label: nullableString(row.primary_cta_label),
@@ -1086,42 +1097,27 @@ export async function getPublicHeroSlides(
     return { data: null, error: clientResult.error ?? SUPABASE_SETUP_MESSAGE }
   }
 
-  let query = clientResult.data
-    .from('hero_slides')
-    .select(
-      [
-        'id',
-        'title',
-        'subtitle',
-        'description',
-        'image_url',
-        'image_alt',
-        'primary_cta_label',
-        'primary_cta_href',
-        'secondary_cta_label',
-        'secondary_cta_href',
-        'display_order',
-        'is_visible',
-        'created_at',
-      ].join(','),
-    )
-    .eq('is_visible', true)
-    .order('display_order', { ascending: true })
-    .order('created_at', { ascending: true })
-
+  const client = clientResult.data
   const limit = normalizeLimit(options.limit)
-
-  if (limit) {
-    query = query.limit(limit)
+  const read = (columns: string) => {
+    const query = client.from('hero_slides').select(columns).eq('is_visible', true)
+      .order('display_order', { ascending: true }).order('created_at', { ascending: true })
+    return limit ? query.limit(limit) : query
   }
 
-  const { data, error } = await query
+  // All three poster fields ship together. Older sites need only one retry.
+  let result = await read(`${HERO_SLIDE_SELECT},poster_only,mobile_image_url,poster_href`)
+  if (result.error && ['42703', 'PGRST204'].includes(result.error.code)
+    && /\b(poster_only|mobile_image_url|poster_href)\b/.test(getErrorMessage(result.error))) {
+    result = await read(HERO_SLIDE_SELECT)
+  }
+  const { data, error } = result
 
   if (error) {
     return { data: null, error: toPublicError(error, '히어로 이미지를 불러오지 못했습니다.') }
   }
 
-  return { data: normalizeRows<HeroSlideRow>(data).map(mapHeroSlide), error: null }
+  return { data: normalizeRows<HeroSlideRow>(data).filter(row => row.is_visible === true).map(mapHeroSlide), error: null }
 }
 
 export async function getPublicPopupNotices(

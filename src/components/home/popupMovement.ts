@@ -3,7 +3,7 @@ const arrows: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
 }
 
-/** The popup travels with the page. Work in viewport coordinates while dragging. */
+/** The floating dialog and pointer events both use viewport coordinates. */
 export function attachPopupMovement(dialog: HTMLDialogElement | null) {
   if (!dialog) return
   const mode = window.matchMedia(desktop)
@@ -18,8 +18,8 @@ export function attachPopupMovement(dialog: HTMLDialogElement | null) {
     const maxX = document.documentElement.clientWidth - rect.width - 12
     const maxY = window.innerHeight - rect.height - 12
     const header = document.querySelector('.home-v4-sample-header')?.getBoundingClientRect().bottom ?? 0
-    dialog.style.left = Math.max(12, Math.min(left, maxX)) + window.scrollX + 'px'
-    dialog.style.top = Math.min(maxY, Math.max(top, header + 8, 12)) + window.scrollY + 'px'
+    dialog.style.left = Math.max(12, Math.min(left, maxX)) + 'px'
+    dialog.style.top = Math.min(maxY, Math.max(top, header + 8, 12)) + 'px'
     dialog.style.right = 'auto'
   }
 

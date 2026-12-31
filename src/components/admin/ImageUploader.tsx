@@ -49,6 +49,14 @@ const defaultUploadGuide: ImageUploadGuide = {
 function getImageUploadGuide(folder: string): ImageUploadGuide {
   const normalizedFolder = folder.trim().toLowerCase()
 
+  if (normalizedFolder === 'hero/mobile') {
+    return {
+      maxSizeHint: '1MB 안팎 권장',
+      ratio: '세로 9:16',
+      resolution: '1080×1920px 권장',
+    }
+  }
+
   if (normalizedFolder.includes('hero')) {
     return {
       maxSizeHint: '1MB 안팎 권장',
@@ -164,6 +172,7 @@ export function ImageUploader({
     (allowSvg
       ? 'image/jpeg,image/png,image/webp,image/svg+xml'
       : 'image/jpeg,image/png,image/webp')
+  const heroImage = folder === 'hero' || folder === 'hero/mobile'
   const previewSource = previewUrl ?? value
   const isUploadDisabled = disabled || isUploading || !selectedFile
   const uploadGuide = getImageUploadGuide(folder)
@@ -405,7 +414,7 @@ export function ImageUploader({
             className="text-xs font-semibold text-text-muted"
             htmlFor={manualInputId}
           >
-            외부 이미지 URL 직접 입력
+            {heroImage ? '이미지 주소 직접 입력' : '외부 이미지 URL 직접 입력'}
           </label>
           <input
             className="mt-2 min-h-11 w-full rounded-button border border-line-default bg-bg-warm-white px-4 text-sm outline-none transition focus:border-gold-warm focus:ring-2 focus:ring-gold-soft/60 disabled:cursor-not-allowed disabled:opacity-60"
@@ -416,8 +425,9 @@ export function ImageUploader({
               onChange(event.target.value.trim() || null)
               onUploadStateChange?.('idle')
             }}
-            placeholder="https://..."
-            type="url"
+            placeholder={heroImage ? 'https://… 또는 /images/…' : 'https://...'}
+            inputMode="url"
+            type={heroImage && value?.startsWith('/images/') ? 'text' : 'url'}
             value={value ?? ''}
           />
         </div>

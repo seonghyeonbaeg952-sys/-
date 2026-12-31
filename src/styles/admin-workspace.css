@@ -53,14 +53,14 @@
 @media(prefers-reduced-motion:reduce){.admin-shell *,.admin-modal *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 /* The scroll container has 1.25rem of bottom padding. Extend the action bar over it. */
-.admin-modal form:has(.notice-compose, [data-popup-preview]) .admin-record-actions {
+.admin-modal form:has(.notice-compose, [data-popup-preview], [name="poster_only"]) .admin-record-actions {
   bottom: -1.25rem;
   margin-bottom: -1.25rem;
   padding-block: 12px max(12px, env(safe-area-inset-bottom));
   flex-direction: row;
 }
 @media (max-width: 639px) {
-  .admin-modal form:has(.notice-compose, [data-popup-preview]) .admin-record-actions > button {
+  .admin-modal form:has(.notice-compose, [data-popup-preview], [name="poster_only"]) .admin-record-actions > button {
     flex: 1;
     min-width: 0;
   }

@@ -1,0 +1,122 @@
+/* Keep the slide controls and the whole artwork in separate hit areas. */
+.home-hero-slide-poster {
+  --poster-header: 73px;
+  --poster-controls: 0px;
+  pointer-events: none;
+  background: #101934;
+}
+.home-hero-slide-poster[role="tabpanel"] { --poster-controls: 56px; }
+.home-hero-slide-poster.home-hero-slide-active { pointer-events: auto; }
+.home-hero-poster {
+  position: absolute;
+  inset: 0;
+  padding-block: var(--poster-header) var(--poster-controls);
+  background: #faf8f3;
+}
+.home-hero-poster :is(a, picture, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.home-hero-poster a:focus-visible {
+  outline: 3px solid #ff6123;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 6px white;
+}
+.home-hero-section[data-poster-only] {
+  min-height: 100svh;
+  &::before, &::after,
+  & .home-hero-overlay, & .home-hero-paper-transition,
+  & .home-spotlight-glow, & .stage-staff-lines-hero { display: none !important; }
+  & .home-hero-slide:not(.home-hero-slide-active) { visibility: hidden; }
+  & .home-hero-slide-active { transform: none; transition: none; }
+  & .home-hero-layout, & .home-hero-copy { display: contents !important; zoom: 1 !important; }
+}
+.public-shell-home-sample-v4:has(.home-hero-section[data-poster-only]) {
+  --poster-ink: #151a25;
+  &:has(.home-hero-slide-active .home-hero-poster[data-dark]) { --poster-ink: #fffcf6; }
+
+  & .home-v4-sample-header[data-at-top] {
+    background: transparent !important;
+    border-color: transparent !important;
+    transition: none;
+    & :is(.home-v4-desktop-nav__link, .home-v4-desktop-nav__toggle, .sample-language-switch, .sample-language-switch__trigger) {
+      color: var(--poster-ink) !important;
+      text-shadow: none;
+    }
+    & .home-v4-mobile-trigger { background: none; border-color: var(--poster-ink); }
+    & .home-v4-mobile-trigger > span { background: var(--poster-ink); }
+    & .home-v4-brand__logo { display: none; }
+    & .home-v4-brand__symbol { display: block; height: 44px; width: auto; }
+  }
+  &[data-home-viewport="tablet"] {
+    --tablet-hero-height: 100svh;
+    & .home-flow-root { padding-top: 0; }
+  }
+  & .home-hero-controls {
+    & .home-hero-arrow { color: var(--poster-ink); }
+    & .home-hero-dot:not(.home-hero-dot-active)::before,
+    & .home-hero-arrow-group::before { background: var(--poster-ink); }
+    & button:focus-visible { outline-color: var(--poster-ink); }
+  }
+  & .home-flow-body > .score-flow-rail { clip-path: inset(calc(18rem + var(--home-v4-guide-rest-height, 0px)) 0 0); }
+}
+.public-shell-home-sample-v4 .home-hero-section[data-poster-only] .home-hero-copy .home-hero-controls {
+  position: absolute;
+  z-index: 20;
+  inset: auto 0 6px;
+  display: flex;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  height: 44px;
+  margin: 0 auto !important;
+  padding: 0;
+  gap: 8px;
+  background: transparent !important;
+  border: 0;
+  translate: none;
+  transform: none;
+  zoom: 1;
+  --home-hero-touch-target: 44px;
+
+  & :is(.home-hero-dots, .home-hero-arrow-group) { padding: 0; gap: 0; }
+  & button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+}
+
+/* Preserve the geometry used by the scroll handoff. On touch layouts the
+   shortcuts already live below the hero and stay available. */
+[data-home-viewport="desktop"]:has(.home-hero-section[data-poster-only]) .home-flow-body {
+  & .home-quick-actions { visibility: hidden; pointer-events: none; }
+  /* Only the empty overlapping wrappers should let pointer events through.
+     Keep the subsequent content, including notices and links, interactive. */
+  & > div:has(.home-quick-actions),
+  & .home-flow-sample-chunk--warm,
+  & .home-flow-sample-chunk--warm > .home-flow-sample-chunk__content {
+    pointer-events: none;
+    & > :not(.home-quick-actions, .home-flow-sample-chunk--warm, .home-flow-sample-chunk__content) {
+      pointer-events: auto;
+    }
+  }
+}
+@media (max-width: 359px) {
+  .home-hero-section[data-poster-only] .home-hero-controls .home-hero-dots { display: none; }
+}
+
+/* Keep the progress track in place while the picture and its copy dissolve. */
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero-section[data-hero-fade] .home-hero-slide { transition: none; }
+  .home-hero-section[data-hero-fade="out"] :is(.home-hero-slide-active, .home-hero-layout),
+  .home-hero-section[data-poster-only][data-hero-fade="out"] .home-hero-controls,
+  [data-home-viewport="desktop"]:has(.home-hero-section[data-hero-fade="out"]) .home-quick-action-grid {
+    animation: home-frame-out 300ms ease-in-out both;
+  }
+  .home-hero-section[data-hero-fade="in"] :is(.home-hero-slide-active, .home-hero-layout),
+  .home-hero-section[data-poster-only][data-hero-fade="in"] .home-hero-controls,
+  [data-home-viewport="desktop"]:has(.home-hero-section[data-hero-fade="in"]) .home-quick-action-grid {
+    animation: home-frame-in 520ms ease-out;
+  }
+}
+@keyframes home-frame-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes home-frame-in { from { opacity: 0; } to { opacity: 1; } }

@@ -173,9 +173,11 @@ export function HomePage({
     : gallery
   const [nextConcert] = selectUpcomingConcerts(concerts.filter(concert => concert.status !== 'closed'), { limit: 1 })
   const noticeLine = <HomeNoticeLine notices={notices} />
-  const seoSlide = [...heroSlides]
+  const visibleSlides = [...heroSlides]
     .filter((slide) => slide.is_visible && slide.image_url.trim())
-    .sort((first, second) => first.display_order - second.display_order)[0]
+    .sort((first, second) => first.display_order - second.display_order)
+  const seoSlide = visibleSlides[0]
+  const portraitSlide = visibleSlides.find(slide => !slide.poster_only)
   const choirSocialStructuredData = useMemo(() => {
     const sameAs = [siteSettings.youtube_url, siteSettings.instagram_url].filter(
       (url) => url.trim(),
@@ -209,7 +211,7 @@ export function HomePage({
             mottoChips={homeContent.heroSupplement.mottoChips}
             slides={heroSlides}
           />
-          <HomeHeroIntroOverlay />
+          {!seoSlide?.poster_only && <HomeHeroIntroOverlay />}
         </div>
         <HomePopupManager popups={popupNotices} />
 
@@ -245,13 +247,13 @@ export function HomePage({
                 responsiveContent={homeContent.about}
                 buttonLabel={homeContent.about.ctaLabel}
                 collectivePortraitImage={
-                  seoSlide
+                  portraitSlide
                     ? {
                         alt:
-                          seoSlide.image_alt ||
+                          portraitSlide.image_alt ||
                           '서울모테트청소년합창단 공연 무대',
                         caption: 'HERO 01 · 서울모테트 공연 기록',
-                        src: seoSlide.image_url,
+                        src: portraitSlide.image_url,
                       }
                     : undefined
                 }

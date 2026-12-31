@@ -45,7 +45,7 @@ export function AdminSwitch({
         <span
           aria-hidden="true"
           className={[
-            'relative mt-0.5 h-6 w-11 rounded-pill transition peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-gold-warm peer-focus-visible:ring-offset-2',
+            'relative mt-0.5 h-6 w-11 shrink-0 rounded-pill transition peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-gold-warm peer-focus-visible:ring-offset-2',
             checked ? 'bg-gold-warm' : 'bg-line-default',
           ].join(' ')}
         >

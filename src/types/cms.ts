@@ -116,6 +116,9 @@ export interface HeroSlideRow extends CmsRecord {
   description: string | null
   image_url: string | null
   image_alt: string | null
+  poster_only?: boolean
+  mobile_image_url?: string | null
+  poster_href?: string | null
   primary_cta_label: string | null
   primary_cta_href: string | null
   secondary_cta_label: string | null

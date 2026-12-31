@@ -137,6 +137,21 @@ test('a translated notice replaces the original excerpt and article only when it
   assert.equal(applyEnglishContent([notice], [translated('notices', a, { title: 'New title' })], 'notices')[0].article, notice.article)
 })
 
+test('an English hero poster replaces Korean mobile artwork only when the image changes', () => {
+  const hero = {
+    id: a, is_visible: true, poster_only: true, image_url: '/images/ko.png',
+    mobile_image_url: '/images/ko-portrait.png', poster_href: '/join',
+  }
+  const overlay = fields => applyEnglishContent({ heroSlides: [hero] }, [translated('hero_slides', a, fields)], 'home').heroSlides[0]
+  assert.equal(overlay({ title: 'New title' }).mobile_image_url, hero.mobile_image_url)
+  assert.equal(overlay({ image_url: hero.image_url }).mobile_image_url, hero.mobile_image_url)
+  const en = overlay({ image_url: '/images/en.png' })
+  assert.equal(en.image_url, '/images/en.png')
+  assert.equal(en.mobile_image_url, undefined)
+  assert.equal(en.poster_href, '/join')
+  assert.equal(hero.mobile_image_url, '/images/ko-portrait.png')
+})
+
 test('English editing lists only connected fields while legacy translations still load', () => {
   assert.deepEqual(ENGLISH_CONTENT_FIELDS.hero_slides.map(field => field.name), ['title', 'image_alt', 'image_url'])
   assert.equal(ENGLISH_CONTENT_FIELDS.members.length, 0)

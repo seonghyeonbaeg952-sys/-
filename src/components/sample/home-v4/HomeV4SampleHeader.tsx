@@ -263,6 +263,7 @@ export function HomeV4SampleHeader({
       data-desktop-menu-pinned={desktopMenuPinned}
       data-mobile-menu-open={mobileMenuOpen}
       data-transparent={isTransparent}
+        data-at-top={!isScrolled && !desktopMenuOpen && !mobileMenuOpen || undefined}
       data-over-film={overFilm || undefined}
       onBlur={(event) => {
         if (!desktopMenuOpen) return

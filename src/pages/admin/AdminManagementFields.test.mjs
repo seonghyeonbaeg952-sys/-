@@ -82,11 +82,62 @@ test('단원 공개 범위, 반주자 목록의 역할과 후원 기록은 유�
 
 test('홈 사진과 영상은 실제로 사용하는 필드만 저장하고 옛 연결값을 덮어쓰지 않는다', async () => {
   const hero = await pageProps('HeroSlides')
-  checkFields(hero, ['title', 'image_alt', 'image_url', 'display_order', 'is_visible'], [
+  checkFields(hero, ['title', 'image_alt', 'image_url', 'display_order', 'is_visible', 'poster_only', 'mobile_image_url', 'poster_href'], [
     'subtitle', 'description', 'primary_cta_label', 'primary_cta_href', 'secondary_cta_label', 'secondary_cta_href',
   ])
   assert.ok(!hero.columns.some(column => ['primary_cta_label', 'subtitle'].includes(column.value)))
   const video = await pageProps('Videos')
   checkFields(video, ['title', 'youtube_id', 'youtube_url', 'thumbnail_url', 'description', 'display_order', 'is_visible'], ['related_concert_id'])
   assert.equal('related_concert_id' in video.preparePayload({ title: '예시' }), false)
+})
+
+test('포스터 전용 입력은 켰을 때만 활성화되고 저장된 모바일 이미지와 입단지원서 링크를 유지한다', async () => {
+  const page = await pageProps('HeroSlides')
+  const { AdminRecordForm } = await vite.ssrLoadModule('/src/components/admin/AdminRecordForm.tsx')
+  const render = initialData => renderToStaticMarkup(createElement(AdminRecordForm, {
+    fields: page.fields, defaultValues: page.defaultValues, initialData, onSubmit: async () => true,
+  }))
+  const original = { title: '모집', image_url: 'https://example.org/hero.png', is_visible: true }
+  const poster = {
+    ...original, poster_only: true, mobile_image_url: 'https://example.org/mobile.png',
+    poster_href: '/join?section=contact#application',
+  }
+  assert.equal(page.defaultValues.poster_only, false)
+  const column = page.columns.find(item => item.header === '표시 방식')
+  assert.equal(column.render(original), '사진과 소개 문구')
+  assert.equal(column.render(poster), '포스터만 표시')
+  assert.equal((render(original).match(/<fieldset[^>]*disabled=""[^>]*hidden=""/g) ?? []).length, 2)
+  const html = render(poster)
+  assert.doesNotMatch(html, /<fieldset[^>]*hidden=/)
+  assert.match(html, /세로 9:16/)
+  assert.ok(html.includes(poster.mobile_image_url))
+  assert.ok(html.includes(poster.poster_href))
+  const control = page.fields.find(field => field.name === 'poster_href')
+  let link
+  const fields = control.renderControl({ id: 'poster', value: '', onChange: next => { link = next } })
+  const shortcut = fields.props.children.find(node => node.props.children === '입단지원서 주소 넣기')
+  assert.equal(shortcut.props.type, 'button')
+  shortcut.props.onClick()
+  assert.equal(link, poster.poster_href)
+  assert.deepEqual(page.preparePayload(poster, null), poster)
+  // Never overwrite saved mobile/link settings on a switch back to a photo.
+  assert.deepEqual(page.preparePayload({ ...poster, poster_only: false }, poster), { ...original, poster_only: false })
+  assert.deepEqual(page.preparePayload({ ...poster, poster_only: false }, null), original)
+  assert.deepEqual(page.preparePayload({ ...poster, poster_only: false }, original), original)
+})
+
+test('포스터는 기본 이미지가 필요하고 모바일 이미지와 연결 주소는 안전한 값만 선택 등록한다', async () => {
+  const { validateFields, preparePayload } = await pageProps('HeroSlides')
+  const poster = { poster_only: true, image_url: 'https://example.org/poster.png' }
+  assert.deepEqual(validateFields({ poster_only: false, image_url: '', poster_href: 'javascript:bad()' }), {})
+  assert.deepEqual(validateFields(poster), {})
+  assert.deepEqual(validateFields({ ...poster, image_url: '/images/hero/hero-01.svg' }), {})
+  assert.ok(validateFields({ ...poster, image_url: '/images/../illegal' }).image_url)
+  assert.ok(validateFields({ poster_only: true }).image_url)
+  assert.ok(validateFields({ ...poster, mobile_image_url: 'data:text/html,no' }).mobile_image_url)
+  for (const poster_href of ['javascript:bad()', '//example.org/poster', '/bad%0A', 'https://user:pass@example.org/']) {
+    assert.ok(validateFields({ ...poster, poster_href }).poster_href, poster_href)
+  }
+  assert.equal(preparePayload({ ...poster, poster_href: '' }, null).poster_href, null)
+  assert.equal(preparePayload({ ...poster, poster_href: '  /join  ' }, null).poster_href, '/join')
 })

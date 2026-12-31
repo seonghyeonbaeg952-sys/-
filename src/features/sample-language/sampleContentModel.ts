@@ -117,6 +117,10 @@ export function applyEnglishContent<T>(source: T, translations: readonly Publish
         delete result.article
         delete result.summary
       }
+      // An English poster replaces the artwork for both screen sizes.
+      if (resource === 'hero_slides' && result.image_url !== record.image_url) {
+        delete result.mobile_image_url
+      }
       if (resource === 'gallery' && fields.title?.trim()) result.image_alt = fields.title
       if (resource === 'videos' && fields.thumbnail_url?.trim()) { result.thumbnail_url = fields.thumbnail_url; result.thumbnail_fallback_urls = [] }
     }
