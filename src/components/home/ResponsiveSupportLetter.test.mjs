@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { after, test } from 'node:test'
 import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
@@ -56,4 +57,13 @@ test('desktop support and non-approved presentations retain original markup and 
     assert.doesNotMatch(html, /home-responsive-support|CMS 반응형 후원 제목/)
   }
   assert.doesNotMatch(renderAtWidth(390, false), /home-responsive-support/)
+})
+
+test('the support list keeps two-digit ordinals together without forcing the full row onto one line', async () => {
+  const desktop = await readFile(new URL('../../styles/home-support-pledge.css', import.meta.url), 'utf8')
+  const mobile = await readFile(new URL('../../styles/home-responsive-support.css', import.meta.url), 'utf8')
+  assert.match(desktop, /\.support-pledge-use__number\s*\{[^}]*white-space:\s*nowrap/)
+  assert.match(mobile, /\.home-responsive-support__uses li > span:first-child\s*\{[^}]*white-space:\s*nowrap/)
+  assert.match(desktop, /\.support-pledge-uses li\s*\{[^}]*grid-template-columns:\s*minmax\([^,]+, max-content\)/)
+  assert.match(desktop, /\.support-pledge-description\s*\{[^}]*text-wrap:\s*balance/)
 })

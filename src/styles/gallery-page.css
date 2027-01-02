@@ -215,6 +215,9 @@
   filter: drop-shadow(0 3px 4px rgb(45 31 18 / 10%));
 }
 .gallery-journal__figure--poster { container-type: inline-size; }
+.gallery-journal__intro-row .gallery-journal__description,
+.gallery-journal__poster-caption .gallery-journal__media-title,
+.gallery-journal__poster-subtitle { text-wrap: balance; word-break: keep-all; }
 .gallery-journal__poster-caption {
   display: flex;
   align-items: baseline;

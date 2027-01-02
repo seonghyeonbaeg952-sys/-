@@ -78,10 +78,14 @@ function MediaFigure({ item, photoNumber, remaining = 0, priority = false, onOpe
 
 function PosterCaption({ title, date, english }: { title: string; date?: string; english: boolean }) {
   const [name, ...rest] = title.split(' · ')
+  // Allow narrow captions to wrap the compound name at a word boundary.
+  const breakAt = name.indexOf('청소년합창단')
   const subtitle = rest.join(' · ')
   return (
     <span className="gallery-journal__poster-caption" lang={workflowTextLanguage(title, english)}>
-      <span className="gallery-journal__media-title">{name}</span>
+      <span className="gallery-journal__media-title">
+        {breakAt > 0 ? <>{name.slice(0, breakAt)}<wbr />{name.slice(breakAt)}</> : name}
+      </span>
       {date && <time dateTime={date}>{workflowDate(date, date.replaceAll('-', '. '), english)}</time>}
       {subtitle && <span className="gallery-journal__poster-subtitle">{subtitle}</span>}
     </span>

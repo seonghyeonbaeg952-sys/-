@@ -79,7 +79,7 @@ html[data-sample-language='en'] .join-application__field .sample-date-input sele
 .join-application__file-input[aria-invalid="true"] + .join-application__file-picker { border-color: #9a2e2e; }
 .join-application__field-error { color: #9a2e2e; font-size: 14px; line-height: 22px; }
 .join-application__optional,
-.join-application__field-help { color: var(--application-muted); font-size: 14px; font-weight: 400; line-height: 22px; }
+.join-application__field-help { color: var(--application-muted); font-size: 14px; font-weight: 400; line-height: 22px; text-wrap: balance; word-break: keep-all; }
 .join-application__file-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .join-application__file-picker,
 .join-application__file-clear { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--application-field-rule); border-radius: 2px; color: var(--application-burgundy); background: #fff; cursor: pointer; font-size: 14px; }

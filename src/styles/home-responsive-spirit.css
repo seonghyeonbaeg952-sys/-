@@ -71,6 +71,7 @@
   }
 
   #home-responsive-spirit .home-responsive-spirit__description {
+    text-wrap: balance;
     font-family: var(--font-body-kr);
     font-size: 14px;
     font-weight: 400;
@@ -85,7 +86,7 @@
 
   #home-responsive-spirit .home-responsive-spirit__value {
     display: grid;
-    grid-template-columns: 24px minmax(0, 1fr);
+    grid-template-columns: minmax(1.5em, max-content) minmax(0, 1fr);
     align-items: center;
     gap: 12px;
     min-height: 54px;
@@ -98,6 +99,7 @@
   }
 
   #home-responsive-spirit .home-responsive-spirit__number {
+    white-space: nowrap;
     color: #ffc29c;
     font-variant-numeric: tabular-nums;
   }

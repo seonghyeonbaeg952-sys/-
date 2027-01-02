@@ -27,7 +27,7 @@
   line-height: 1.35;
   letter-spacing: -0.03em;
 }
-.support-pledge__guidance > p:not(.support-pledge__eyebrow) { color: var(--pledge-muted); font-size: 16px; line-height: 1.8; word-break: keep-all; }
+.support-pledge__guidance > p:not(.support-pledge__eyebrow) { color: var(--pledge-muted); font-size: 16px; line-height: 1.8; word-break: keep-all; text-wrap: balance; }
 .support-pledge__eyebrow { color: var(--pledge-burgundy); font-size: 12px; font-weight: 600; line-height: 1.7; letter-spacing: 0.12em; overflow-wrap: anywhere; }
 .support-pledge__contacts { display: grid; gap: 16px; margin: 24px 0; }
 .support-pledge__contacts dt { margin-bottom: 4px; color: var(--pledge-muted); font-size: 12px; }
@@ -39,6 +39,9 @@
 .support-pledge__document-heading h3 { margin: 12px 0; font-family: var(--font-display, 'Hahmlet', serif); font-size: clamp(26px, 2.15vw, 34px); font-weight: 600; line-height: 1.5; letter-spacing: -0.035em; overflow-wrap: anywhere; }
 .support-pledge__subtitle { margin-bottom: 16px; font-size: 17px; font-weight: 600; line-height: 1.75; white-space: pre-wrap; }
 .support-pledge__copy { margin: 14px 0; color: var(--pledge-muted); font-size: 15px; line-height: 1.85; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+@media screen {
+  .support-pledge__copy { text-wrap: balance; }
+}
 .support-pledge__original { padding: 10px 0 24px; }
 .support-pledge__fieldset { min-width: 0; margin: 0 0 36px; padding: 0; border: 0; }
 .support-pledge__fieldset legend { width: 100%; margin-bottom: 20px; padding-top: 28px; border-top: 1px solid var(--pledge-line); color: var(--pledge-ink); font-size: 18px; font-weight: 600; }
@@ -165,6 +168,6 @@
   .support-pledge__amount-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .support-pledge__actions { flex-direction: column; }
   .support-pledge__review-list > div { grid-template-columns: 92px minmax(0, 1fr); gap: 12px; }
-  .support-pledge__copy { text-wrap: pretty; }
+  .support-pledge__guidance .support-pledge__contacts > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .support-pledge__signature-heading { gap: 12px; }
 }

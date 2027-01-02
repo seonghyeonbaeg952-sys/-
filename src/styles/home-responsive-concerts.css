@@ -62,10 +62,11 @@
   }
 
   .home-section--responsive-concerts .responsive-concerts__description {
+    text-wrap: balance;
     color: var(--responsive-concert-muted);
     font-size: 15px;
     line-height: 1.8;
-    white-space: pre-line;
+    white-space: normal;
   }
 
   .home-section--responsive-concerts .responsive-concerts__ticket {

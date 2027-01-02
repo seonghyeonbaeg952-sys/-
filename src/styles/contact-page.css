@@ -37,6 +37,9 @@
 .contact-atelier__aside h2 { margin: 0 0 18px; color: var(--contact-accent); font: 600 clamp(27px, 2.7vw, 40px)/1.32 var(--font-heading-kr); letter-spacing: -.04em; word-break: keep-all; }
 .contact-atelier__aside > p:not(.contact-atelier__eyebrow) { margin: 0 0 18px; font-size: 17px; line-height: 1.85; white-space: pre-line; word-break: keep-all; }
 .contact-atelier__aside > p { color: var(--contact-muted); }
+.contact-atelier__aside > p,
+.contact-atelier__support-note p,
+.contact-atelier__support-note + p { text-wrap: balance; word-break: keep-all; }
 .contact-atelier__aside > .contact-atelier__privacy { color: var(--contact-ink); font-size: 15px; font-weight: 600; }
 .contact-atelier__action { display: inline-flex; align-items: center; justify-content: center; gap: 20px; min-height: 48px; max-width: 100%; padding: 11px 22px; border: 1px solid var(--contact-field-rule); border-radius: 2px; background: transparent; color: var(--contact-ink); font: 600 15px/1.6 var(--font-body-kr, var(--font-sans-kr)); text-align: center; text-decoration: none; cursor: pointer; transition: background-color 160ms, border-color 160ms; }
 .contact-atelier__action:hover { background: var(--contact-canvas); border-color: var(--contact-muted); }
@@ -179,7 +182,13 @@
   .contact-atelier__submit .contact-atelier__action { width: 100%; }
   .contact-atelier__location h2 { font-size: 23px; }
   .contact-atelier__contacts > div { grid-template-columns: 52px minmax(0, 1fr); padding-block: 10px; }
-  .contact-atelier__map-actions .contact-atelier__action { flex: 1 1 140px; padding-inline: 12px; }
+  .contact-atelier__map-actions .contact-atelier__action {
+    flex: 1 1 max-content;
+    gap: 8px;
+    padding-inline: 12px;
+    word-break: keep-all;
+    text-wrap: balance;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .contact-atelier * { scroll-behavior: auto !important; transition: none !important; }

@@ -44,6 +44,7 @@
   }
 
   #home-responsive-support h2 {
+    text-wrap: balance;
     color: #3b1733;
     font-family: Hahmlet, var(--font-heading-kr);
     font-size: 24px;
@@ -53,6 +54,7 @@
   }
 
   #home-responsive-support .home-responsive-support__description {
+    text-wrap: balance;
     color: #6e554b;
     font-family: var(--font-body-kr);
     font-size: 14px;
@@ -122,6 +124,7 @@
   }
 
   #home-responsive-support .home-responsive-support__letter-description {
+    text-wrap: balance;
     color: #6e554b;
     font-family: var(--font-body-kr);
     font-size: 13px;
@@ -146,6 +149,8 @@
   }
 
   #home-responsive-support .home-responsive-support__uses li > span:first-child {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
     flex-shrink: 0;
   }
 }

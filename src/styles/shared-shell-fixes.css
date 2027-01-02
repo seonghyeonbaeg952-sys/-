@@ -17,6 +17,10 @@
   --public-home-density: 1;
 }
 
+.public-shell .empty-state :is(h2, p) {
+  text-wrap: balance;
+}
+
 @media (min-width: 1280px) {
   .public-shell-home {
     --public-home-density: 0.75;

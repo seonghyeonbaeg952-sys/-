@@ -3375,6 +3375,13 @@
   }
 }
 
+@media (max-width: 349px) {
+  .public-shell-home-sample-v4[data-home-viewport='mobile'] .home-hero-copy .type-body:lang(ko) {
+    font-size: 14px;
+    letter-spacing: -.035em;
+  }
+}
+
 @media (max-width: 767px) and (max-height: 680px) {
   .public-shell-home-sample-v4[data-home-viewport='mobile'] .home-hero-copy .home-hero-cta-row {
     display: grid;

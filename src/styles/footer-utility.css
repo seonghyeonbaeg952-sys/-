@@ -446,6 +446,17 @@
     font-size: 13px;
   }
 
+  .site-footer--utility:lang(en) .footer-utility__actions {
+    grid-template-columns: minmax(min-content, 2fr) minmax(min-content, 3fr);
+  }
+
+  @media (max-width: 359px) {
+    .site-footer--utility:lang(en) .footer-utility__actions,
+    .site-footer--utility:lang(en) .footer-utility__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .site-footer--utility .footer-utility__divider {
     margin-top: 22px;
   }

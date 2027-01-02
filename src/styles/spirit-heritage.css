@@ -346,6 +346,7 @@
 }
 
 .spirit-heritage__lineage-lead {
+  text-wrap: balance;
   max-width: 450px;
   margin-top: 24px !important;
   color: var(--spirit-ivory-muted);

@@ -121,12 +121,13 @@
 }
 
 .support-pledge-description {
-  max-width: 510px;
+  max-width: 100%;
   margin: 1.4rem 0 0;
   color: var(--support-ink) !important;
   font-size: max(1.0625rem, 15px / var(--pledge-scale));
   line-height: 1.8;
-  white-space: pre-line;
+  white-space: normal;
+  text-wrap: balance;
   word-break: keep-all;
 }
 
@@ -214,6 +215,7 @@
 }
 
 .support-pledge-letter__description {
+  text-wrap: balance;
   max-width: 420px;
   margin: 0.45rem 0 0;
   color: var(--support-ink) !important;
@@ -230,7 +232,8 @@
 
 .support-pledge-uses li {
   display: grid;
-  grid-template-columns: 22px 1fr minmax(136px, 42%);
+  grid-template-columns: minmax(1.5em, max-content) minmax(0, 1fr) minmax(136px, 42%);
+  text-wrap: balance;
   gap: 16px;
   align-items: center;
   min-height: 70px;
@@ -238,6 +241,8 @@
 }
 
 .support-pledge-use__number {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: var(--support-orange-ink) !important;
   font-size: var(--pledge-caption);
   font-weight: 800;
@@ -268,18 +273,20 @@
 
 .support-pledge-contact div {
   display: grid;
-  grid-template-columns: 4.25em minmax(0, 1fr);
+  grid-template-columns: minmax(3em, max-content) minmax(0, 1fr);
   align-items: baseline;
   gap: 8px;
 }
 
 .support-pledge-contact dt {
+  white-space: nowrap;
   color: var(--support-orange-ink) !important;
   font-size: var(--pledge-caption);
   font-weight: 800;
 }
 
 .support-pledge-contact dd {
+  text-wrap: balance;
   margin: 0;
   color: var(--support-aubergine) !important;
   font-size: var(--pledge-detail);
@@ -377,7 +384,7 @@
   }
 
   .support-pledge-uses li {
-    grid-template-columns: 30px 1fr;
+    grid-template-columns: minmax(1.5em, max-content) minmax(0, 1fr);
     gap: 10px;
     padding-block: 14px;
   }

@@ -128,6 +128,7 @@
 }
 
 .conductor-profile__identity > p {
+  text-wrap: balance;
   font: italic 600 1.25rem/1.2 var(--font-display-en);
   color: var(--conductor-muted);
 }
@@ -180,6 +181,7 @@ html[data-sample-language='en'] .conductor-profile__identity h2 {
 }
 
 .conductor-profile__biography p {
+  text-wrap: pretty;
   font-size: clamp(1rem, 1.1vw, 1.125rem);
   letter-spacing: -0.01em;
   line-height: 1.8;
