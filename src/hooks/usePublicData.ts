@@ -18,6 +18,7 @@ import {
   getPublicSponsors,
   getPublicVideos,
   publicFallbacks,
+  withPublicReadTimeout,
   type PublicAboutData,
   type PublicContactData,
   type PublicDataResult,
@@ -113,7 +114,7 @@ function loadPublicData<TData>(
   loader: () => Promise<PublicDataLoadResult<TData>>,
 ) {
   if (!cacheKey) {
-    return loader()
+    return withPublicReadTimeout(loader)
   }
 
   const inFlightRequest = publicDataRequests.get(cacheKey)
@@ -123,7 +124,7 @@ function loadPublicData<TData>(
   }
 
   const requestVersion = publicDataCacheVersion
-  const request = loader()
+  const request = withPublicReadTimeout(loader)
     .then((result) => {
       if (
         requestVersion === publicDataCacheVersion
@@ -211,7 +212,7 @@ function usePublicLoader<TData>(
           error: result.error,
           isLoading: false,
         })
-      } catch (error) {
+      } catch {
         if (!isMounted) {
           return
         }
@@ -219,10 +220,7 @@ function usePublicLoader<TData>(
         setState((current) => ({
           cacheKey,
           data: current.cacheKey === cacheKey ? current.data : fallbackData,
-          error:
-            error instanceof Error
-              ? error.message
-              : '공개 데이터를 불러오지 못했습니다.',
+          error: '데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
           isLoading: false,
         }))
       }

@@ -590,7 +590,8 @@ export const englishWorkflows: readonly TranslationEntry[] = [
 
   // Public data errors and accessible fallback descriptions.
   { source: '공개 데이터 접근 권한을 확인해 주세요.', target: 'Please check access permissions for the public data.' },
-  { source: '데이터 연결에 실패했습니다. 네트워크와 환경변수를 확인해 주세요.', target: 'The data connection failed. Please check the network and environment settings.' },
+  { source: '인터넷 연결을 확인한 후 다시 시도해 주세요.', target: 'Check your connection and try again.' },
+  { source: '데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', target: 'We couldn’t load this information. Please try again shortly.' },
   { source: '갤러리 이미지', target: 'Gallery image' },
   { source: '공연 포스터', target: 'Concert poster' },
   { source: '사이트 정보를 불러오지 못했습니다.', target: 'We could not load the site information.' },

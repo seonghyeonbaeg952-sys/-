@@ -41,6 +41,10 @@ test('the dashboard distinguishes marked public notices from currently pinned po
 test('account settings describe the password actions available today', async () => {
   const { AdminAccountPage } = await vite.ssrLoadModule('/src/pages/admin/AdminAccountPage.tsx')
   const html = render(AdminAccountPage)
+  assert.match(html, /현재 비밀번호/)
+  assert.match(html, /autoComplete="current-password"/i)
+  assert.equal(html.match(/minLength="15"/gi)?.length, 2)
+  assert.equal(html.match(/type="password"/gi)?.length, 3)
   assert.match(html, /새 비밀번호 확인/)
   assert.match(html, /비밀번호 변경/)
   assert.match(html, /로그아웃 후 다시 로그인/)

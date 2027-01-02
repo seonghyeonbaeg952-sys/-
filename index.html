@@ -5,13 +5,55 @@
     <script>
       (() => {
         const root = document.documentElement
+        const params = new URLSearchParams(location.search)
+        if (params.get('lang') === 'en') root.lang = 'en'
         root.setAttribute('data-starting', '')
+        // Recover once from a missing entry or lazy route, only during unattended startup.
+        const recovery = new AbortController()
+        const stop = () => recovery.abort()
+        const retry = () => {
+          if (recovery.signal.aborted) return
+          stop()
+          if (window !== window.top || !navigator.onLine || location.pathname.split('/').includes('admin') ||
+              params.has('site-editor-preview') || document.querySelector('form')) return
+          try {
+            const key = 'smyc:module-retry'
+            const now = Date.now()
+            if (now - Number(sessionStorage.getItem(key)) < 60000) return
+            sessionStorage.setItem(key, String(now))
+            location.reload()
+          } catch { /* Without tab storage, offer a manual retry only. */ }
+        }
+        window.addEventListener('smyc:module-error', retry, { signal: recovery.signal })
+        for (const type of ['pointerdown', 'keydown', 'input', 'submit']) {
+          window.addEventListener(type, stop, { capture: true, signal: recovery.signal })
+        }
         const finish = () => {
           root.removeAttribute('data-starting')
           window.removeEventListener('error', handleError, true)
           clearTimeout(deadline)
+          stop()
+          const app = document.getElementById('root')
+          if (!app || (app.firstElementChild && !app.querySelector('.public-boot'))) return
+          const english = root.lang === 'en'
+          const screen = document.createElement('main')
+          screen.className = 'route-loading-screen'
+          screen.lang = english ? 'en' : 'ko'
+          const message = document.createElement('div')
+          message.className = 'route-loading-screen__content'
+          message.setAttribute('role', 'alert')
+          const title = document.createElement('strong')
+          title.textContent = english ? 'The page is taking longer than expected.' : '페이지를 불러오는 데 시간이 걸리고 있습니다.'
+          const button = document.createElement('button')
+          button.className = 'public-retry'
+          button.textContent = english ? 'Reload page' : '다시 불러오기'
+          button.addEventListener('click', () => location.reload())
+          message.append(title, english ? 'Check your connection and try again.' : '인터넷 연결을 확인한 후 다시 시도해 주세요.', button)
+          screen.append(message)
+          app.replaceChildren(screen)
         }
         const handleError = event => {
+          if (event.target instanceof HTMLScriptElement && event.target.type === 'module') retry()
           if (event.target instanceof HTMLScriptElement || event.target === window) finish()
         }
         const deadline = setTimeout(finish, 15000)
@@ -21,6 +63,10 @@
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/images/brand/smyc-symbol-transparent-hd.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The text fallback and boot screen must stay mutually exclusive even if CSS fails. -->
+    <style>
+      html[data-starting] .public-intro, html:not([data-starting]) .public-boot { display: none; }
+    </style>
     <link rel="stylesheet" href="/src/styles/public-intro.css" />
     <meta
       name="description"

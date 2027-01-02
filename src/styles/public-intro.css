@@ -1,10 +1,14 @@
 @import './route-loading.css';
 
-/* The entry module replaces both children of #root on the first React commit.
-   Without scripting, or if the module fails, leave the document usable. */
-html:not([data-starting]) .public-boot,
-html[data-starting] .public-intro {
-  display: none;
+/* Keep the retry button usable before the main stylesheet loads. */
+.public-retry {
+  min-height: 44px;
+  padding: 10px 22px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .public-boot {
@@ -23,7 +27,7 @@ html[data-starting] .public-intro {
   grid-template-rows: auto repeat(2, 1.5em);
 }
 
-/* Useful navigation even if a network error prevents the React entry loading. */
+/* Useful navigation when scripting is disabled. */
 .public-intro {
   box-sizing: border-box;
   max-width: 56rem;

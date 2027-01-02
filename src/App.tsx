@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 're
 import { PublicLayout } from './components/layout/PublicLayout'
 import { PublicPageStartup } from './components/layout/PublicPageStartup'
 import { PublicRouteLoading } from './components/layout/PublicRouteLoading'
+import { RouteLoadError } from './components/layout/RouteLoadError'
 import { RouteScrollManager } from './components/layout/RouteScrollManager'
 import { SiteEditorProvider } from './components/site-editor/SiteEditorProvider'
 import { SitePhotosProvider } from './features/site-photos/SitePhotosProvider'
@@ -309,7 +310,9 @@ function AppRouteContent() {
 
 // A single data router supplies navigation blocking to CMS. The existing route
 // tree, public layouts, URLs and scroll manager remain unchanged underneath it.
-const appRouter = typeof document === 'undefined' ? null : createBrowserRouter([{ path: '*', element: <AppRoutes /> }], {
+const appRouter = typeof document === 'undefined' ? null : createBrowserRouter([{
+  path: '*', element: <AppRoutes />, errorElement: <RouteLoadError />,
+}], {
   basename: isColorSamplePath(window.location.pathname) ? COLOR_SAMPLE_BASENAME : undefined,
 })
 

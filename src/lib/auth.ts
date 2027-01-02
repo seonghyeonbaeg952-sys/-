@@ -275,9 +275,45 @@ export async function isAdmin(): Promise<AuthActionResult<boolean>> {
   return { data: profileResult.data?.role === 'admin', error: null }
 }
 
-export async function updatePassword(
-  password: string,
-): Promise<AuthActionResult<User>> {
+export const MIN_ADMIN_PASSWORD_LENGTH = 15
+
+function passwordChangeError(error: unknown) {
+  const code = isRecord(error) ? error.code : undefined
+  switch (code) {
+    case 'invalid_credentials':
+    case 'invalid_current_password':
+      return '현재 비밀번호를 다시 확인해 주세요.'
+    case 'same_password':
+      return '현재 비밀번호와 다른 새 비밀번호를 입력해 주세요.'
+    case 'weak_password':
+      return '사용할 수 없는 비밀번호입니다. 다른 곳에서 쓰지 않은 긴 문구를 입력해 주세요.'
+    case 'reauthentication_needed':
+    case 'session_not_found':
+    case 'session_expired':
+      return '계정 확인이 필요합니다. 로그아웃 후 다시 로그인하고 변경해 주세요.'
+    case 'over_request_rate_limit':
+      return '요청이 많습니다. 잠시 후 다시 시도해 주세요.'
+    default:
+      return toFriendlyAuthError(error, '비밀번호를 변경하지 못했습니다. 현재 비밀번호와 연결 상태를 확인해 주세요.')
+  }
+}
+
+export async function updatePassword({ currentPassword, password, confirmation }: {
+  currentPassword: string
+  password: string
+  confirmation: string
+}): Promise<AuthActionResult<User>> {
+  if (!currentPassword) return { data: null, error: '현재 비밀번호를 입력해 주세요.' }
+  if (!password.trim() || Array.from(password).length < MIN_ADMIN_PASSWORD_LENGTH) {
+    return { data: null, error: `새 비밀번호는 ${MIN_ADMIN_PASSWORD_LENGTH}자 이상 입력해 주세요.` }
+  }
+  if (password === currentPassword) {
+    return { data: null, error: '현재 비밀번호와 다른 새 비밀번호를 입력해 주세요.' }
+  }
+  if (password !== confirmation) {
+    return { data: null, error: '새 비밀번호와 확인 값이 일치하지 않습니다.' }
+  }
+
   const clientResult = getSupabaseClientSafe()
 
   if (!clientResult.data) {
@@ -285,14 +321,12 @@ export async function updatePassword(
   }
 
   const { data, error } = await clientResult.data.auth.updateUser({
+    current_password: currentPassword,
     password,
   })
 
   if (error) {
-    return {
-      data: null,
-      error: toFriendlyAuthError(error, '비밀번호 변경에 실패했습니다. 다시 시도해 주세요.'),
-    }
+    return { data: null, error: passwordChangeError(error) }
   }
 
   if (!data.user) {

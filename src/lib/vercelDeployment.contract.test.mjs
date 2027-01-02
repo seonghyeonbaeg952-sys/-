@@ -157,7 +157,11 @@ test('all entry routes restrict framing to the same origin without disabling CMS
     assert.deepEqual(directives['form-action'], ["'self'"])
     assert.ok(directives['script-src'].includes("'self'"), path)
     assert.deepEqual(directives['script-src-attr'], ["'none'"], path)
-    assert.equal(directives['frame-src'], undefined, 'map and video embeds are a separate outbound policy')
+    assert.deepEqual(directives['frame-src'], [
+      "'self'", 'https://www.youtube-nocookie.com',
+      'https://map.naver.com', 'https://*.map.naver.com',
+      'https://map.kakao.com', 'https://*.map.kakao.com',
+    ], 'only CMS previews, YouTube and the supported map providers may be embedded')
   }
 })
 
@@ -181,7 +185,8 @@ test('the actual Vite server delivers the security policy and maps keep an origi
       const hash = createHash('sha256').update(refresh.replace(/\r\n?/g, '\n')).digest('base64')
       const production = headersFor('/' + path)['content-security-policy']
       assert.equal(response.headers.get('content-security-policy'),
-        production.replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`), path)
+        production.replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`)
+          .replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:* ws://localhost:*"), path)
       assert.equal(response.headers.get('x-content-type-options'), 'nosniff')
       assert.equal(response.headers.get('x-robots-tag'), 'noindex', path)
       assert.equal(response.headers.get('link'), headersFor('/' + path).link ?? null, path)
@@ -214,6 +219,7 @@ test('public font and cache headers leave search policy and document routing int
     const headers = headersFor(path)
     assert.equal(headers['cache-control'], 'private, no-store', path)
     assert.equal(headers['vercel-cdn-cache-control'], 'no-store', path)
+    assert.equal(headers['cross-origin-resource-policy'], 'same-origin', path)
     assert.equal(headers.link, undefined, path)
   }
   for (const path of ['/administration', '/join', '/images/admin-help/example.webp', '/vendor/anime.esm.min.js',

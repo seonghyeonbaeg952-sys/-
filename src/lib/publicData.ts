@@ -54,6 +54,22 @@ export type PublicDataResult<TData> =
   | { data: TData; error: null }
   | { data: null; error: string }
 
+// Bound the shared read, not just one component's wait. A timed-out read must
+// leave the in-flight map so a visitor's retry starts a fresh request.
+export async function withPublicReadTimeout<T>(read: () => Promise<T>, timeoutMs = 15_000): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      read(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Public read timed out')), timeoutMs)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export type PublicAboutData = {
   aboutSections: AboutSectionRow[]
   accompanists: PersonProfileRow[]
@@ -440,10 +456,11 @@ function toPublicError(error: unknown, fallback: string) {
     lowerMessage.includes('network') ||
     lowerMessage.includes('fetch')
   ) {
-    return '데이터 연결에 실패했습니다. 네트워크와 환경변수를 확인해 주세요.'
+    return '인터넷 연결을 확인한 후 다시 시도해 주세요.'
   }
 
-  return message || fallback
+  // PostgREST messages can contain query details. Only show our public copy.
+  return fallback
 }
 
 async function getPublicVisibleLocation(client: SupabaseClient) {

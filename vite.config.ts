@@ -9,7 +9,7 @@ import { publicSearchPages } from './scripts/publicSearchPages.ts'
 const securityHeaders = Object.fromEntries(deployment.headers.filter(rule => rule.source === '/(.*)').flatMap(rule =>
   rule.headers.map(({ key, value }) => [key, value])))
 const localHeaders = { ...securityHeaders, 'X-Robots-Tag': 'noindex' }
-// Only the dev server injects the React Refresh preamble. Preview uses the deployment CSP.
+// Only the dev server needs the React Refresh preamble and a loopback HMR socket.
 const refreshHash = createHash('sha256').update(react.preambleCode.replace('__BASE__', '/')).digest('base64')
 
 const fontHeaderRules = deployment.headers.flatMap(rule => {
@@ -65,7 +65,8 @@ export default defineConfig({
     headers: {
       ...localHeaders,
       'Content-Security-Policy': securityHeaders['Content-Security-Policy']
-        .replace("script-src 'self'", `script-src 'self' 'sha256-${refreshHash}'`),
+        .replace("script-src 'self'", `script-src 'self' 'sha256-${refreshHash}'`)
+        .replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:* ws://localhost:*"),
     },
     host: '127.0.0.1',
     port: 5175,

@@ -446,6 +446,20 @@ test('legacy public reads remove only missing optional fields and retain visibil
   }
 })
 
+test('a stalled public read releases its caller and a new read can complete', async () => {
+  const pending = Promise.withResolvers()
+  await assert.rejects(publicData.withPublicReadTimeout(() => pending.promise, 5), /timed out/)
+  assert.equal(await publicData.withPublicReadTimeout(async () => 'fresh'), 'fresh')
+  pending.resolve('old')
+})
+
+test('public gallery failures do not expose database error details to visitors', async () => {
+  stubPublicReads({}, () => ({ message: 'INTERNAL diagnostic data', code: 'P0001' }))
+  const result = await publicData.getPublicGalleryImages()
+  assert.equal(result.error, '갤러리 사진을 불러오지 못했습니다.')
+  assert.equal(result.data, null)
+})
+
 test('profile access errors do not weaken public field or row restrictions', async () => {
   for (const error of [
     { code: '42501', message: 'permission denied for column profile_summary' },
