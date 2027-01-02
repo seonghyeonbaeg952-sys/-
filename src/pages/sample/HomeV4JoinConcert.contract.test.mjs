@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import test from 'node:test'
+import test, { after } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MemoryRouter } from 'react-router'
+import { createServer } from 'vite'
 
 const read = (relativePath) =>
   readFile(new URL(relativePath, import.meta.url), 'utf8')
@@ -11,6 +15,8 @@ const [
   appSource,
   fixtureSource,
   joinSource,
+  factsSource,
+  guardianSource,
   stepsSource,
   waveSource,
   concertSource,
@@ -23,6 +29,8 @@ const [
   read('../../App.tsx'),
   read('./home-v4/homeV4JoinConcertFixtures.ts'),
   read('../../components/sample/home-v4/HomeV4JoinSection.tsx'),
+  read('../../components/sample/home-v4/HomeV4JoinFacts.tsx'),
+  read('../../components/sample/home-v4/HomeV4JoinGuardianNote.tsx'),
   read('../../components/sample/home-v4/HomeV4JoinSteps.tsx'),
   read('../../components/sample/home-v4/HomeV4JoinWaveTransition.tsx'),
   read('../../components/sample/home-v4/HomeV4ConcertSection.tsx'),
@@ -31,10 +39,13 @@ const [
   read('../../components/sample/home-v4/HomeV4ConcertEmptyState.tsx'),
 ])
 
-const implementationSources = [
-  pageSource,
+// The preview now mirrors HomeRoute. The standalone design fixtures still
+// need to work in isolation, without importing the CMS or live components.
+const fixtureSources = [
   fixtureSource,
   joinSource,
+  factsSource,
+  guardianSource,
   stepsSource,
   waveSource,
   concertSource,
@@ -42,6 +53,36 @@ const implementationSources = [
   programmeSource,
   emptySource,
 ].join('\n')
+const implementationSources = [pageSource, fixtureSources].join('\n')
+
+const vite = await createServer({
+  configFile: false,
+  envFile: false,
+  appType: 'custom',
+  cacheDir: 'node_modules/.vite-v4-join-concert-test',
+  logLevel: 'silent',
+  server: { middlewareMode: true },
+})
+after(() => vite.close())
+
+function renderHome(Page, path) {
+  const previousWindow = globalThis.window
+  globalThis.window = {
+    location: new URL(path, 'https://example.test'),
+    scrollY: 0,
+    innerWidth: 1440,
+    innerHeight: 900,
+    matchMedia: () => ({ matches: false }),
+  }
+  try {
+    return renderToStaticMarkup(createElement(MemoryRouter, {
+      initialEntries: [path], basename: path.startsWith('/sample/') ? '/sample' : '/',
+    }, createElement(Page)))
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window
+    else globalThis.window = previousWindow
+  }
+}
 
 const normalJoinSource = fixtureSource.slice(
   fixtureSource.indexOf('const normalJoin'),
@@ -64,19 +105,33 @@ const emptyConcertSource = fixtureSource.slice(
   fixtureSource.indexOf('const fixtures'),
 )
 
-test('01 preserves the isolated route and avoids production imports', () => {
-  assert.match(appSource, /path="home-v4"/)
+test('01 restricts the preview route to sample mode and keeps fixture imports isolated', () => {
+  assert.match(appSource, /isColorSample\s*\?\s*\(\s*<Route path="home-v4" element=\{<HomeV4SamplePage \/>\} \/>\s*\) : null/)
+  assert.match(appSource, /<Route path="\/" element=\{<HomeV4ProductionPage \/>\}/)
   assert.doesNotMatch(
-    implementationSources,
+    fixtureSources,
     /from ['"][^'"]*(?:components\/(?:layout|home|join|concert)|publicData|supabase|HomeContent)[^'"]*['"]/i,
   )
 })
 
-test('02 composes only Join and Concert before the remaining placeholders', () => {
-  assert.match(pageSource, /<HomeV4JoinSection/)
-  assert.match(pageSource, /<HomeV4ConcertSection/)
-  assert.doesNotMatch(pageSource, /name: 'Join'|name: 'Concert'/)
-  assert.match(pageSource, /name: 'MOTET SCORE'/)
+test('02 both home modes render the joining guide, concerts and gallery in order', async () => {
+  const { HomeV4SamplePage, HomeV4ProductionPage } =
+    await vite.ssrLoadModule('/src/pages/sample/HomeV4SamplePage.tsx')
+  const sample = renderHome(HomeV4SamplePage, '/sample/home-v4')
+  const production = renderHome(HomeV4ProductionPage, '/')
+  assert.match(sample, /data-home-mode="sample"/)
+  assert.match(sample, /data-sample-mirror="production-home"/)
+  assert.match(production, /data-home-mode="production"/)
+  assert.doesNotMatch(production, /data-sample-mirror=/)
+
+  const expected = ['join-letter', 'concert-program', 'home-gallery']
+  for (const html of [sample, production]) {
+    const sections = Array.from(html.matchAll(/data-flow-section="([^"]+)"/g), match => match[1])
+    assert.deepEqual(sections.filter(section => expected.includes(section)), expected)
+    assert.match(html, /data-presentation="figma-open-score"/)
+    assert.match(html, /data-performance-presentation="figma-template-carousel"/)
+    assert.doesNotMatch(html, /data-data-source="fixture"|home-v4-join-track|home-v4-concert-section-title/)
+  }
 })
 
 test('03 keeps Join normal, long, empty, and reduced-motion fixture routing', () => {
@@ -123,10 +178,12 @@ test('09 Join hold moves only the lower wave while the editorial panel stays sti
 })
 
 test('10 Join hold is desktop-only and falls back for reduced and long copy', () => {
-  assert.match(joinSource, /matchMedia\('\(min-width: 1024px\)'\)/)
+  const desktop = '(min-width: 1366px) and (min-aspect-ratio: 151/100) and (pointer: fine) and (not (any-pointer: coarse))'
+  assert.ok(joinSource.includes(`window.matchMedia('${desktop}')`))
+  assert.ok(pageSource.includes(`window.matchMedia('${desktop}')`))
   assert.match(joinSource, /prefers-reduced-motion: reduce/)
-  assert.match(joinSource, /scenario !== 'long-copy'/)
-  assert.match(joinSource, /panelHeight <= availableHeight/)
+  assert.match(joinSource, /effectiveReducedMotion\s*=\s*reducedMotion \|\| systemReducedQuery\.matches/)
+  assert.match(joinSource, /holdEnabled\s*=\s*desktopQuery\.matches &&\s*!effectiveReducedMotion &&\s*scenario !== 'long-copy' &&\s*panelHeight <= availableHeight/)
 })
 
 test('11 Join motion uses bounded rAF work and cleans every observer/listener', () => {
@@ -207,11 +264,23 @@ test('21 the forbidden old Joining Score phrase is absent', () => {
   assert.doesNotMatch(implementationSources, /THE JOINING SCORE/)
 })
 
-test('22 live data remains disabled and fixture-backed', () => {
-  assert.match(pageSource, /data-data-source="fixture"/)
-  assert.match(pageSource, /Live Read-Only/)
-  assert.match(pageSource, /disabled/)
-  assert.doesNotMatch(implementationSources, /fetch\(|supabase/i)
+test('22 standalone Join and Concert render every fixture scenario without live data', async t => {
+  assert.doesNotMatch(fixtureSources, /fetch\s*\(|supabase|usePublicData/i)
+  const network = t.mock.method(globalThis, 'fetch', () => assert.fail('Unexpected fixture request'))
+  const { getHomeV4JoinConcertFixture } = await vite.ssrLoadModule('/src/pages/sample/home-v4/homeV4JoinConcertFixtures.ts')
+  const { HomeV4JoinSection } = await vite.ssrLoadModule('/src/components/sample/home-v4/HomeV4JoinSection.tsx')
+  const { HomeV4ConcertSection } = await vite.ssrLoadModule('/src/components/sample/home-v4/HomeV4ConcertSection.tsx')
+  for (const [scenario, count] of [['normal', 4], ['long-copy', 5], ['empty-data', 3], ['reduced-motion', 4]]) {
+    const { join, concert, concertEmpty } = getHomeV4JoinConcertFixture(scenario)
+    const reducedMotion = scenario === 'reduced-motion'
+    const joinHtml = renderToStaticMarkup(createElement(HomeV4JoinSection, { fixture: join, scenario, reducedMotion }))
+    const concertHtml = renderToStaticMarkup(createElement(HomeV4ConcertSection, {
+      fixture: concert, emptyFixture: concertEmpty, reducedMotion,
+    }))
+    assert.ok(joinHtml.includes(`data-step-count="${count}"`), scenario)
+    assert.match(concertHtml, scenario === 'empty-data' ? /data-concert-state="empty"/ : /data-concert-state="upcoming"/)
+  }
+  assert.equal(network.mock.callCount(), 0)
 })
 
 test('23 every class selector line is rooted in the exact Home V4 namespace', () => {
