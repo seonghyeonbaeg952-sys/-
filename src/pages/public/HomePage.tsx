@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from 'react'
 import { Button } from '../../components/common/Button'
 import { Container } from '../../components/common/Container'
 import { ErrorState } from '../../components/common/ErrorState'
-import { homeSearchDescription } from '../../lib/publicSearch'
+import { choirChannelData, homeSearchDescription } from '../../lib/publicSearch'
 import { SeoHead } from '../../components/common/SeoHead'
 import { StaffFlowRail } from '../../components/common/StaffFlowRail'
 import {
@@ -178,22 +178,10 @@ export function HomePage({
     .sort((first, second) => first.display_order - second.display_order)
   const seoSlide = visibleSlides[0]
   const portraitSlide = visibleSlides.find(slide => !slide.poster_only)
-  const choirSocialStructuredData = useMemo(() => {
-    const sameAs = [siteSettings.youtube_url, siteSettings.instagram_url].filter(
-      (url) => url.trim(),
-    )
-
-    if (!sameAs.length) return undefined
-
-    return {
-      '@context': 'https://schema.org',
-      '@id': 'https://seoulmotetyouthchoir.com/#choir',
-      sameAs,
-    }
-  }, [
-    siteSettings.instagram_url,
-    siteSettings.youtube_url,
-  ])
+  const choirSocialStructuredData = useMemo(
+    () => choirChannelData(siteSettings.youtube_url, siteSettings.instagram_url),
+    [siteSettings.youtube_url, siteSettings.instagram_url],
+  )
 
   return (
     <>

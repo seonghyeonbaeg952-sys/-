@@ -5,6 +5,7 @@ import { SiteCopy } from '../site-editor/SiteCopy'
 import { useEffect, useId, useMemo, useState } from 'react'
 
 import { HOME_DESKTOP_HERO_IMAGE_SIZES, HOME_DESKTOP_HERO_IMAGE_TRANSFORM, HOME_HERO_REFERENCE_COPY } from '../../constants/homeHeroReference'
+import { choirName } from '../../lib/publicSearch'
 import type { HeroSlide } from '../../types/content'
 import { Button } from '../common/Button'
 import { Container } from '../common/Container'
@@ -498,7 +499,7 @@ export function HomeHeroSlideshow({
       <Container className="home-hero-layout relative z-20">
         <div className="home-hero-copy min-w-0">
           {posterOnly ? (
-            <h1 className="sr-only">{heroImageAlt(renderedSlides[displayedIndex], language)}</h1>
+            <h1 className="sr-only">{choirName[language]}</h1>
           ) : (
             <>
               <Reveal delayMs={0}>
@@ -506,8 +507,9 @@ export function HomeHeroSlideshow({
               </Reveal>
               <Reveal delayMs={80}>
                 <h1 className="type-hero-title home-hero-title-en max-w-[12ch] text-bg-warm-white">
+                  <span className="sr-only">{choirName[language]}</span>
                   {HOME_HERO_REFERENCE_COPY.titleLines.map((line) => (
-                    <span className="block" key={line}>
+                    <span className="block" key={line} aria-hidden="true">
                       {renderHeroTitleLine(line)}
                     </span>
                   ))}

@@ -152,6 +152,18 @@ test('the shared performance caption also fits a group portrait and is announced
   }
 })
 
+test('photos and recruitment posters share one localized page heading', () => {
+  for (const [language, name] of [['ko', '서울모테트청소년합창단'], ['en', 'Seoul Motet Youth Choir']]) {
+    for (const slide of [firstSlide, poster]) {
+      const html = render(390, [slide], { language })
+      const headings = [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)]
+      assert.equal(headings.length, 1)
+      assert.ok(headings[0][1].includes(name))
+      assert.ok(!headings[0][1].includes(slide.image_alt))
+    }
+  }
+})
+
 test('the hero shows its main wordmark and accent rule without a duplicate eyebrow', () => {
   for (const language of ['ko', 'en']) {
     const html = render(1440, [firstSlide], { language })

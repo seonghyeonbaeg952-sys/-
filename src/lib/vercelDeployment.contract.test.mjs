@@ -112,6 +112,18 @@ test('the sitemap and public HTML expose the same eight landing pages without Ja
   assert.equal(descriptions.size, indexable.length)
 })
 
+test('the CMS associates verified channel domains with the same choir without share codes', async () => {
+  const { choirChannelData } = await import('./publicSearch.ts')
+  const data = choirChannelData('https://www.youtube.com/@example?si=test', 'https://www.instagram.com/example/?igsh=test')
+  assert.equal(data['@type'], 'Organization')
+  assert.equal(data['@id'], origin + '/#choir')
+  assert.equal(data.url, origin + '/')
+  assert.equal(data.name, '서울모테트청소년합창단')
+  assert.deepEqual(data.sameAs, ['https://www.youtube.com/@example', 'https://www.instagram.com/example/'])
+  assert.equal(choirChannelData('https://youtube.com.example.org/name', 'not a URL'), undefined)
+  assert.deepEqual(choirChannelData('', 'https://instagram.com/choir').sameAs, ['https://instagram.com/choir'])
+})
+
 test('the initial HTML identifies the official website and its publisher to search engines', () => {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
   const origin = 'https://seoulmotetyouthchoir.com/'

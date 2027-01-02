@@ -1,17 +1,17 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
-import { homeSearchDescription, publicSearchOrigin, publicSearchPaths, type PublicSearchPath } from '../src/lib/publicSearch.ts'
+import { choirName, homeSearchDescription, publicSearchOrigin, publicSearchPaths, type PublicSearchPath } from '../src/lib/publicSearch.ts'
 
 // The initial document must stand on its own when the module graph cannot load.
 // Keep this copy independent of private CMS data and time-sensitive announcements.
-const siteName = '서울모테트청소년합창단'
+const siteName = choirName.ko
 const pages: Record<PublicSearchPath, { label: string; description: string; heading: string; body: string }> = {
   '/': {
     label: '홈',
     description: homeSearchDescription,
     heading: '연습과 무대',
-    body: '청소년과 대학생이 정기 연습에서 발성과 악보 읽기를 배우고, 서로 다른 성부의 소리를 들으며 합창곡을 익힙니다. 서울모테트음악재단과 함께 교회음악과 클래식 합창곡을 무대에 올리고 국내외 연주자들과 교류합니다.',
+    body: '서울모테트청소년합창단은 2014년 서울모테트음악재단이 창단한 청소년 합창단입니다. 청소년과 대학생이 정기 연습에서 발성과 악보 읽기를 배우고, 정기연주회와 국내외 교류 무대에서 교회음악과 클래식 합창곡을 노래합니다.',
   },
   '/spirit': {
     label: '합창단 정신',
@@ -71,7 +71,7 @@ export function publicDocument(template: string, path: PublicSearchPath) {
   ).join('\n')
   const content = `<div id="root">
     <main class="public-intro">
-      <p>${path === '/' ? 'Seoul Motet Youth Choir' : siteName}</p>
+      <p>${path === '/' ? choirName.en : siteName}</p>
       <h1>${path === '/' ? siteName : page.label}</h1>
       <p>${page.description}</p>
       <h2>${page.heading}</h2>
