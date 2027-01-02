@@ -13,17 +13,43 @@ export function getGalleryCategoryLabel(category: string) {
   return Object.hasOwn(categoryLabels, value) ? categoryLabels[value] : value || '아카이브'
 }
 
-export function getGalleryView(data: PublicGalleryData, category: string, collection = '') {
+type Poster = PublicGalleryData['posters'][number]
+
+/** Dates and concert links are shared across languages, unlike the poster titles. */
+export function getPosterSections(posters: readonly Poster[]) {
+  const concerts: Poster[] = []
+  const notices: Poster[] = []
+  for (const poster of posters) {
+    if (!poster.is_visible) continue
+    if (poster.concert_date || poster.concert_id) concerts.push(poster)
+    else notices.push(poster)
+  }
+  concerts.sort((a, b) => (b.concert_date ?? '').localeCompare(a.concert_date ?? ''))
+  return [
+    { kind: 'concerts', posters: concerts },
+    { kind: 'notices', posters: notices },
+  ].filter(section => section.posters.length > 0)
+}
+
+export function getGalleryView(data: PublicGalleryData, category: string, collection = '', legacyLabel?: (source: string) => string) {
   // Defense in depth; server queries and RLS remain the source of public access.
   const allImages = data.images.filter(item => item.is_visible)
   const collections = Array.from(new Set(allImages.map(item => item.parent_category).filter((value): value is string => Boolean(value))))
+  // Earlier English pages wrote the translated label into the shared URL.
+  // Prefer exact CMS keys and never guess between two matching translations.
+  if (collection && legacyLabel && !collections.includes(collection)) {
+    const matches = collections.filter(name => legacyLabel(name) === collection)
+    if (matches.length === 1) collection = matches[0]
+  }
   const collectionImages = collection ? allImages.filter(item => item.parent_category === collection) : allImages
   const allAlbums = getPhotoAlbums(collectionImages)
+  const posterSections = getPosterSections(data.posters)
   const albums = category === 'all' ? allAlbums
     : category.startsWith('album:') ? allAlbums.filter(album => album.value === category)
     : getPhotoAlbums(collectionImages.filter(item => item.category === category))
   return {
     allImages,
+    collection,
     collections,
     allAlbums,
     albums,
@@ -33,7 +59,8 @@ export function getGalleryView(data: PublicGalleryData, category: string, collec
     categories: Array.from(new Set(collectionImages.map(item => item.category)))
       .map(value => ({ value, label: getGalleryCategoryLabel(value) })),
     videos: data.videos.filter(item => item.is_visible),
-    posters: data.posters.filter(item => item.is_visible),
+    posterSections,
+    posters: posterSections.flatMap(section => section.posters),
   }
 }
 
@@ -44,8 +71,12 @@ function namedAlbumKey(photo: Photo, name: string) {
   return JSON.stringify([photo.parent_category || photo.category, 'album', name])
 }
 
+function sourceTitle(photo: Photo) {
+  return (photo.album_source_title ?? photo.title).trim()
+}
+
 function photoAlbumKey(photo: Photo) {
-  const title = photo.title.trim()
+  const title = sourceTitle(photo)
   const scope = [photo.parent_category, photo.category]
   if (photo.album_name) return namedAlbumKey(photo, photo.album_name)
   if (photo.concert_id) return JSON.stringify([...scope, 'concert', photo.concert_id])
@@ -60,8 +91,8 @@ export function getPhotoAlbums(images: readonly Photo[]) {
   const named = new Set(images.filter(photo => photo.album_name).map(photoAlbumKey))
   const aliases = new Map<string, string | null>()
   for (const photo of images) {
-    if (photo.album_name || !photo.title.trim()) continue
-    const name = namedAlbumKey(photo, photo.title.trim())
+    if (photo.album_name || !sourceTitle(photo)) continue
+    const name = namedAlbumKey(photo, sourceTitle(photo))
     if (!named.has(name)) continue
     const legacy = photoAlbumKey(photo)
     aliases.set(name, aliases.has(name) && aliases.get(name) !== legacy ? null : legacy)
@@ -76,12 +107,16 @@ export function getPhotoAlbums(images: readonly Photo[]) {
   }
   return Array.from(groups, ([groupKey, photos]) => {
     const first = photos[0]
+    // The CMS translates individual titles, not grouping metadata. Only use
+    // a translated title as the heading if its original names the album.
+    const original = first.album_name || sourceTitle(first)
+    const localized = photos.find(photo => sourceTitle(photo) === original && photo.title.trim() !== original)
     const previews = photos.slice(0, collageSize)
     return {
       // CMS filters identify the group even if the first photo is moved.
       groupKey,
       value: `album:${first.id}`,
-      title: first.album_name || first.title.trim() || getGalleryCategoryLabel(first.category),
+      title: localized?.title.trim() || original || getGalleryCategoryLabel(first.category),
       date: photos.every(photo => photo.taken_at === first.taken_at) ? first.taken_at : undefined,
       photos,
       previews,

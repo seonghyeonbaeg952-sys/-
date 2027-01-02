@@ -5,6 +5,14 @@ import { createServer } from 'vite'
 const vite = await createServer({ configFile: false, appType: 'custom', logLevel: 'silent', server: { middlewareMode: true } })
 after(() => vite.close())
 const model = await vite.ssrLoadModule('/src/components/join/joinApplicationModel.ts')
+test('English membership enquiries and paper-form errors use complete English messages', async () => {
+  const { translateEnglish } = await vite.ssrLoadModule('/src/features/sample-language/englishRegistry.ts')
+  const enquiry = translateEnglish('서울모테트음악재단에 입단 문의하기', 'join.foundationInquiry')
+  assert.match(enquiry, /Seoul Motet Music Foundation/)
+  assert.doesNotMatch(enquiry, /[가-힣]/)
+  assert.match(translateEnglish('추가 작성 항목의 내용을 확인해 주세요.'), /check the additional fields/)
+})
+
 const requiredPaperFields = {
   telephone: '02-123-4567', address: '예시 주소', email: 'sample@example.invalid', parentOccupation: '예시 직업',
   elementary: '예시 초등학교', middle: '예시 중학교', high: '예시 고등학교', awards: '해당 없음',

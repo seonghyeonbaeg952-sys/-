@@ -276,6 +276,8 @@ export interface GalleryImage {
   category: GalleryCategory
   parent_category?: string
   album_name?: string
+  /** Untranslated title used to group legacy rows with later uploads. */
+  album_source_title?: string
   concert_id?: string
   description: string
   image_url: string

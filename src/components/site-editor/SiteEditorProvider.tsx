@@ -267,7 +267,15 @@ export function SiteEditorProvider({ children }: { children: ReactNode }) {
     }
   }, [isPreview, navigate, nonce, page, sample.isSample])
 
-  if (!page) return children
+  // Privacy and not-found routes share public navigation without an editor canvas.
+  if (!page) {
+    if (!isEnglish) return children
+    return (
+      <SampleLanguageContext value={languageContext}>
+        <SiteEditorContext value={context}>{children}</SiteEditorContext>
+      </SampleLanguageContext>
+    )
+  }
 
   const publicationLoading = !isPreview && (sourceRead.attempt < 0 || (isEnglish && (englishRead.attempt < 0 || sample.contentLoading)))
 

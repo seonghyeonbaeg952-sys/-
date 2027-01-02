@@ -98,6 +98,23 @@ test('a standalone poster preserves both sources, one accessible link and no bra
   assert.equal((html.match(/<a /g) ?? []).length, 1)
 })
 
+test('the English recruitment poster uses artwork for both orientations without replacing CMS art', () => {
+  const base = '/images/hero/smyc-recruitment-2027-duet'
+  const duet = { ...poster, image_url: base + '.png', mobile_image_url: base + '-mobile.png' }
+  const english = slide => render(390, [slide], { language: 'en' })
+  const ko = render(1440, [duet])
+  assert.ok(ko.includes('src="' + base + '.png"'))
+  assert.ok(ko.includes('srcSet="' + base + '-mobile.png"'))
+  const en = english(duet)
+  assert.ok(en.includes('src="' + base + '-en.svg"'))
+  assert.ok(en.includes('srcSet="' + base + '-en-mobile.svg"'))
+  assert.doesNotMatch(en, /duet(-mobile)?\.png/)
+  const custom = english({ ...duet, image_url: originalUrl, mobile_image_url: undefined })
+  assert.ok(custom.includes('src="' + originalUrl + '"'))
+  assert.doesNotMatch(custom, /duet|<source/)
+  assert.ok(english({ ...duet, mobile_image_url: '/images/custom.png' }).includes('srcSet="/images/custom.png"'))
+})
+
 test('poster controls remain available, hidden slides and unsafe links stay out of the DOM', () => {
   const html = render(1440, [
     { ...poster, poster_href: 'javascript:alert(1)', mobile_image_url: null },

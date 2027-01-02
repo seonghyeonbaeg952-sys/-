@@ -217,6 +217,17 @@ test('public copy defaults keep literal whitespace and inline markup without add
   try { await h.settle(); assert.equal(h.markup(), '<p>앞 원문 뒤</p>') } finally { h.destroy() }
 })
 
+test('English privacy and missing pages translate shared copy without an editor canvas', async () => {
+  const { translateEnglish } = await vite.ssrLoadModule('/src/features/sample-language/englishRegistry.ts')
+  const value = { ...englishContext, translate: translateEnglish }
+  for (const path of ['/privacy?lang=en', '/missing-page?lang=en']) {
+    const child = React.createElement(SiteCopy, { page: 'common', id: 'common.fixed.NotFoundPage.031cc1a110', fallback: '페이지를 찾을 수 없습니다' })
+    const html = renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: [path] },
+      React.createElement(SampleLanguageContext, { value }, React.createElement(SiteEditorProvider, null, child))))
+    assert.equal(html, 'Page Not Found')
+  }
+})
+
 test('administrator routes remain independent of all public editor presentation', () => {
   const child = React.createElement('main', null, '관리자')
   assert.equal(renderToStaticMarkup(React.createElement(MemoryRouter, { initialEntries: ['/admin'] }, React.createElement(SiteEditorProvider, null, child))), '<main>관리자</main>')

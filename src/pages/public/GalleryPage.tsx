@@ -1,4 +1,5 @@
 import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
+import { translateEnglish } from '../../features/sample-language/englishRegistry'
 import { workflowCopy, workflowDate, workflowTextLanguage } from '../../components/common/workflowCopy'
 import { EditableLayout } from '../../components/site-editor/EditableLayout'
 import { FormattedCopy } from '../../components/site-editor/FormattedCopy'
@@ -62,29 +63,28 @@ function MediaFigure({ item, photoNumber, remaining = 0, priority = false, onOpe
           fallbackVariant={poster ? 'poster' : 'gallery'}
           objectFit="contain"
           priority={priority}
-          sizes={poster ? '(min-width: 1200px) 408px, (min-width: 640px) 44vw, calc(100vw - 48px)' : '(min-width: 1440px) 304px, (min-width: 900px) 24vw, 50vw'}
+          sizes={poster ? '(min-width: 1440px) 320px, (min-width: 1100px) 24vw, (min-width: 700px) 32vw, 48vw' : '(min-width: 1440px) 304px, (min-width: 900px) 24vw, 50vw'}
           src={item.image_url}
           transform={{ quality: 84, resize: 'contain', width: 980, widths: [420, 760, 980, 1600] }}
         />
         {remaining > 0 && (
           <span className="gallery-journal__more" aria-hidden="true">+{remaining}</span>
         )}
-        {poster && <>
-          <span className="gallery-journal__category"><FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.6386eae70b" text={copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}>{copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}</FormattedCopy></span>
-          <span className="gallery-journal__media-title" lang={workflowTextLanguage(item.title, english)}>{item.title}</span>
-          {date && <span className="gallery-journal__date">{workflowDate(date, formatKoreanDate(date), english, true)}</span>}
-        </>}
-        <span className="gallery-journal__media-action">
-          <span className="gallery-journal__action-text">
-            {!english && (poster ? <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.6386eae70b" text={copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}>{copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}</FormattedCopy> : <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.1f872b5045" text={copyText("gallery", "gallery.fixed.GalleryPage.1f872b5045", "사진")}>{copyText("gallery", "gallery.fixed.GalleryPage.1f872b5045", "사진")}</FormattedCopy>)}
-            <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.f62132629c" text={copyText("gallery", "gallery.fixed.GalleryPage.f62132629c", " 크게 보기 ")}>{copyText("gallery", "gallery.fixed.GalleryPage.f62132629c", " 크게 보기 ")}</FormattedCopy>
-          </span>
-          <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M2 10h15m-6-6 6 6-6 6" />
-          </svg>
-        </span>
+        {poster && <PosterCaption title={item.title} date={date} english={english} />}
       </button>
     </article>
+  )
+}
+
+function PosterCaption({ title, date, english }: { title: string; date?: string; english: boolean }) {
+  const [name, ...rest] = title.split(' · ')
+  const subtitle = rest.join(' · ')
+  return (
+    <span className="gallery-journal__poster-caption" lang={workflowTextLanguage(title, english)}>
+      <span className="gallery-journal__media-title">{name}</span>
+      {date && <time dateTime={date}>{workflowDate(date, date.replaceAll('-', '. '), english)}</time>}
+      {subtitle && <span className="gallery-journal__poster-subtitle">{subtitle}</span>}
+    </span>
   )
 }
 
@@ -172,14 +172,20 @@ export function GalleryPage() {
   const galleryData = useGalleryData()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { tab, category, collection = '', mediaId } = readGalleryLocation(searchParams)
-  const view = useMemo(() => getGalleryView(galleryData.data, category, collection), [galleryData.data, category, collection])
+  const { tab, category, collection: requestedCollection = '', mediaId } = readGalleryLocation(searchParams)
+  const view = useMemo(() => getGalleryView(galleryData.data, category, requestedCollection, translateEnglish), [galleryData.data, category, requestedCollection])
+  const { collection } = view
   const openedFromList = useRef<string | null>(null)
   const album = tab === 'photos' && mediaId
     ? view.albums.find(group => group.photos.some(photo => photo.id === mediaId))
     : undefined
   const photos = album?.photos ?? view.images
-  const items = tab === 'photos' ? photos : tab === 'videos' ? view.videos : view.posters
+  const selectedGroup = view.posterSections.find(group => group.kind === searchParams.get('posterGroup'))
+  const posters = selectedGroup?.posters ?? view.posters
+  const posterLabel = (kind: string) => kind === 'concerts'
+    ? (english ? 'Concerts' : '공연')
+    : (english ? 'Auditions & Notices' : '단원 모집·안내')
+  const items = tab === 'photos' ? photos : tab === 'videos' ? view.videos : posters
   const selectedItem = items.find(item => item.id === mediaId)
   const selectedIndex = items.findIndex(item => item.id === mediaId)
   const selectedIsPlayable = selectedItem && ('video_url' in selectedItem ? Boolean(getGalleryVideoLinks(selectedItem.video_url)) : true)
@@ -193,7 +199,7 @@ export function GalleryPage() {
     })),
   ]
   if (category !== 'all' && !categoryOptions.some(option => option.value === category)) {
-    const missingLabel = category.startsWith('album:') ? translate('사진 앨범') : getGalleryCategoryLabel(category)
+    const missingLabel = translate(category.startsWith('album:') ? '사진 앨범' : getGalleryCategoryLabel(category))
     categoryOptions.push({ value: category, label: missingLabel + copyText('gallery', 'gallery.options.noResultsSuffix', ' (결과 없음)') })
   }
 
@@ -241,6 +247,13 @@ export function GalleryPage() {
     setSearchParams(updateGallerySearch(searchParams, { category: value, mediaId: null }), { preventScrollReset: true })
   }
 
+  function changePosterGroup(kind: string) {
+    const next = updateGallerySearch(searchParams, { mediaId: null })
+    if (kind) next.set('posterGroup', kind)
+    else next.delete('posterGroup')
+    setSearchParams(next, { preventScrollReset: true })
+  }
+
   function changeCollection(value: string) {
     if (collection === value && category === 'all' && !mediaId) return
     setSearchParams(updateGallerySearch(searchParams, { collection: value }), { preventScrollReset: true })
@@ -266,18 +279,48 @@ export function GalleryPage() {
           <p className="gallery-journal__eyebrow">{<FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.f34c03131f" text={copyText("gallery", "gallery.fixed.GalleryPage.f34c03131f", "SEOUL MOTET YOUTH CHOIR")}>{copyText("gallery", "gallery.fixed.GalleryPage.f34c03131f", "SEOUL MOTET YOUTH CHOIR")}</FormattedCopy>}</p>
           <div className="gallery-journal__intro-row">
             <EditableLayout id="gallery.intro.title"><h1>{<FormattedCopy page="gallery" id="gallery.title" text={t('title')}>{t('title')}</FormattedCopy>}</h1></EditableLayout>
-            <EditableLayout id="gallery.intro.description"><p className="gallery-journal__description"><FormattedCopy page="gallery" id="gallery.description" text={t('description')} lineBreaks><CopyLines text={t('description')} /></FormattedCopy></p></EditableLayout>
+            <EditableLayout id="gallery.intro.description">
+              <p className="gallery-journal__description">
+                {tab === 'posters'
+                  ? <FormattedCopy page="gallery" id="gallery.posterDescription" text={t('posterDescription')} lineBreaks><CopyLines text={t('posterDescription')} /></FormattedCopy>
+                  : <FormattedCopy page="gallery" id="gallery.description" text={t('description')} lineBreaks><CopyLines text={t('description')} /></FormattedCopy>}
+              </p>
+            </EditableLayout>
           </div>
         </header>
 
         <div className="gallery-journal__controls">
           <AnimatedSectionTabs activeValue={tab} ariaLabel={copyText("gallery", "gallery.fixed.GalleryPage.07cccb114c", "갤러리 자료")} className="gallery-journal__tabs" onChange={changeTab} tabs={tabs.map(item => ({ ...item, label: t(item.value) }))} />
-          <div className="gallery-journal__filter-row">
-            {tab === 'photos' ? (
-              <FilterSelect className="gallery-journal__select" label={translate('사진 앨범')} onChange={changeCategory} options={categoryOptions} value={category} />
-            ) : <span className="gallery-journal__collection-label">{<FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.5e1c40e141" text={copyText("gallery", "gallery.fixed.GalleryPage.5e1c40e141", "전체 ")}>{copyText("gallery", "gallery.fixed.GalleryPage.5e1c40e141", "전체 ")}</FormattedCopy>}{tab === 'videos' ? <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.be562142ef" text={copyText("gallery", "gallery.fixed.GalleryPage.be562142ef", "영상")}>{copyText("gallery", "gallery.fixed.GalleryPage.be562142ef", "영상")}</FormattedCopy> : <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.6386eae70b" text={copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}>{copyText("gallery", "gallery.fixed.GalleryPage.6386eae70b", "포스터")}</FormattedCopy>}</span>}
-            <p className="gallery-journal__hint">{tab === 'videos' ? <FormattedCopy page="gallery" id="gallery.videoHint" text={t('videoHint')}>{t('videoHint')}</FormattedCopy> : tab === 'posters' ? <FormattedCopy page="gallery" id="gallery.posterHint" text={t('posterHint')}>{t('posterHint')}</FormattedCopy> : <FormattedCopy page="gallery" id="gallery.photoHint" text={t('photoHint')}>{t('photoHint')}</FormattedCopy>}</p>
-          </div>
+          {tab === 'posters' ? (
+            <div className="gallery-journal__collections gallery-journal__poster-filters" role="group" aria-label={t('posterTitle')}>
+              {view.posterSections.length > 1 && ['', ...view.posterSections.map(group => group.kind)].map(kind => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-controls="gallery-panel-posters"
+                  aria-pressed={(selectedGroup?.kind ?? '') === kind}
+                  onClick={() => changePosterGroup(kind)}
+                >
+                  {kind ? posterLabel(kind) : (english ? 'All' : '전체')}
+                </button>
+              ))}
+              <span className="sr-only">{t('posterHint')}</span>
+            </div>
+          ) : (
+            <div className="gallery-journal__filter-row">
+              {tab === 'photos' ? (
+                <FilterSelect className="gallery-journal__select" label={translate('사진 앨범')} onChange={changeCategory} options={categoryOptions} value={category} />
+              ) : (
+                <span className="gallery-journal__collection-label">
+                  <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.5e1c40e141" text={copyText('gallery', 'gallery.fixed.GalleryPage.5e1c40e141', '전체 ')} />
+                  <FormattedCopy page="gallery" id="gallery.fixed.GalleryPage.be562142ef" text={copyText('gallery', 'gallery.fixed.GalleryPage.be562142ef', '영상')} />
+                </span>
+              )}
+              <p className="gallery-journal__hint">
+                {tab === 'videos' ? <FormattedCopy page="gallery" id="gallery.videoHint" text={t('videoHint')} /> : <FormattedCopy page="gallery" id="gallery.photoHint" text={t('photoHint')} />}
+              </p>
+            </div>
+          )}
         </div>
 
         {tab === 'photos' && (view.collections.length > 0 || collection) && (
@@ -290,7 +333,7 @@ export function GalleryPage() {
                 aria-controls="gallery-panel-photos"
                 onClick={() => changeCollection(value)}
               >
-                {value ? translate(value) : copyText('gallery', 'gallery.options.all', '전체 분류')}
+                {value ? translate(value, `gallery.collection.${value}`) : copyText('gallery', 'gallery.options.all', '전체 분류')}
               </button>
             ))}
           </div>
@@ -343,15 +386,21 @@ export function GalleryPage() {
             </div>
           ) : null}
           {tab === 'posters' && view.posters.length > 0 ? (
-            <div className="gallery-journal__posters">
-              <div className="gallery-journal__poster-grid">
-                {view.posters.map(item => <MediaFigure item={item} key={item.id} onOpen={openMedia} />)}
-              </div>
-              <aside className="gallery-journal__poster-note">
-                <h2>{<FormattedCopy page="gallery" id="gallery.posterTitle" text={t('posterTitle')}>{t('posterTitle')}</FormattedCopy>}</h2>
-                <p><FormattedCopy page="gallery" id="gallery.posterDescription" text={t('posterDescription')} lineBreaks><CopyLines text={t('posterDescription')} /></FormattedCopy></p>
-              </aside>
-            </div>
+            <section className="gallery-journal__posters" aria-label={t('posterTitle')}>
+              {(selectedGroup ? [selectedGroup] : view.posterSections).map(({ kind, posters }, sectionIndex) => (
+                <section key={kind} aria-labelledby={`poster-heading-${kind}`}>
+                  <h2 id={`poster-heading-${kind}`} className="gallery-journal__poster-heading">
+                    {posterLabel(kind)}
+                    <span>{posters.length}</span>
+                  </h2>
+                  <div className="gallery-journal__poster-grid">
+                    {posters.map((item, index) => (
+                      <MediaFigure item={item} key={item.id} priority={sectionIndex === 0 && index < 2} onOpen={openMedia} />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </section>
           ) : null}
         </section>
       </div>
@@ -363,7 +412,7 @@ export function GalleryPage() {
           onClose={closeDetail}
           onMove={moveMedia}
           onSelect={selectMedia}
-          thumbnails={tab === 'photos' ? photos : tab === 'posters' ? view.posters : undefined}
+          thumbnails={tab === 'photos' ? photos : tab === 'posters' ? posters : undefined}
         />
       ) : null}
     </div>

@@ -801,6 +801,7 @@ export function mapGalleryImage(row: GalleryRow): GalleryImage {
     parent_category: getGalleryCollection(parent, label, row.title),
     // The CMS category is free text. Preserve named collections alongside the standard filters.
     album_name: label && (parent || label !== category) ? label : undefined,
+    album_source_title: nullableString(row.title, '갤러리 이미지'),
     concert_id: row.related_concert_id ?? undefined,
     created_at: row.created_at ?? '',
     description: nullableString(row.description),

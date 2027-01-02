@@ -338,3 +338,69 @@ body:has(> .popup-notice-dialog .popup-notice--poster) {
     --poster-limit: 26vw;
   }
 }
+
+/* The English notice is live text. Reserve room for the handle and links even
+   when the artwork's original portrait dimensions would make the text tiny. */
+.popup-notice-dialog:has(.popup-auditions) {
+  --poster-width: min(26rem, calc(100vw - 32px));
+  overflow: auto;
+  max-height: calc(100svh - var(--poster-top) - 16px - env(safe-area-inset-bottom));
+}
+.popup-auditions {
+  --inset: clamp(18px, 5vw, 26px);
+  font: 400 clamp(14px, 1.1vw, 16px)/1.46 var(--font-heading-kr, Georgia, serif);
+  color: #302328;
+  background: #fff9ef;
+  word-break: normal;
+  text-wrap: pretty;
+}
+.popup-auditions header {
+  position: relative;
+  padding: 1.5em var(--inset) 1.3em;
+  background: #631d38;
+  color: #ffeccf;
+}
+.popup-auditions header .popup-notice__image-link:focus-visible { outline-color: #ffeccf; }
+.popup-auditions header p:first-child {
+  color: #ff9988;
+  margin-right: 26px;
+  font-weight: 600;
+}
+.popup-auditions h2 {
+  font-size: 2.3em;
+  font-weight: 600;
+  letter-spacing: -.04em;
+  line-height: 1.07;
+  margin: .35em 0;
+}
+.popup-auditions__programme { padding: 1.25em var(--inset); }
+.popup-auditions dl {
+  display: grid;
+  grid-template-columns: 6.1em 1fr;
+  gap: .65em .8em;
+  margin-block: 1em;
+  padding-block: 1em;
+  border-block: 1px solid #decdbc;
+}
+.popup-auditions :is(h3,dt) { color: #631d38; font-weight: 700; }
+.popup-auditions h3 { font-size: 1.08em; margin-bottom: .28em; }
+.popup-notice-dialog .popup-notice:has(.popup-auditions) {
+  & .popup-notice__actions {
+    position: sticky;
+    bottom: 0;
+    background: #fff9ef;
+    border-top: 1px solid #decdbc;
+    grid-template-columns: 1fr auto;
+  }
+  & .popup-notice__actions :is(button, a.motion-button) {
+    margin: 0;
+    min-height: 44px;
+    padding: 6px 14px;
+    font-size: 14px;
+    background-clip: border-box;
+  }
+  & .popup-notice__actions a.motion-button { background: #631d38; color: #ffeccf; }
+  & .popup-notice__actions a.motion-button:hover { background: #431428; }
+  & .popup-notice__bar { background: #631d38; color: #ffeccf; }
+  & .popup-notice__close span { background: transparent; }
+}

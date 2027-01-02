@@ -15,6 +15,7 @@ const workflowHelpers = await vite.ssrLoadModule('/src/components/common/workflo
 const sampleSubmission = await vite.ssrLoadModule('/src/lib/sampleSubmissionGuard.ts')
 const contactFormModel = await vite.ssrLoadModule('/src/components/contact/contactFormModel.ts')
 const { translateEnglish } = await vite.ssrLoadModule('/src/features/sample-language/englishRegistry.ts')
+const { publicLanguageHref } = await vite.ssrLoadModule('/src/features/sample-language/sampleLanguageModel.ts')
 
 const require = createRequire(import.meta.url)
 const intakeModule = ts.transpileModule(await readFile(new URL('../../lib/intakeModel.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
@@ -55,7 +56,10 @@ async function loadForm(overrides = {}, submit = async () => ({ data: true, erro
     '../../lib/publicData': { createSupportPledge: async (payload, requestId, settingsId) => { writes.push(payload); requests.push({ requestId, settingsId }); return submit(payload) } },
     '../../lib/intakeModel': intakeModel,
     '../../lib/sampleSubmissionGuard': sampleSubmission,
-    '../../features/sample-language/useSampleLanguage': { useSampleLanguage: () => ({ isSample: languageState.enabled, ...languageState, translate }) },
+    '../../features/sample-language/useSampleLanguage': { useSampleLanguage: () => ({
+      isSample: languageState.enabled, ...languageState, translate,
+      href: path => publicLanguageHref(path, languageState.language, languageState.isSample ?? languageState.enabled),
+    }) },
     '../../features/sample-language/SampleDateInput': { SampleDateInput: 'sample-date-input' },
     '../common/workflowCopy': workflowHelpers,
     './contactFormModel': contactFormModel,
@@ -240,6 +244,28 @@ test('original CMS text, all input fields, privacy agreement and signature remai
   assert.ok(form.text(print).includes('개인정보 수집 및 이용에 동의합니다.'))
   const fullAccount = await loadForm({ bank_account_holder: '원본 예금주' })
   for (const value of ['fixture-only-account', '테스트은행', '원본 예금주', '계좌 안내 원문']) assert.ok(fullAccount.text().includes(value), value)
+})
+
+test('the support pledge back link keeps the selected language and site', async () => {
+  for (const [language, isSample, expected] of [
+    ['ko', false, '/contact'], ['en', false, '/contact?lang=en'], ['en', true, '/sample/contact?lang=en'],
+  ]) {
+    const form = await loadForm({}, undefined, {}, { enabled: true, language, isSample })
+    const link = form.find(node => node.props?.className === 'support-pledge__back')[0]
+    assert.equal(link.props.href, expected)
+  }
+})
+
+test('English pledge translates a known bank label only, preserving account details in the form and review', async () => {
+  const form = await loadForm({ bank_name: '신한', bank_account_holder: 'fixture-holder' }, undefined, {}, { enabled: true, language: 'en' })
+  assert.equal(translateEnglish('신한'), '신한')
+  for (const panelName of ['support-pledge__bank', 'support-pledge__review']) {
+    if (panelName === 'support-pledge__review') { fillRequired(form); await form.submitForm() }
+    const panel = form.find(node => node.props?.className?.split(' ').includes(panelName))[0]
+    assert.ok(panel)
+    for (const value of ['Shinhan Bank', 'fixture-only-account', 'fixture-holder']) assert.ok(form.text(panel).includes(value))
+  }
+  assert.equal(form.writes.length, 0)
 })
 
 const pendingBankNoteCases = [

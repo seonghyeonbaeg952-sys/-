@@ -215,7 +215,7 @@ export function SupportPledgeForm({
   siteSettings,
   onDirtyChange,
 }: SupportPledgeFormProps) {
-  const { enabled, isSample, language, translate } = useSampleLanguage()
+  const { enabled, isSample, language, translate, href } = useSampleLanguage()
   const english = enabled && language === 'en'
   const { copy: copyText } = useSiteEditor()
   const [initial, setInitial] = useState(() => getInitialValues(settings))
@@ -282,7 +282,8 @@ export function SupportPledgeForm({
       : settings.corporate_amounts
   }, [settings.corporate_amounts, settings.individual_amounts, values.memberType])
 
-  const bankName = normalizeSupportDisplayText(settings.bank_name)
+  const sourceBankName = normalizeSupportDisplayText(settings.bank_name)
+  const bankName = sourceBankName && translate(sourceBankName, 'contact.pledge.bankName')
   const bankAccountNumber = normalizeSupportDisplayText(
     settings.bank_account_number,
   )
@@ -688,7 +689,7 @@ export function SupportPledgeForm({
           <Button className="support-pledge__button" onClick={handlePrint} type="button" variant="secondary">
             {settings.print_button_label}
           </Button>
-          <a className="support-pledge__back" href="/contact">{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.4637af5f7d" text={copyText("contact", "contact.fixed.SupportPledgeForm.4637af5f7d", "후원·문의로 돌아가기 ")}>{copyText("contact", "contact.fixed.SupportPledgeForm.4637af5f7d", "후원·문의로 돌아가기 ")}</FormattedCopy>}<span aria-hidden="true">←</span></a>
+          <a className="support-pledge__back" href={href('/contact')}>{<FormattedCopy page="contact" id="contact.fixed.SupportPledgeForm.4637af5f7d" text={copyText("contact", "contact.fixed.SupportPledgeForm.4637af5f7d", "후원·문의로 돌아가기 ")}>{copyText("contact", "contact.fixed.SupportPledgeForm.4637af5f7d", "후원·문의로 돌아가기 ")}</FormattedCopy>}<span aria-hidden="true">←</span></a>
         </aside>
 
         <form className="support-pledge-print-area support-pledge__form" aria-describedby={submitError ? 'support-pledge-error' : undefined} onSubmit={handleSubmit} ref={printAreaRef}

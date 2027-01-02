@@ -23,6 +23,23 @@ const row = (id, changes = {}) => ({
   created_at: '2026-09-01T00:00:00Z', updated_at: '2026-09-01T00:00:00Z', ...changes,
 })
 
+test('posters separate concert dates from announcements and use the same order in the viewer', () => {
+  const posters = Object.freeze([
+    row('notice'),
+    row('earlier', { concert_date: '2019-08-31' }),
+    row('hidden', { is_visible: false }),
+    row('linked', { concert_id: 'concert' }),
+    row('latest', { concert_date: '2026-12-21' }),
+    row('notice-two'),
+  ])
+  const view = model.getGalleryView({ images: [], videos: [], posters }, 'all')
+  assert.deepEqual(view.posterSections.map(group => group.kind), ['concerts', 'notices'])
+  assert.deepEqual(view.posters.map(item => item.id), ['latest', 'earlier', 'linked', 'notice', 'notice-two'])
+  assert.equal(model.getAdjacentMediaId(view.posters, 'latest', 'next'), 'earlier')
+  assert.deepEqual(model.getPosterSections([row('notice')]).map(group => group.kind), ['notices'])
+  assert.deepEqual(model.getPosterSections([]), [])
+})
+
 test('public gallery keeps CMS order and excludes hidden media and hidden-only categories', () => {
   const data = {
     images: Object.freeze([row('second', { display_order: 2 }), row('first'), row('hidden', { is_visible: false, category: 'practice' })]),
@@ -178,4 +195,37 @@ test('changing the collection resets the previous album and photo while keeping 
   const next = model.updateGallerySearch(original, { collection: '정기연주회' })
   assert.deepEqual(model.readGalleryLocation(next), { tab: 'photos', category: 'all', collection: '정기연주회', mediaId: null })
   assert.equal(model.updateGallerySearch(next, { collection: '' }).toString(), 'lang=en&tab=photos')
+})
+
+test('CMS translation keeps title-only photos with their named album and its shared URL', () => {
+  const legacy = row('old', { parent_category: '수련회', category: 'archive', album_source_title: '2026 겨울수련회', title: 'Winter Retreat 2026' })
+  const recent = row('new', { ...legacy, id: 'new', album_name: '2026 겨울수련회', title: '2026 Winter Retreat' })
+  const photos = [legacy, recent]
+  const params = new URLSearchParams('lang=en&collection=수련회&category=album:old&media=new')
+  const { category, collection, mediaId } = model.readGalleryLocation(params)
+  const view = model.getGalleryView({ images: photos, videos: [], posters: [] }, category, collection)
+  assert.equal(view.allAlbums.length, 1)
+  assert.equal(view.albums[0].title, legacy.title)
+  assert.deepEqual(view.images, photos)
+  assert.equal(model.getAdjacentMediaId(view.images, mediaId, 'previous'), legacy.id)
+})
+
+test('an English album heading uses its translated CMS title without merging distinct Korean albums', () => {
+  const first = row('a', { album_name: '제2회 정기연주회', album_source_title: '제2회 정기연주회', title: 'Second Annual Concert' })
+  const second = row('b', { album_name: '다른 공연', album_source_title: '다른 공연', title: first.title })
+  const groups = model.getPhotoAlbums([first, second])
+  assert.deepEqual(groups.map(group => group.title), [first.title, second.title])
+  assert.deepEqual(groups.map(group => group.value), ['album:a', 'album:b'])
+  const caption = row('c', { album_name: '2025 Tour', album_source_title: '무대 인사', title: 'Curtain call' })
+  assert.equal(model.getPhotoAlbums([caption])[0].title, '2025 Tour')
+})
+
+test('legacy English collection URLs still resolve, without overriding exact or ambiguous CMS values', () => {
+  const data = { images: [row('a', { parent_category: '수련회' })], videos: [], posters: [] }
+  const english = () => 'Retreats'
+  assert.equal(model.getGalleryView(data, 'all', 'Retreats', english).collection, '수련회')
+  data.images.push(row('b', { parent_category: '수련 활동' }))
+  assert.deepEqual(model.getGalleryView(data, 'all', 'Retreats', english).images, [])
+  data.images.push(row('c', { parent_category: 'Retreats' }))
+  assert.deepEqual(model.getGalleryView(data, 'all', 'Retreats', english).images.map(p => p.id), ['c'])
 })

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSampleLanguage } from '../../features/sample-language/useSampleLanguage'
 import { getPopupLink } from '../../lib/popupNoticeLink'
 import type { HeroSlide } from '../../types/content'
 import { TransitionLink } from '../common/TransitionLink'
@@ -12,6 +13,8 @@ type Props = {
   onError: () => void
   onFocus: () => void
 }
+
+const recruitmentArt = '/images/hero/smyc-recruitment-2027-duet'
 
 // Extend a flat poster's paper colour into the unused space without stretching
 // the artwork. Third-party images without CORS keep the neutral background.
@@ -37,16 +40,22 @@ function matchPaper(image: HTMLImageElement) {
 }
 
 export function HomeHeroPoster({ slide, alt, interactive, priority, onError, onFocus }: Props) {
+  const { language } = useSampleLanguage()
   const [failedMobile, setFailedMobile] = useState('')
-  const mobile = slide.mobile_image_url?.trim()
+  // Only localise the bundled artwork. A CMS replacement already carries its own language.
+  const english = language === 'en' && slide.image_url === `${recruitmentArt}.png`
+  const desktop = english ? `${recruitmentArt}-en.svg` : slide.image_url
+  const portrait = slide.mobile_image_url?.trim()
+  const mobile = english && (!portrait || portrait === `${recruitmentArt}-mobile.png`)
+    ? `${recruitmentArt}-en-mobile.svg` : portrait
   const href = getPopupLink(slide.poster_href)
   const picture = (
     <picture>
       {mobile && mobile !== failedMobile && <source media="(orientation: portrait)" srcSet={mobile} />}
       <img
-        src={slide.image_url}
+        src={desktop}
         alt={alt}
-        crossOrigin={/^https:\/\/[a-z0-9-]+\.supabase\.co\//i.test(slide.image_url) ? 'anonymous' : undefined}
+        crossOrigin={/^https:\/\/[a-z0-9-]+\.supabase\.co\//i.test(desktop) ? 'anonymous' : undefined}
         decoding="async"
         fetchPriority={priority ? 'high' : 'auto'}
         onLoad={event => matchPaper(event.currentTarget)}

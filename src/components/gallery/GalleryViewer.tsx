@@ -3,7 +3,7 @@ import { workflowCopy, workflowDate, workflowTextLanguage } from '../common/work
 import { FormattedCopy } from '../site-editor/FormattedCopy'
 import { useSiteEditor } from '../site-editor/useSiteEditor'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { TransitionLink } from '../common/TransitionLink'
 import { GalleryImagePanel } from './GalleryImagePanel'
 import '../../styles/gallery-viewer.css'
 
@@ -149,7 +149,7 @@ export function GalleryViewer({ item, index, count, thumbnails, onSelect, onClos
           <div className="gallery-viewer__heading">
             <div className="gallery-viewer__caption">
               {'parent_category' in item && item.parent_category
-                ? translate(item.parent_category)
+                ? translate(item.parent_category, `gallery.collection.${item.parent_category}`)
                 : <FormattedCopy page="gallery" id={categoryKey} text={copyText('gallery', categoryKey, category)}>{copyText('gallery', categoryKey, category)}</FormattedCopy>}
               {date ? ` · ${workflowDate(date, formatKoreanDate(date), english, true)}` : ''}
             </div>
@@ -230,7 +230,7 @@ export function GalleryViewer({ item, index, count, thumbnails, onSelect, onClos
         {hasDetails && !focusMode && (
           <div className="gallery-viewer__details" key={item.id}>
             {description ? <p className="gallery-viewer__description" lang={workflowTextLanguage(description, english)}>{description}</p> : null}
-            {'concert_id' in item && item.concert_id ? <Link to={`/concerts/${encodeURIComponent(item.concert_id)}`}>{<FormattedCopy page="gallery" id="gallery.relatedConcert" text={t('relatedConcert')}>{t('relatedConcert')}</FormattedCopy>} <span aria-hidden="true">→</span></Link> : null}
+            {'concert_id' in item && item.concert_id ? <TransitionLink to={`/concerts/${encodeURIComponent(item.concert_id)}`}>{<FormattedCopy page="gallery" id="gallery.relatedConcert" text={t('relatedConcert')}>{t('relatedConcert')}</FormattedCopy>} <span aria-hidden="true">→</span></TransitionLink> : null}
             {video ? <a href={video.external} rel="noreferrer noopener" target="_blank">{<FormattedCopy page="gallery" id="gallery.youtube" text={t('youtube')}>{t('youtube')}</FormattedCopy>} <span aria-hidden="true">→</span></a> : null}
           </div>
         )}

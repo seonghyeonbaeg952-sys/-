@@ -49,6 +49,23 @@ test('translation reuse never crosses translator snapshots or suppresses immutab
   assert.equal(model.translateDisplayData({ styles: source, description: source }, firstTranslator).styles, source)
 })
 
+test('gallery collection links and album identity survive translated CMS titles', async () => {
+  const { applyEnglishContent } = await load('features/sample-language/sampleContentModel.ts')
+  const { getGalleryView } = await load('components/gallery/galleryViewModel.ts')
+  const name = '제1회 정기연주회'
+  const item = { id: nonce, category: 'archive', parent_category: '정기연주회', album_name: name, album_source_title: name, title: name, is_visible: true }
+  const original = { images: [item], videos: [], posters: [] }
+  const published = [{ resource: 'gallery', record_id: nonce, published: { title: '1st Annual Concert' } }]
+  const translated = model.translateDisplayData(applyEnglishContent(original, published, 'gallery'), t)
+  const selected = getGalleryView(translated, `album:${nonce}`, '정기연주회')
+  assert.deepEqual(selected.collections, ['정기연주회'])
+  assert.equal(selected.albums[0].title, '1st Annual Concert')
+  assert.equal(selected.albums[0].groupKey, getGalleryView(original, 'all').albums[0].groupKey)
+  assert.equal(selected.images[0].album_source_title, name)
+  assert.equal(t('정기연주회', 'gallery.collection.정기연주회'), 'Annual concerts')
+  assert.equal(t('공연', 'gallery.collection.공연'), 'Concerts')
+})
+
 test('published Spirit heading variants stay entirely English when Korean CMS wording changes', () => {
   assert.equal(t('음악을', 'spirit.faithSection.text1'), 'Our approach')
   assert.equal(t(' 대하는 태도가', 'spirit.faithSection.text2'), ' to music ')

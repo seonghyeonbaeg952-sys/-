@@ -23,15 +23,33 @@ const resources = (await compile('../../lib/noticeResources.ts'))()
 const { validateImageFile } = (await compile('../../lib/storage.ts'))({ './auth': {} })
 const loadField = await compile('./StagedImageField.tsx')
 const loadPreviews = await compile('./StagedImageFieldPreview.ts')
-const { PopupNoticePanel } = (await compile('../home/PopupNoticePanel.tsx'))({
+const popupLink = (await compile('../../lib/popupNoticeLink.ts'))({ './noticeResources': resources })
+const loadPopup = await compile('../home/PopupNoticePanel.tsx')
+const popupPanel = language => loadPopup({
   'react/jsx-runtime': jsx,
+  '../../features/sample-language/useSampleLanguage': { useSampleLanguage: () => ({ language }) },
   '../../lib/noticeResources': resources,
-  '../../lib/popupNoticeLink': (await compile('../../lib/popupNoticeLink.ts'))({ './noticeResources': resources }),
+  '../../lib/popupNoticeLink': popupLink,
   '../common/Button': { Button: 'Button' },
   '../common/OptimizedImage': { OptimizedImage: 'Image' },
   '../common/TransitionLink': { TransitionLink: 'TransitionLink' },
   '../site-editor/useSiteEditor': { useSiteEditor: () => ({ copy: (_page, _key, original) => original }) },
   './PopupNoticePanel.css': {},
+})
+const { PopupNoticePanel } = popupPanel('ko')
+
+test('only the live English 2027 poster gets the translated programme', () => {
+  const { PopupNoticePanel: english } = popupPanel('en')
+  const popup = { title: '2027 단원 모집', image_url: '/images/popups/smyc-recruitment-2027.png', button_label: '입단신청', button_href: '/join?section=contact#application' }
+  const onClose = () => {}
+  const live = english({ popup, onClose })
+  const programme = find(live, node => typeof node.type === 'function')
+  assert.equal(programme.props.title, '2027 Auditions')
+  assert.ok(find(live, node => node.props['aria-label'] === 'Move popup'))
+  assert.equal(find(live, node => node.type === 'Button').props.children, 'Apply now')
+  for (const version of [english({ popup }), PopupNoticePanel({ popup, onClose }), english({ popup: { ...popup, image_url: '/images/custom.png' }, onClose })]) {
+    assert.ok(find(version, node => node.type === 'Image'))
+  }
 })
 const loadForm = await compile('./AdminRecordForm.tsx')
 const uploaded = 'https://example.org/popups/published.png'

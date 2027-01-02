@@ -590,8 +590,10 @@ test('explicit album names survive a gallery move even when they match a legacy 
   }
   const { data } = await publicData.getPublicGalleryImages()
   assert.equal(data[0].album_name, undefined)
+  assert.equal(data[0].album_source_title, '겨울 공연')
   assert.equal(data[1].parent_category, '정기연주회')
   assert.equal(data[1].album_name, 'concert')
+  assert.equal(data[1].album_source_title, '다른 제목')
   assert.equal(data[1].title, '다른 제목')
 })
 
