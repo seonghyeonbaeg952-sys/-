@@ -120,8 +120,8 @@ export function getPhotoAlbums(images: readonly Photo[]) {
       date: photos.every(photo => photo.taken_at === first.taken_at) ? first.taken_at : undefined,
       photos,
       previews,
-      // The shaded tile itself is the first photo that opens under the count.
-      remaining: photos.length >= 4 ? photos.length - previews.length + 1 : 0,
+      // Only shade a tile when there are photos beyond the preview. Count that tile too.
+      remaining: photos.length > previews.length ? photos.length - previews.length + 1 : 0,
     }
   })
 }

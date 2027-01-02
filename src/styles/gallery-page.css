@@ -118,18 +118,19 @@
 .gallery-journal__photo-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  align-items: start;
+  grid-auto-rows: minmax(0, 1fr);
+  aspect-ratio: 9 / 5;
   gap: 2px;
-  background: white;
 }
-.gallery-journal__photo-grid > .gallery-journal__figure { grid-column: span 3; }
+.gallery-journal__photo-grid[data-tiles="1"] { aspect-ratio: 3 / 2; }
+.gallery-journal__photo-grid[data-tiles="2"] { aspect-ratio: 8 / 3; }
+.gallery-journal__photo-grid[data-tiles="5"] { grid-template-rows: minmax(0, 3fr) minmax(0, 2fr); }
+.gallery-journal__photo-grid > .gallery-journal__figure { grid-column: span 3; min-height: 0; }
 .gallery-journal__photo-grid[data-tiles="5"] > :nth-child(n+3) { grid-column: span 2; }
 .gallery-journal__photo-grid > :only-child { grid-column: 1 / -1; }
 .gallery-journal__photo-grid[data-tiles="3"] > :first-child { grid-column: span 4; grid-row: span 2; }
 .gallery-journal__photo-grid[data-tiles="3"] > :not(:first-child) { grid-column: span 2; }
-.gallery-journal__photo-grid[data-tiles="3"] .gallery-journal__image--photo { aspect-ratio: 16 / 9; }
-.gallery-journal__photo-grid[data-tiles="2"] .gallery-journal__image--photo { aspect-ratio: 4 / 3; }
-.gallery-journal__photo-grid .gallery-journal__media-button { display: block; position: relative; }
+.gallery-journal__photo-grid .gallery-journal__media-button { position: relative; height: 100%; }
 .gallery-journal__photo-grid .gallery-journal__media-button:focus-visible {
   z-index: 1;
   outline-color: white;
@@ -169,9 +170,9 @@
   overflow: visible;
 }
 .gallery-journal__image--wide { aspect-ratio: 16 / 9; }
-.gallery-journal__image--photo { aspect-ratio: 3 / 2; }
+.gallery-journal__image--photo { height: 100%; }
 .gallery-journal__image--poster { aspect-ratio: 432 / 610; }
-.gallery-journal__image > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; }
+.gallery-journal__image > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .gallery-journal__image > [aria-hidden], .gallery-viewer__image > [aria-hidden] { display: none; }
 .gallery-journal__image > div:last-child, .gallery-viewer__image > div:last-child { display: grid; place-items: center; padding: 24px; }
 .gallery-journal__image > div > span, .gallery-viewer__image > div > span { padding: 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; color: inherit; font: 400 14px/24px var(--font-body-kr, var(--font-sans-kr)); letter-spacing: 0; }

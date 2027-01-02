@@ -140,8 +140,8 @@ test('an explicit album or a linked concert groups different captions, excluding
   assert.deepEqual(model.getGalleryView(data, 'album:e').images, [])
 })
 
-test('the final collage tile opens the remainder and receives focus on shared photo links', () => {
-  for (const [count, remaining] of [[1,0],[2,0],[3,0],[4,1],[5,1],[6,2],[11,7]]) {
+test('show every photo up to five and count the final tile only when more photos follow', () => {
+  for (const [count, remaining] of [[1,0],[2,0],[3,0],[4,0],[5,0],[6,2],[7,3],[11,7]]) {
     const images = Array.from({length: count}, (_, n) => row(String(n)))
     const [album] = model.getPhotoAlbums(images)
     assert.deepEqual(album.previews, images.slice(0, 5))

@@ -45,7 +45,7 @@ function MediaFigure({ item, photoNumber, remaining = 0, priority = false, onOpe
   const poster = !('category' in item)
   const date = 'concert_date' in item ? item.concert_date : undefined
   const label = workflowCopy(translate, poster ? '{title} 포스터 크게 보기' : '{title} 사진 크게 보기', { title: item.title })
-  const moreLabel = english ? `Open ${remaining} more ${remaining === 1 ? 'photo' : 'photos'}` : `사진 ${remaining}장 더 보기`
+  const moreLabel = english ? `Open ${remaining} more photos` : `사진 ${remaining}장 더 보기`
   return (
     <article className={poster ? 'gallery-journal__figure gallery-journal__figure--poster' : 'gallery-journal__figure'}>
       <button
@@ -61,7 +61,7 @@ function MediaFigure({ item, photoNumber, remaining = 0, priority = false, onOpe
           className={'gallery-journal__image ' + (poster ? 'gallery-journal__image--poster' : 'gallery-journal__image--photo')}
           fallbackLabel={copyText("gallery", "gallery.fixed.GalleryPage.7f6db8b4d5", "이미지를 불러올 수 없습니다")}
           fallbackVariant={poster ? 'poster' : 'gallery'}
-          objectFit="contain"
+          objectFit={poster ? 'contain' : 'cover'}
           priority={priority}
           sizes={poster ? '(min-width: 1440px) 320px, (min-width: 1100px) 24vw, (min-width: 700px) 32vw, 48vw' : '(min-width: 1440px) 304px, (min-width: 900px) 24vw, 50vw'}
           src={item.image_url}
